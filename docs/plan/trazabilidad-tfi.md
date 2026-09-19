@@ -1,0 +1,79 @@
+# Trazabilidad: TFI.md ↔ Plan de implementación
+
+> `TFI.md` es el documento que se presenta y **no se modifica**. Este archivo es el puente interno: dice qué hito completa cada requisito del TFI y cómo se le demuestra al cliente que está cumplido.
+>
+> **Estados:** ⬜ Pendiente · 🟡 En curso · ✅ Cumplido (demostrado en producción)
+
+## 1. Requisitos del TFI
+
+### Funcionales
+
+| Req. TFI | Nombre (según TFI.md) | Se completa con | Se da por cumplido cuando… (criterio de aceptación para el cliente) | Estado |
+|---|---|---|---|---|
+| **RF1** | Gestión de Clientes y Vehículos | M3 | El taller registra, modifica y consulta clientes y vehículos identificados por patente, chasis y motor; un vehículo se transfiere de dueño sin perder su historia. | ⬜ |
+| **RF2** | Gestión de Órdenes de Trabajo (OT) | M5 | Una OT se crea al recibir el vehículo y recorre los estados Pendiente → En Reparación → Finalizado → Entregado, con los repuestos y la mano de obra cargados. | ⬜ |
+| **RF3** | Historial Clínico y Exportación PDF | M6 (+ M5 para los datos) | Buscando una patente se ve la cronología de servicios (fechas, km, repuestos, garantías) y se descarga en PDF. | ⬜ |
+| **RF4** | Gestión de Turnos y Capacidad | M4 | El taller configura sus puestos y horarios; el sistema sólo ofrece horarios con capacidad real y rechaza sobreturnos. | ⬜ |
+| **RF5** | Agente Inteligente de Triaje y Agendamiento | M7 | El cliente describe la falla en lenguaje natural; el agente clasifica el subsistema, pre-reserva un turno y el mecánico recibe un informe preliminar. | ⬜ |
+| **RF6** | Presupuestación Asistida y Semáforo de Criticidad | M5 | El mecánico carga repuestos y mano de obra con criticidad 🔴🟡🟢; el sistema calcula los totales, genera la vista web y el PDF, y el cliente aprueba ítem por ítem. | ⬜ |
+| **RF7** | Control de Acceso y Roles | M2 | Administrador, Mecánico y Cliente inician sesión y cada uno accede sólo a sus funciones. | ⬜ |
+
+### No funcionales
+
+| Req. TFI | Nombre | Se completa con | Evidencia para mostrar | Estado |
+|---|---|---|---|---|
+| **RNF1** | Usabilidad y Responsividad | M2 → M9-P1 | E2E en 390 px y 1280 px; demo en el celular. | ⬜ |
+| **RNF2** | Rendimiento (< 2 s) | M9-P2 | Informe `docs/plan/notas/rendimiento.md` con p95 por ruta. | ⬜ |
+| **RNF3** | Seguridad (bcrypt, HTTPS, JWT) | M2 → M9-P3 | Candado HTTPS, matriz de autorización y contraseñas hasheadas en la BD. | ⬜ |
+| **RNF4** | Disponibilidad (Docker) | M2-P8 → M9-P4 | Contenedores con healthcheck, monitoreo de uptime y backup restaurado. | ⬜ |
+
+## 2. Componentes de la solución, patrones y tecnologías del TFI
+
+| Elemento del TFI | Dónde queda implementado | Hito |
+|---|---|---|
+| Historial Clínico del Vehículo | Módulo `historial` + PDF | M6 |
+| Agenda y Gestión de Capacidad Operativa | Módulo `agenda` (grilla puestos × franjas) | M4 |
+| Agente IA de Auto-agendamiento y Triaje | `asistente-ia/triaje` | M7 |
+| Presupuestación Asistida con Semáforo | Módulo `presupuestos` + editor + vista del cliente | M5 |
+| Arquitectura en Capas / Cliente-Servidor | Rutas → controlador → servicio → repositorio; SPA + API REST | M2 (en adelante) |
+| Patrón **Facade** | `AgenteTriajeFacade` | M7-P5 |
+| Patrón **Factory Method** | `ReporteFactory` (presupuesto, OT, historial) | M5-P9, M6-P5 |
+| Patrón **Observer** | `EventBus` + módulo `notificaciones` | M4-P5 |
+| Patrón **Repository** | Un repositorio por agregado en cada módulo | M2 (en adelante) |
+| Node.js / Express | API | M2 |
+| React + Tailwind | SPA | M2 |
+| PostgreSQL (Supabase) | Base de datos | M1, M2-P8 |
+| Gemini API | Adaptador `GeminiLlmClient` | M7 |
+| PDFKit | Módulo `reportes` | M5-P9 |
+| Docker | Compose de dev y de prod | M0, M2-P8 |
+
+## 3. Guion de demostración al cliente
+
+Un recorrido por requisito, sobre el seed de presentación (M9-P5). Duración estimada: 20 minutos.
+
+| # | Requisito | Paso a mostrar | Rol |
+|---|---|---|---|
+| 1 | RF7 | Iniciar sesión con los tres roles y mostrar que cada uno ve un menú distinto. | Los 3 |
+| 2 | RF1 | Buscar un cliente por DNI, abrir su vehículo por patente y ver la ficha técnica. | Admin |
+| 3 | RF5 | Desde el celular: "me chilla al frenar y vibra el volante" → el agente repregunta, clasifica FRENOS, ofrece horarios → pre-reserva. | Cliente |
+| 4 | RF5 | Caso crítico: "el pedal se va al fondo" → aviso de no circular. | Cliente |
+| 5 | RF4 | Grilla del día: aparece la pre-reserva con el informe del agente; intentar un sobreturno y mostrar el rechazo; confirmar el turno. | Admin |
+| 6 | RF2 | Recibir el vehículo desde el turno (km, motivo) → la OT aparece en el tablero. | Admin |
+| 7 | RF6 | Presupuesto con 3 renglones 🔴🟡🟢, totales automáticos, emitir, descargar el PDF. | Mecánico |
+| 8 | RF6 | Desde el celular: aprobar el 🔴 y el 🟡, rechazar el 🟢. | Cliente |
+| 9 | RF2 | La OT pasa sola a "En reparación" → finalizar → entregar. | Mecánico / Admin |
+| 10 | RF3 | Historial clínico de la patente con el servicio nuevo, garantías y PDF. | Cliente |
+| 11 | RNF1 | Repetir un paso en el celular y en la tablet. | — |
+| 12 | RNF2–4 | Candado HTTPS, informe de rendimiento y panel de uptime. | — |
+
+## 4. Extras (no exigidos por el TFI)
+
+Surgieron al detallar los módulos (Fase 3). Se construyen, pero **no** se presentan como requisitos del TFI; se muestran como valor agregado sólo si sobra tiempo en la demo.
+
+| Extra | Hito | Relación con el TFI |
+|---|---|---|
+| Agente de consulta: "¿cuándo cambiaron la correa?" y sugerencias de mantenimiento | M8 | Amplía RF5 |
+| Estado "Espera de Repuestos" y estado visible unificado de la OT | M5 | Amplía RF2 |
+| Fotos y notas de corrección en el historial | M6 | Amplía RF3 |
+| Próximos servicios por km/tiempo | M6 | Amplía RF3 |
+| Pedir turno sin asistente | M4 | Camino alternativo del RF5 |

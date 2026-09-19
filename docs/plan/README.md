@@ -1,0 +1,98 @@
+# Fase 4 — Plan de Implementación con Claude Code
+
+> **Documento interno del equipo** (Sebastian, Valentino, Kevin). No se presenta. Lo que se le muestra al cliente es `TFI.md`; la conexión entre este plan y cada requisito del TFI está en [`trazabilidad-tfi.md`](trazabilidad-tfi.md).
+
+## 1. Hitos
+
+| Hito | Archivo | Objetivo | Responsable | Cierra en el TFI |
+|---|---|---|---|---|
+| M0 | [M0-fundacion.md](M0-fundacion.md) | Monorepo, tooling, Docker de desarrollo, CI | Kevin | — (habilita todo) |
+| M1 | [M1-base-de-datos.md](M1-base-de-datos.md) | Schema completo, migraciones, seeds, tests de invariantes | Kevin | Base de datos (PostgreSQL) |
+| M2 | [M2-api-auth-web.md](M2-api-auth-web.md) | Esqueleto de API y web, autenticación, roles, deploy | Sebastian · Valentino · Kevin | **RF7** |
+| M3 | [M3-clientes-vehiculos.md](M3-clientes-vehiculos.md) | Clientes, vehículos, titularidades | Valentino | **RF1** |
+| M4 | [M4-agenda.md](M4-agenda.md) | Capacidad, disponibilidad, turnos, notificaciones | Sebastian | **RF4** · Observer |
+| M5 | [M5-ordenes-presupuestos.md](M5-ordenes-presupuestos.md) | OT, presupuesto con semáforo, aprobación, PDF | Valentino (+ Sebastian en PDF) | **RF2 · RF6** · Factory |
+| M6 | [M6-historial.md](M6-historial.md) | Historial clínico, fotos, próximos servicios, PDF | Sebastian | **RF3** |
+| M7 | [M7-agente-triaje.md](M7-agente-triaje.md) | Agente IA de triaje y pre-reserva | Kevin | **RF5** · Facade |
+| M8 | [M8-agente-consulta.md](M8-agente-consulta.md) | Agente IA de consulta de historial (extra) | Kevin | — (valor agregado) |
+| M9 | [M9-release.md](M9-release.md) | E2E, rendimiento, seguridad, backups, release | Todos | **RNF1–RNF4** |
+
+## 2. Etapas y trabajo en paralelo
+
+Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajustarlas tras cerrar M2 con la velocidad real.
+
+| Etapa | Semanas | Kevin | Sebastian | Valentino |
+|---|---|---|---|---|
+| **A · Fundación** | 1–3 | M0 → M1 → M2-P8 (deploy) | M2-P1…P3, P6 (API, auth, usuarios) | M2-P4, P5, P7 (web, sesión, usuarios) |
+| **B · Dominio base** | 4–5 | M7-P1…P4 (spike, adaptador LLM, dominio, prompt: no dependen de otros módulos) | M4-P1…P5 (agenda backend + eventos) | M3 completo |
+| **C · Operación** | 6–8 | M7-P5…P8 | M4-P6…P8 (UI agenda) → M5-P9 (PDF) → M6-P1, P4 | M5-P1…P8 |
+| **D · Historial y consulta** | 9–10 | M8 | M6 (resto) | Cierre de M5 → M9-P1 (E2E) |
+| **E · Release** | 11–12 | M9-P3, P4, P6 | M9-P2, P5 | M9-P1 |
+
+```mermaid
+flowchart LR
+  M0 --> M1 --> M2
+  M2 --> M3 & M4
+  M3 --> M4
+  M3 & M4 --> M5
+  M5 --> M6
+  M3 & M4 --> M7
+  M6 --> M8
+  M7 --> M8
+  M5 & M6 & M7 --> M9
+```
+
+**Fase 5 (wireframes y mockups)** puede hacerse durante la Etapa A, que casi no tiene UI (sólo login y layouts). Los prompts de UI de M3 en adelante dicen *"seguí docs/wireframes/ si existen"*: conviene que los wireframes de un hito estén listos **antes** de sus prompts de UI.
+
+## 3. Cómo usar los prompts con Claude Code
+
+1. **Un prompt = una unidad verificable = un commit.** No combines prompts ni le pidas "hacé todo el módulo".
+2. **Sesión limpia por prompt:** `/clear` (o una sesión nueva) antes de cada prompt. `CLAUDE.md` se carga solo; los prompts citan secciones de `docs/`, así Claude lee sólo lo necesario.
+3. **🧭 = usar plan mode** (`Shift+Tab` hasta "plan mode"): revisá el plan que propone y aprobalo o corregilo antes de que escriba código. Se usa en los prompts grandes o con decisiones de diseño.
+4. **Antes de pasar al siguiente prompt**, hacé la verificación **✔** del prompt. `CLAUDE.md §2` ya obliga a Claude a correr `lint`, `typecheck` y `test`, así que no hace falta pedirlo.
+5. **Commit:** revisá `git diff` y pedile *"commiteá con Conventional Commits"* o commiteá a mano.
+6. **Si la sesión se alarga** o Claude pierde el hilo, cortá, commiteá lo que funciona y retomá en una sesión nueva: *"Continuá M4-P4: ya está X, falta Y"*.
+7. **Antes de abrir el PR:** `/code-review` sobre la rama. Otro miembro del equipo revisa y aprueba.
+8. **Si Claude propone desviarse de `docs/`** (otra tabla, otro patrón, otra librería), no lo aceptes en silencio: o se corrige, o se registra como ADR nuevo en `docs/06`.
+9. **Nunca pegues secretos** (claves de Gemini, contraseñas de Supabase) en un prompt. Van en `.env`.
+
+## 4. Reglas de trabajo en equipo
+
+### Ramas y PRs
+- Rama por grupo de prompts: `feat/m4-disponibilidad`, `feat/m5-presupuestos`. PR contra `main` con CI verde y 1 aprobación.
+- `main` protegida: sin push directo.
+
+### Protocolo de migraciones (crítico con 3 personas en paralelo)
+- **M1 crea el schema completo** del `docs/03`, así que los hitos siguientes casi no necesitan migraciones nuevas. Es a propósito: los journals de Drizzle de ramas paralelas generan conflictos.
+- Si alguien necesita una migración: **avisa al equipo**, hace `git pull --rebase` de `main`, genera, y la mergea lo antes posible. Nadie genera otra hasta que esa entra en `main`.
+- Si dos ramas generaron migraciones igual, el segundo en mergear **borra la suya** (todavía no llegó a `main`, `CLAUDE.md §4` lo permite), rebasea y regenera.
+- Mismo cuidado con `packages/shared/src/enums.ts`.
+
+### Definición de "hito cerrado"
+- [ ] Todos los prompts del hito verificados y mergeados.
+- [ ] **Verificación del hito** (al final de cada archivo) hecha sobre un **clon limpio**: `docker compose down -v && docker compose up -d && pnpm --filter api db:reset && pnpm --filter api db:seed && pnpm test`.
+- [ ] Demo interna de 10 minutos al resto del equipo.
+- [ ] Estado actualizado en [`trazabilidad-tfi.md`](trazabilidad-tfi.md).
+
+## 5. Decisiones de negocio pendientes (gates)
+
+Estas preguntas de `docs/05 §6` siguen abiertas. Cada una tiene un **valor por defecto** que los prompts ya asumen. Si el taller decide otra cosa, avisar **antes** de empezar el hito indicado.
+
+| # | Decisión | Antes de | Valor por defecto asumido |
+|---|---|---|---|
+| 3 | Vincular una cuenta web con un cliente de mostrador | M2-P2 | El registro web con un documento ya existente se rechaza con un mensaje genérico. El ADMIN habilita el acceso desde la ficha del cliente (contraseña temporal que se entrega en mostrador; el cliente la cambia en "Mi cuenta"). |
+| 1 | ¿El turno ocupa el puesto sólo durante el bloque estimado o durante toda la estadía? | M4 | Sólo el bloque estimado. |
+| 2 | Confirmación de pre-reservas | M4 | En el MVP, toda pre-reserva (agente o web) la confirma un ADMIN. |
+| 6 | Cancelación por el cliente y ausencias | M4 | El cliente cancela hasta `anticipacion_minima_min` antes del inicio. Sin penalización: sólo se registra `AUSENTE`. |
+| 7 | Garantías por defecto | M5 | El mecánico carga meses/km opcionales por ítem al registrar el consumo real; sin valores automáticos. |
+| 8 | Aprobación telefónica | M5 | El ADMIN registra la respuesta en nombre del cliente con nota obligatoria; queda `respondido_por`. |
+
+## 6. Pasos manuales (fuera de Claude Code)
+
+| Cuándo | Quién | Paso |
+|---|---|---|
+| Antes de M0-P5 | Kevin | Crear el repo privado en GitHub, invitar a Sebastian y Valentino, proteger `main` (PR + CI + 1 review). |
+| Antes de M2-P8 | Kevin | Crear el proyecto en Supabase (verificar `citext` y `btree_gist`), contratar VPS y dominio, crear el bucket en Supabase Storage. |
+| Antes de M7-P1 | Kevin | Obtener la clave de la API de Gemini (una de desarrollo y otra de producción). |
+| Durante M7-P8 | Equipo | Validar con el mecánico del taller las etiquetas del dataset de evaluación. |
+| Antes de la defensa | Kevin | Evitar la pausa de Supabase (plan pago o actividad programada) y probar la restauración de un backup. |
