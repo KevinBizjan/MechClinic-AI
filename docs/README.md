@@ -15,6 +15,7 @@
 | 06 | [Registro de decisiones (ADR)](06-decisiones-arquitectura.md) | Decisiones de arquitectura con contexto y consecuencias |
 | — | [Requisitos por módulo (Fase 3)](requisitos/README.md) | Entidades, endpoints y reglas de negocio de cada módulo |
 | — | [Plan de implementación (Fase 4)](plan/README.md) | Hitos M0–M9 con prompts para Claude Code, verificación y trazabilidad con el TFI (uso interno) |
+| — | [Wireframes y mockups (Fase 5)](wireframes/README.md) | Mockup interactivo de alta fidelidad: pantallas, estados y fuentes |
 
 ## Hoja de ruta de la documentación
 
@@ -24,7 +25,7 @@
 | 2 | Reglas de desarrollo para el asistente (`../CLAUDE.md`) | ✅ Completa |
 | 3 | Requisitos por módulo y reglas de negocio (`docs/requisitos/`) | ✅ Completa |
 | 4 | Plan de implementación con Claude Code (`docs/plan/`) | ✅ Completa |
-| 5 | Wireframes y mockups (`docs/wireframes/`) | ⏳ Pendiente |
+| 5 | Wireframes y mockups (`docs/wireframes/`) | ✅ Completa |
 
 ## Visión
 

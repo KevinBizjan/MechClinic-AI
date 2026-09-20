@@ -1,0 +1,23 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-09-20T12:00:00Z" },
+  "title": "MechClinic AI — Mockup interactivo",
+  "launch": { "view": "focused", "file": "Main.dc.html" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 900, "title": "App completa (interactiva)", "is_interactive": true },
+    "Panel.dc.html": { "x": 0, "y": 1240, "w": 1192, "h": 836, "title": "Panel", "is_interactive": true },
+    "Ordenes.dc.html": { "x": 1272, "y": 1240, "w": 1192, "h": 836, "title": "Órdenes de trabajo", "is_interactive": true },
+    "Presupuesto.dc.html": { "x": 2544, "y": 1240, "w": 1192, "h": 836, "title": "Presupuesto con semáforo", "is_interactive": true },
+    "Agenda.dc.html": { "x": 0, "y": 2196, "w": 1192, "h": 836, "title": "Agenda y puestos", "is_interactive": true },
+    "Clientes.dc.html": { "x": 1272, "y": 2196, "w": 1192, "h": 836, "title": "Clientes y vehículos", "is_interactive": true },
+    "Historial.dc.html": { "x": 2544, "y": 2196, "w": 1192, "h": 836, "title": "Historial clínico", "is_interactive": true },
+    "Asistente.dc.html": { "x": 0, "y": 3152, "w": 1192, "h": 836, "title": "Asistente IA", "is_interactive": true }
+  },
+  "order": ["Main.dc.html", "Panel.dc.html", "Ordenes.dc.html", "Presupuesto.dc.html", "Agenda.dc.html", "Clientes.dc.html", "Historial.dc.html", "Asistente.dc.html"],
+  "notes": {
+    "n1": { "x": 0, "y": -260, "text": "MechClinic AI", "kind": "title1", "maxW": 1440 },
+    "n2": { "x": 0, "y": 1000, "text": "Pantallas individuales", "kind": "title1", "maxW": 3736 }
+  },
+  "designSystems": []
+}
