@@ -57,6 +57,7 @@ Construí apps/web según docs/02 §12 y docs/01 §1: Vite + React 19 + TypeScri
 Proxy de Vite: /api → http://localhost:3000.
 Layouts por rol con navegación responsive (sidebar en desktop; menú hamburguesa o barra inferior en móvil): /cliente/*, /taller/* y /admin/*, con páginas placeholder, más una página 404.
 Si existen wireframes en docs/wireframes/, seguilos para el layout y la navegación.
+Referencia visual: docs/wireframes/mockup/Main.dc.html (menú lateral por rol y barra superior) y docs/wireframes/mockup/Panel.dc.html (placeholders del panel). Definí una sola vez los tokens de docs/wireframes/design-tokens.md en el tema de Tailwind 4 (@theme); sin hex sueltos en componentes. El mockup es de escritorio: para móvil aplicá lo pedido arriba y preguntá antes de inventar patrones que docs/wireframes/design-tokens.md no cubra.
 ```
 
 ✔ `pnpm --filter web dev` → http://localhost:5173 navega entre los tres layouts · a 390 px de ancho el menú se puede usar.

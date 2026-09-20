@@ -82,6 +82,7 @@ Tests del SQL de cada job y del bus (un evento no se publica si la transacción 
 
 ```text
 Pantallas /admin/agenda: puestos (lista, alta, activar/desactivar, orden), horarios hábiles por día de la semana (varias franjas por día), bloqueos (calendario simple y alta global o por puesto, mostrando los turnos afectados) y parámetros de configuracion_taller.
+Sin mockup de esta pantalla: seguí docs/wireframes/design-tokens.md y los patrones de docs/wireframes/mockup/Agenda.dc.html; ante una decisión de UX no cubierta, preguntá.
 ```
 
 ✔ Cargar un feriado desde la UI.
@@ -94,6 +95,7 @@ Pantallas /admin/agenda: puestos (lista, alta, activar/desactivar, orden), horar
 Vista /taller/agenda (ver docs/01 §2, "Agenda sin librería de calendario pesada"): grilla del día con CSS Grid (filas = franjas de la granularidad configurada, columnas = puestos activos), turnos como bloques coloreados por estado, bloqueos sombreados, navegación por día y selector de fecha.
 Clic en un hueco libre → alta de turno de mostrador (buscando cliente y vehículo). Clic en un turno → panel con los datos y las acciones (confirmar, cancelar, reprogramar, ausente).
 En móvil, lista por puesto en lugar de grilla. Seguí docs/wireframes/ si existen.
+Referencia visual: docs/wireframes/mockup/Agenda.dc.html (grilla por puesto, franja no hábil, pre-reservas del asistente, panel de detalle del turno y estado Expirado) y docs/wireframes/design-tokens.md. El mockup es de escritorio.
 ```
 
 ✔ Grilla legible en tablet (1024 px) y lista en móvil (390 px).
@@ -106,6 +108,7 @@ En móvil, lista por puesto en lugar de grilla. Seguí docs/wireframes/ si exist
 - /cliente/turnos: "Mis turnos" (próximos y pasados, con EstadoBadge) y cancelación según la regla.
 - /cliente/turnos/nuevo, "Pedir turno sin asistente": vehículo → motivo y subsistema (catálogo) → horarios disponibles como botones → confirmar (queda PRE_RESERVADO).
 - Campana de notificaciones en el header de los tres layouts (polling cada 60 s con TanStack Query).
+Sin mockup de esta pantalla: seguí docs/wireframes/design-tokens.md y los patrones de docs/wireframes/mockup/Agenda.dc.html; ante una decisión de UX no cubierta, preguntá.
 ```
 
 ✔ Un cliente pide un turno desde el celular → aparece como pre-reserva en la grilla del taller → el admin lo confirma → el cliente ve la notificación.

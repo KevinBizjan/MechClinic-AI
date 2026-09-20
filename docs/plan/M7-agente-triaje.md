@@ -106,6 +106,7 @@ Componente ChatAgente en /cliente/asistente (mobile-first, docs/02 §12):
 - Resumen del triaje antes de elegir horario y confirmación final.
 - Enlace permanente a "Pedir turno sin asistente" (M4-P8).
 - Mensajes claros ante 409, 429 y timeout.
+Referencia visual: docs/wireframes/mockup/Asistente.dc.html (chat, respuestas rápidas, horarios como botones, ficha en vivo con criterios de completitud, aviso fijo del caso crítico, derivación por límite de mensajes y estado no disponible) y docs/wireframes/design-tokens.md. Toda la IA va en violeta con el chip "IA".
 ```
 
 ✔ Conversación completa desde un celular real.

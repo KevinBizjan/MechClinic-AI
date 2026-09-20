@@ -48,6 +48,7 @@ Tests con FakeLlmClient, incluido uno que verifique que "cancelame el turno de m
 
 ```text
 En /cliente/asistente agregá dos pestañas: "Tengo una falla" (triaje, M7) y "Consultar mi vehículo". En consulta: respuestas con las fuentes como enlaces a la OT del historial, tarjetas de sugerencias de mantenimiento (vencido/próximo, con aclaración si el match es aproximado) y un botón "Iniciar triaje" cuando la respuesta redirige a TRIAJE.
+Referencia visual: el panel "Preguntale al historial" de docs/wireframes/mockup/Historial.dc.html y el selector de modo de docs/wireframes/mockup/Asistente.dc.html; docs/wireframes/design-tokens.md para los tokens.
 ```
 
 ✔ Una consulta con respuesta y fuente clickeable desde el celular.
