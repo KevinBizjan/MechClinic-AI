@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Presupuesto con semáforo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+.b{transition:background .15s,box-shadow .15s,transform .1s,color .15s,border-color .15s}
+.b:active{transform:translateY(1px) scale(.985)}
+.b:focus-visible{outline:2px solid #2B59D9;outline-offset:2px}
+.bp{background:#2B59D9;color:#fff;border:1px solid #2B59D9}.bp:hover{background:#2249B8;box-shadow:0 6px 16px -6px rgba(43,89,217,.6)}
+.bs{background:#fff;color:#1A1C20;border:1px solid #DAD8CF}.bs:hover{background:#F3F2EE;border-color:#C9C6BB}
+.bg{background:transparent;color:#5E6169;border:1px solid transparent}.bg:hover{background:#ECEAE3;color:#1A1C20}
+.cr{border:1.5px solid #DAD8CF;background:#fff}.cr:hover{background:#F3F2EE}
+.stp{width:26px;height:26px;border-radius:8px;border:1px solid #DAD8CF;background:#fff;color:#1A1C20;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}.stp:hover{background:#EFEDE6}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sk{background:linear-gradient(90deg,#E7E5DD 25%,#F2F0EA 50%,#E7E5DD 75%);background-size:200% 100%;animation:skl 1.4s ease-in-out infinite;border-radius:12px}
+@keyframes skl{to{background-position:-200% 0}}
+</style>
+</helmet>
+<div style="position:relative;width:1192px;height:836px;padding:22px 28px 24px;display:flex;flex-direction:column;gap:16px;overflow:hidden;font-family:'Instrument Sans',system-ui,sans-serif;color:#1A1C20;font-size:14px;background:#F3F2EE;">
+
+  <!-- Cabecera -->
+  <div style="display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:16px;background:#fff;border:1px solid #E4E2DA;box-shadow:0 1px 2px rgba(20,22,26,.04);">
+    <span style="width:44px;height:44px;border-radius:12px;background:#14161A;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB0FF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.car}}"></path></svg></span>
+    <div style="display:flex;flex-direction:column;gap:3px;flex-grow:1;min-width:0;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:18px;font-weight:600;">Volkswagen Gol Trend 2017</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;letter-spacing:.06em;padding:3px 8px;border-radius:7px;border:1.5px solid #1A1C20;">AB123CD</span>
+        <span style="{{estadoStyle}}">{{estadoLabel}}</span>
+      </div>
+      <span style="font-size:13px;color:#5E6169;">OT-000142 · Marcos Ledesma · Presupuesto v{{ver}} · tarifa de mano de obra $ 24.000 por hora</span>
+    </div>
+    <sc-if value="{{isStaff}}" hint-placeholder-val="{{ true }}">
+      <div role="tablist" style="display:flex;gap:4px;padding:4px;border-radius:12px;background:#E7E5DD;">
+        <sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button role="tab" class="b" aria-selected="{{v.on}}" onClick="{{v.pick}}" style="{{v.style}}">{{v.label}}</button></sc-for>
+      </div>
+    </sc-if>
+    <button class="b bs" onClick="{{pdf}}" style="height:40px;padding:0 14px;border-radius:12px;font-weight:600;display:flex;align-items:center;gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.download}}"></path></svg>PDF</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;flex-grow:1;min-height:0;">
+
+    <!-- Renglones -->
+    <div style="display:flex;flex-direction:column;gap:12px;overflow:auto;padding-right:4px;">
+      <sc-if value="{{banner.on}}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:{{banner.bg}};color:{{banner.fg}};font-size:13.5px;line-height:1.5;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="{{banner.icon}}"></path></svg>
+          <span style="flex-grow:1;">{{banner.text}}</span>
+        </div>
+      </sc-if>
+
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <article style="border-radius:16px;background:#fff;border:1px solid #E4E2DA;box-shadow:0 1px 2px rgba(20,22,26,.04);overflow:hidden;animation:rise .25s ease-out;flex-shrink:0;">
+          <div style="{{r.headStyle}}">
+            <div style="display:flex;flex-direction:column;gap:6px;flex-grow:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="{{r.dot}}"></span>
+                <span style="{{r.tag}}">{{r.tagLabel}}</span>
+                <span style="font-size:12.5px;color:{{r.hintColor}};">{{r.hint}}</span>
+              </div>
+              <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:16.5px;font-weight:600;line-height:1.25;">{{r.title}}</span>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;">{{r.subtotal}}</span>
+          </div>
+
+          <sc-if value="{{r.canEdit}}" hint-placeholder-val="{{ false }}">
+            <div role="group" aria-label="Criticidad del renglón" style="display:flex;gap:8px;padding:10px 20px 0;align-items:center;">
+              <span style="font-size:12.5px;color:#5E6169;margin-right:4px;">Criticidad</span>
+              <sc-for list="{{r.crits}}" as="k" hint-placeholder-count="3"><button class="b cr" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="{{k.style}}"><span style="{{k.dot}}"></span>{{k.label}}</button></sc-for>
+            </div>
+          </sc-if>
+
+          <div style="padding:8px 20px 12px;display:flex;flex-direction:column;">
+            <sc-for list="{{r.items}}" as="i" hint-placeholder-count="2">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) 92px 118px 120px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #F0EEE7;font-size:13.5px;">
+                <div style="display:flex;flex-direction:column;gap:1px;"><span style="font-weight:500;">{{i.d}}</span><span style="font-size:12px;color:#5E6169;">{{i.t}}</span></div>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#5E6169;text-align:right;">{{i.p}}</span>
+                <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <sc-if value="{{i.edit}}" hint-placeholder-val="{{ false }}"><button class="b stp" aria-label="Menos" onClick="{{i.less}}">−</button></sc-if>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:13px;min-width:44px;text-align:center;">{{i.q}}</span>
+                  <sc-if value="{{i.edit}}" hint-placeholder-val="{{ false }}"><button class="b stp" aria-label="Más" onClick="{{i.more}}">+</button></sc-if>
+                </div>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;text-align:right;">{{i.s}}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <sc-if value="{{r.canDecide}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:10px;padding:12px 20px;background:#F7F6F2;border-top:1px solid #E4E2DA;">
+              <span style="flex-grow:1;font-size:13px;color:#5E6169;">¿Aprobás este trabajo?</span>
+              <button class="b" onClick="{{r.approve}}" aria-pressed="{{r.isApproved}}" style="{{r.approveStyle}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.check}}"></path></svg>Aprobar</button>
+              <button class="b" onClick="{{r.reject}}" aria-pressed="{{r.isRejected}}" style="{{r.rejectStyle}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.x}}"></path></svg>Rechazar</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{r.showResult}}" hint-placeholder-val="{{ false }}">
+            <div style="padding:10px 20px;background:#F7F6F2;border-top:1px solid #E4E2DA;font-size:13px;font-weight:600;">{{r.result}}</div>
+          </sc-if>
+        </article>
+      </sc-for>
+
+      <sc-if value="{{canAdd}}" hint-placeholder-val="{{ false }}">
+        <button class="b bs" onClick="{{addRow}}" style="height:48px;border-radius:14px;border-style:dashed;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.plus}}"></path></svg>Agregar renglón</button>
+      </sc-if>
+    </div>
+
+    <!-- Resumen -->
+    <aside style="display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto;">
+      <sc-if value="{{isStaffView}}" hint-placeholder-val="{{ true }}">
+        <div style="border-radius:16px;padding:1.5px;background:linear-gradient(135deg,#6D3FD9,#22B8CF);flex-shrink:0;">
+          <div style="border-radius:15px;background:linear-gradient(180deg,#F6F1FF,#fff 65%);padding:14px 16px;display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;align-items:center;gap:8px;"><span style="width:24px;height:24px;border-radius:8px;background:#6D3FD9;display:flex;align-items:center;justify-content:center;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.spark}}"></path></svg></span><span style="font-weight:700;font-size:13.5px;color:#3B2085;">Triaje del asistente</span></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;"><span style="height:24px;padding:0 9px;border-radius:999px;background:#EDE6FB;color:#4C2BA6;font-size:11.5px;font-weight:700;display:flex;align-items:center;">FRENOS</span><span style="height:24px;padding:0 9px;border-radius:999px;background:#fff;border:1px solid #D9CDF6;color:#4C2BA6;font-size:11.5px;font-weight:600;display:flex;align-items:center;">Severidad ALTA · 91 %</span></div>
+            <span style="font-size:13px;line-height:1.5;">Chirrido al frenar, pedal esponjoso y vibración a más de 80 km/h.</span>
+            <span style="font-size:12px;color:#5E6169;line-height:1.45;">El asistente no propone ítems ni criticidad: eso lo decide siempre el mecánico.</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="border-radius:16px;background:#fff;border:1px solid #E4E2DA;box-shadow:0 1px 2px rgba(20,22,26,.04);padding:18px;display:flex;flex-direction:column;gap:14px;flex-shrink:0;">
+        <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:12.5px;color:#5E6169;">Total del presupuesto</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:600;letter-spacing:-.02em;">{{total}}</span></div>
+        <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;gap:3px;background:#F0EEE7;"><sc-for list="{{sem}}" as="s" hint-placeholder-count="3"><div style="{{s.bar}}"></div></sc-for></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <sc-for list="{{sem}}" as="s" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:8px;font-size:13px;"><span style="{{s.dot}}"></span><span style="flex-grow:1;font-weight:600;">{{s.name}}</span><span style="font-family:'JetBrains Mono',monospace;">{{s.money}}</span></div></sc-for>
+        </div>
+        <div style="height:1px;background:#EFEDE6;"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:#5E6169;">Repuestos</span><span style="font-family:'JetBrains Mono',monospace;">{{parts}}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:#5E6169;">Mano de obra</span><span style="font-family:'JetBrains Mono',monospace;">{{labor}}</span></div>
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;"><span>Total aprobado</span><span style="font-family:'JetBrains Mono',monospace;color:#2249B8;">{{approved}}</span></div>
+        </div>
+        <span style="font-size:11.5px;color:#5E6169;">Precios con IVA incluido. Los subtotales y totales se calculan en el servidor.</span>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;flex-shrink:0;">
+        <sc-for list="{{actions}}" as="a" hint-placeholder-count="2"><button class="{{a.cls}}" onClick="{{a.run}}" disabled="{{a.off}}" style="{{a.style}}">{{a.label}}</button></sc-for>
+        <button class="b bg" onClick="{{reset}}" style="height:36px;border-radius:10px;font-size:12.5px;font-weight:600;">Reiniciar simulación</button>
+      </div>
+    </aside>
+  </div>
+
+<!-- Estados de datos: cargando, vacío y error -->
+<sc-if value="{{vLoad}}" hint-placeholder-val="{{ false }}"><div role="status" aria-busy="true" aria-label="Cargando" style="position:absolute;inset:0;z-index:30;background:#F3F2EE;padding:22px 28px 24px;"><div style="display:flex;flex-direction:column;gap:16px;height:100%;"><div class="sk" style="height:76px;border-radius:16px;"></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;flex-grow:1;"><div style="display:flex;flex-direction:column;gap:12px;"><div class="sk" style="height:190px;border-radius:16px;"></div><div class="sk" style="height:190px;border-radius:16px;"></div><div class="sk" style="height:190px;border-radius:16px;"></div></div><div style="display:flex;flex-direction:column;gap:14px;"><div class="sk" style="height:150px;border-radius:16px;"></div><div class="sk" style="height:340px;border-radius:16px;"></div><div class="sk" style="height:46px;border-radius:12px;"></div></div></div></div></div></sc-if>
+<sc-if value="{{vEmpty}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:30;background:#F3F2EE;display:flex;align-items:center;justify-content:center;padding:40px;"><div style="max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="width:88px;height:88px;border-radius:26px;background:#fff;border:1.5px dashed #C9C6BB;display:flex;align-items:center;justify-content:center;"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#8B8F98" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z M14 2v6h6 M16 13H8 M16 17H8 M10 9H8"></path></svg></div><h2 style="margin:6px 0 0;font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:600;">Esta orden todavía no tiene presupuesto</h2><p style="margin:0;font-size:14.5px;line-height:1.55;color:#5E6169;">Cuando el mecánico termine la inspección va a cargar los renglones con su criticidad, y los vas a poder revisar acá.</p><div style="display:flex;gap:10px;margin-top:6px;"><button class="b bp" onClick="{{emptyCta}}" style="height:44px;padding:0 20px;border-radius:12px;font-weight:600;font-size:14px;">Consultar al taller</button><button class="b bs" onClick="{{retry}}" style="height:44px;padding:0 18px;border-radius:12px;font-weight:600;font-size:14px;">Ver datos de ejemplo</button></div></div></div></sc-if>
+<sc-if value="{{vError}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:30;background:#F3F2EE;display:flex;align-items:center;justify-content:center;padding:40px;"><div role="alert" style="max-width:480px;background:#fff;border:1px solid #E4E2DA;border-radius:22px;padding:30px;box-shadow:0 18px 40px -22px rgba(20,22,26,.4);display:flex;flex-direction:column;align-items:flex-start;gap:14px;"><div style="width:50px;height:50px;border-radius:15px;background:#14161A;display:flex;align-items:center;justify-content:center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"></path></svg></div><h2 style="margin:4px 0 0;font-family:'Bricolage Grotesque',sans-serif;font-size:21px;font-weight:600;">No pudimos cargar el presupuesto</h2><p style="margin:0;font-size:14.5px;line-height:1.55;color:#5E6169;">Los totales se calculan en el servidor y no llegaron. No se aprobó ni se rechazó nada.</p><div style="font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 11px;border-radius:9px;background:#F3F2EE;color:#3A3D45;">ERROR_INTERNO · X-Request-Id: {{reqId}}</div><div style="display:flex;gap:10px;margin-top:4px;"><button class="b bp" onClick="{{retry}}" style="height:44px;padding:0 20px;border-radius:12px;font-weight:600;font-size:14px;">Reintentar</button></div></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":null},"onNavigate":{"editor":null},"onToast":{"editor":null},"vista":{"editor":null},"onRetry":{"editor":null},"$preview":{"width":1192,"height":836}}'>
+class Component extends DCLogic {
+  initial() {
+    return {
+      view: null, estado: 'EMITIDO', ver: 1, dec: {}, tried: false, extra: false,
+      rows: [
+        { id: 'r1', title: 'Cambio de pastillas y discos de freno delanteros', crit: 'ROJO', items: [{ id: 'a', d: 'Juego de pastillas delanteras', t: 'Repuesto', q: 1, p: 38400, step: 1 }, { id: 'b', d: 'Discos de freno delanteros (par)', t: 'Repuesto', q: 1, p: 96500, step: 1 }, { id: 'c', d: 'Mano de obra: frenos delanteros', t: 'Mano de obra · horas', q: 1.5, p: 24000, step: 0.5 }] },
+        { id: 'r2', title: 'Fuelle homocinético derecho', crit: 'AMARILLO', items: [{ id: 'd', d: 'Fuelle homocinético lado derecho', t: 'Repuesto', q: 1, p: 21800, step: 1 }, { id: 'e', d: 'Mano de obra: fuelle', t: 'Mano de obra · horas', q: 1, p: 24000, step: 0.5 }] },
+        { id: 'r3', title: 'Purga y reposición de líquido de frenos', crit: 'AMARILLO', items: [{ id: 'f', d: 'Líquido de frenos DOT 4 (1 L)', t: 'Repuesto', q: 1, p: 7800, step: 1 }, { id: 'g', d: 'Mano de obra: purga del circuito', t: 'Mano de obra · horas', q: 0.5, p: 24000, step: 0.5 }] },
+        { id: 'r4', title: 'Filtro de habitáculo', crit: 'VERDE', items: [{ id: 'h', d: 'Filtro de habitáculo', t: 'Repuesto', q: 1, p: 9600, step: 1 }, { id: 'i', d: 'Mano de obra: recambio', t: 'Mano de obra · horas', q: 0.5, p: 24000, step: 0.5 }] },
+        { id: 'r5', title: 'Alineación y balanceo', crit: 'VERDE', items: [{ id: 'j', d: 'Alineación y balanceo 4 ruedas', t: 'Mano de obra · horas', q: 1, p: 24000, step: 0.5 }] },
+      ],
+    };
+  }
+  state = this.initial();
+
+  toast = (m) => this.props.onToast && this.props.onToast(m);
+  nav = (id) => this.props.onNavigate && this.props.onNavigate(id);
+  mapRows(fn) { this.setState({ rows: this.state.rows.map(fn) }); }
+
+  renderVals() { return { ...this.baseVals(), ...this.vistaVals() }; }
+
+  vistaVals() {
+    const v = this.props.vista || 'ok';
+    return {
+      vLoad: v === 'cargando', vEmpty: v === 'vacio', vError: v === 'error', reqId: '8f2c1a94',
+      retry: () => this.props.onRetry && this.props.onRetry(),
+      emptyCta: () => this.props.onToast && this.props.onToast('Mensaje enviado al taller'),
+      errExtra: () => this.props.onToast && this.props.onToast(''),
+    };
+  }
+
+  baseVals() {
+    const S = this.state;
+    const role = this.props.role || 'ADMIN';
+    const isStaff = role !== 'CLIENTE';
+    const view = !isStaff ? 'cliente' : (S.view || 'editor');
+    const editable = isStaff && view === 'editor' && S.estado === 'BORRADOR';
+    const fmt = (n) => '$ ' + Math.round(n).toLocaleString('es-AR');
+    const qf = (q) => String(q).replace('.', ',');
+    const c = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+    const ic = {
+      check: 'M20 6 9 17l-5-5', x: 'M18 6 6 18 M6 6l12 12', plus: 'M5 12h14 M12 5v14',
+      download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',
+      spark: 'M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z M20 3v4 M22 5h-4 M4 17v2 M5 18H3',
+      car: 'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2 M7 17h10 ' + c(7, 17, 2) + c(17, 17, 2),
+    };
+    const lock = 'M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z M8 11V7a4 4 0 0 1 8 0v4';
+    const info = c(12, 12, 10) + 'M12 16v-4 M12 8h.01';
+    const CR = {
+      ROJO: { name: 'Crítico', color: '#C62828', soft: '#FBE9E9', ink: '#8E1B1B', on: '#fff', hint: 'Riesgo de seguridad vial. Conviene hacerlo ya.' },
+      AMARILLO: { name: 'Preventivo', color: '#F0A80D', soft: '#FDF3DA', ink: '#6E4A00', on: '#3A2A00', hint: 'Desgaste intermedio. Resolver a corto o mediano plazo.' },
+      VERDE: { name: 'Recomendado', color: '#1E8E4E', soft: '#E2F4EA', ink: '#14683A', on: '#fff', hint: 'Mantenimiento o confort. Se puede postergar.' },
+    };
+    const itemSub = (i) => Math.round(i.q * i.p);
+    const rowSub = (r) => r.items.reduce((a, i) => a + itemSub(i), 0);
+    const total = S.rows.reduce((a, r) => a + rowSub(r), 0);
+    const by = (k) => S.rows.filter((r) => r.crit === k).reduce((a, r) => a + rowSub(r), 0);
+    const nocrit = S.rows.filter((r) => !r.crit).reduce((a, r) => a + rowSub(r), 0);
+    const parts = S.rows.reduce((a, r) => a + r.items.filter((i) => i.t === 'Repuesto').reduce((x, i) => x + itemSub(i), 0), 0);
+    const answered = S.estado !== 'EMITIDO' && S.estado !== 'BORRADOR';
+    const isAppr = (r) => S.dec[r.id] === 'APROBADO';
+    const approved = S.rows.filter(isAppr).reduce((a, r) => a + rowSub(r), 0);
+    const decided = S.rows.every((r) => S.dec[r.id]);
+    const sem = ['ROJO', 'AMARILLO', 'VERDE'].map((k) => ({ name: CR[k].name, money: fmt(by(k)), dot: `width:10px;height:10px;border-radius:50%;background:${CR[k].color};`, bar: `height:12px;background:${CR[k].color};width:${total ? (by(k) / total) * 100 : 0}%;` }));
+    if (nocrit) sem.push({ name: 'Sin criticidad', money: fmt(nocrit), dot: 'width:10px;height:10px;border-radius:50%;background:#B5B2A6;', bar: `height:12px;background:#B5B2A6;width:${(nocrit / total) * 100}%;` });
+
+    const rows = S.rows.map((r) => {
+      const k = CR[r.crit];
+      const canDecide = !isStaff && S.estado === 'EMITIDO' || (isStaff && view === 'cliente' && S.estado === 'EMITIDO');
+      const d = S.dec[r.id];
+      const btn = (on, color) => `height:38px;padding:0 16px;border-radius:11px;font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:6px;border:1.5px solid ${on ? color : '#DAD8CF'};background:${on ? color : '#fff'};color:${on ? '#fff' : '#1A1C20'};`;
+      const missing = S.tried && !r.crit;
+      return {
+        title: r.title, subtotal: fmt(rowSub(r)),
+        headStyle: `display:flex;align-items:flex-start;gap:16px;padding:16px 20px 8px;background:${k ? k.soft : missing ? '#F3ECE2' : '#F7F6F2'};`,
+        dot: `width:11px;height:11px;border-radius:50%;flex-shrink:0;background:${k ? k.color : '#B5B2A6'};`,
+        tag: `font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:${k ? k.ink : '#4A4D55'};`,
+        tagLabel: k ? k.name : 'Sin criticidad',
+        hint: k ? k.hint : missing ? 'Elegí una criticidad para poder emitir.' : 'Elegí una criticidad para poder emitir.',
+        hintColor: k ? k.ink : '#4A4D55',
+        canEdit: editable,
+        crits: Object.keys(CR).map((key) => ({
+          label: CR[key].name, on: r.crit === key, dot: `width:10px;height:10px;border-radius:50%;background:${CR[key].color};`,
+          style: `height:34px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;${r.crit === key ? `border-color:${CR[key].color};background:${CR[key].soft};color:${CR[key].ink};` : 'color:#1A1C20;'}`,
+          pick: () => this.mapRows((x) => (x.id === r.id ? { ...x, crit: key } : x)),
+        })),
+        items: r.items.map((i) => ({
+          d: i.d, t: i.t, p: fmt(i.p), q: (i.step === 0.5 ? qf(i.q) + ' h' : String(i.q)), s: fmt(itemSub(i)), edit: editable,
+          less: () => this.mapRows((x) => (x.id === r.id ? { ...x, items: x.items.map((y) => (y.id === i.id ? { ...y, q: Math.max(y.step, y.q - y.step) } : y)) } : x)),
+          more: () => this.mapRows((x) => (x.id === r.id ? { ...x, items: x.items.map((y) => (y.id === i.id ? { ...y, q: y.q + y.step } : y)) } : x)),
+        })),
+        canDecide, isApproved: d === 'APROBADO', isRejected: d === 'RECHAZADO',
+        approveStyle: btn(d === 'APROBADO', '#2B59D9'), rejectStyle: btn(d === 'RECHAZADO', '#1A1C20'),
+        approve: () => this.setState({ dec: { ...S.dec, [r.id]: 'APROBADO' } }),
+        reject: () => this.setState({ dec: { ...S.dec, [r.id]: 'RECHAZADO' } }),
+        showResult: answered && view === 'cliente' || (answered && isStaff),
+        result: d === 'APROBADO' ? 'Aprobado por el cliente: pasa a la orden de trabajo' : 'Rechazado por el cliente',
+      };
+    });
+
+    const ES = { BORRADOR: ['Borrador', '#ECEAE3', '#4A4D55'], EMITIDO: ['Emitido', '#DDEFF7', '#0B5F85'], APROBADO: ['Aprobado', '#E0E8FC', '#2249B8'], APROBADO_PARCIAL: ['Aprobado parcial', '#E0E8FC', '#2249B8'], RECHAZADO: ['Rechazado', '#14161A', '#FFFFFF'] }[S.estado];
+    const nApp = S.rows.filter(isAppr).length;
+    let banner = { on: false };
+    if (S.estado === 'EMITIDO' && view === 'editor') banner = { on: true, bg: '#E7EDFB', fg: '#1F3F99', icon: lock, text: 'Presupuesto emitido: es inmutable. Para corregirlo hay que anularlo y crear uno nuevo; el emitido queda en el historial.' };
+    if (S.estado === 'BORRADOR' && view === 'editor') banner = { on: true, bg: '#F3ECE2', fg: '#4E3A22', icon: info, text: 'Borrador en edición. Cada renglón necesita una criticidad y al menos un ítem antes de poder emitirse.' };
+    if (S.estado === 'BORRADOR' && view === 'cliente') banner = { on: true, bg: '#F3ECE2', fg: '#4E3A22', icon: info, text: 'El taller está preparando una nueva versión del presupuesto. Te avisamos cuando esté lista.' };
+    if (S.estado === 'EMITIDO' && view === 'cliente') banner = { on: true, bg: '#E7EDFB', fg: '#1F3F99', icon: info, text: 'Revisá cada trabajo. Los rojos son los que recomendamos hacer ya. Tenés que responder todos para confirmar.' };
+    if (answered) banner = { on: true, bg: S.estado === 'RECHAZADO' ? '#ECEAE3' : '#E0E8FC', fg: S.estado === 'RECHAZADO' ? '#3A3D45' : '#1F3F99', icon: info, text: S.estado === 'RECHAZADO' ? 'Rechazaste todos los renglones: la orden se cancela y el vehículo queda listo para retirar.' : `Respuesta enviada: ${nApp} de ${S.rows.length} renglones aprobados. La orden pasó a En reparación y el turno queda a cargo del taller.` };
+
+    const A = (label, kind, run, off) => ({ label, run, off: !!off, cls: 'b ' + (kind === 'p' ? 'bp' : 'bs'), style: 'height:46px;border-radius:12px;font-weight:600;font-size:14px;' + (off ? 'opacity:.45;' : '') });
+    let actions = [];
+    if (editable) actions = [A('Emitir presupuesto', 'p', () => {
+      if (S.rows.some((r) => !r.crit)) { this.setState({ tried: true }); this.props.onToast && this.props.onToast('Falta la criticidad en al menos un renglón: no se puede emitir', 'error'); return; }
+      this.setState({ estado: 'EMITIDO', tried: false }); this.toast(`Presupuesto v${S.ver} emitido: el cliente ya puede revisarlo`);
+    })];
+    if (isStaff && view === 'editor' && S.estado === 'EMITIDO') actions = [A('Anular y crear nuevo borrador', 's', () => { this.setState({ estado: 'BORRADOR', ver: S.ver + 1, dec: {} }); this.toast(`Presupuesto v${S.ver} anulado. Nuevo borrador v${S.ver + 1}`); })];
+    if (view === 'cliente' && S.estado === 'EMITIDO') actions = [
+      A('Aprobar todo', 's', () => this.setState({ dec: Object.fromEntries(S.rows.map((r) => [r.id, 'APROBADO'])) })),
+      A('Confirmar respuesta', 'p', () => {
+        const n = S.rows.filter(isAppr).length;
+        const estado = n === 0 ? 'RECHAZADO' : n === S.rows.length ? 'APROBADO' : 'APROBADO_PARCIAL';
+        this.setState({ estado }); this.toast(n ? 'Respuesta enviada. La OT-000142 pasa a En reparación' : 'Respuesta enviada. La OT-000142 se cancela');
+      }, !decided),
+    ];
+    const vstyle = (on) => 'height:32px;padding:0 14px;border-radius:9px;border:0;font-size:13px;font-weight:600;' + (on ? 'background:#fff;box-shadow:0 1px 3px rgba(20,22,26,.15);color:#1A1C20;' : 'background:transparent;color:#5E6169;');
+    return {
+      ic, rows, sem, banner, actions, isStaff, ver: S.ver,
+      isStaffView: isStaff && view === 'editor',
+      estadoLabel: ES[0], estadoStyle: `height:24px;padding:0 10px;border-radius:999px;background:${ES[1]};color:${ES[2]};font-size:12px;font-weight:600;display:flex;align-items:center;`,
+      total: fmt(total), parts: fmt(parts), labor: fmt(total - parts),
+      approved: fmt(answered ? approved : approved),
+      canAdd: editable,
+      views: [['editor', 'Editor del mecánico'], ['cliente', 'Vista del cliente']].map(([id, label]) => ({ label, on: view === id, style: vstyle(view === id), pick: () => this.setState({ view: id }) })),
+      addRow: () => { if (S.extra) { this.toast('Ya agregaste el renglón de ejemplo'); return; } this.setState({ extra: true, rows: [...S.rows, { id: 'r6', title: 'Cambio de escobillas limpiaparabrisas', crit: null, items: [{ id: 'k', d: 'Escobillas delanteras (par)', t: 'Repuesto', q: 1, p: 8400, step: 1 }] }] }); },
+      pdf: () => this.toast('PDF del presupuesto con semáforo generado'),
+      reset: () => this.setState(this.initial()),
+    };
+  }
+}
+</script>
+</body>
+</html>
