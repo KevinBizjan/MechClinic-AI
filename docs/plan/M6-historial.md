@@ -76,6 +76,7 @@ Agregá HistorialClinicoPdf a la ReporteFactory de M5-P9: datos del vehículo, c
 
 ```text
 Pantalla de historial clínico en /taller/vehiculos/:id/historial y /cliente/vehiculos/:id/historial, siguiendo docs/wireframes/ si existen: línea de tiempo por OT con km y fecha, trabajos agrupados por subsistema, badges de garantía vigente/vencida, galería de fotos con lightbox, notas de corrección junto al original, tarjeta "Próximos servicios" (vencidos primero, con aclaración cuando el match es aproximado) y botón para descargar el PDF.
+Referencia visual: docs/wireframes/mockup/Historial.dc.html (cronología expandible, garantía vigente y vencida, próximos servicios) y docs/wireframes/design-tokens.md. El mockup agrupa por orden; además agrupá por subsistema como pide este prompt.
 ```
 
 ✔ Navegable y legible a 390 px.
@@ -87,6 +88,7 @@ Pantalla de historial clínico en /taller/vehiculos/:id/historial y /cliente/veh
 ```text
 - Detalle de OT (taller): por cada ítem, subir fotos (input con accept="image/*" y capture para usar la cámara de la tablet, vista previa, tipo antes/después/pieza, barra de progreso y errores claros de tamaño/tipo) y editar observaciones mientras la OT está abierta.
 - /admin/catalogo/intervalos: CRUD de intervalos de mantenimiento con selector de subsistema y de repuesto.
+Sin mockup de esta pantalla: seguí docs/wireframes/design-tokens.md y los patrones de docs/wireframes/mockup/Historial.dc.html; ante una decisión de UX no cubierta, preguntá.
 ```
 
 ✔ Sacar una foto con la cámara de un celular o tablet y verla en el historial después de entregar la OT.

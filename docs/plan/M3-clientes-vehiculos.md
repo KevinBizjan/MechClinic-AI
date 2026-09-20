@@ -55,6 +55,7 @@ Tests por regla, incluido el 404 al pedir un vehículo ajeno.
 
 ```text
 Pantallas de clientes para ADMIN (lectura para MECANICO), siguiendo docs/wireframes/ si existen: buscador "documento primero" (V-4: el botón de alta aparece sólo si la búsqueda no encontró resultados), alta y edición de cliente, ficha del cliente con sus vehículos, y botón "Habilitar acceso web" que muestra la contraseña temporal una sola vez.
+Referencia visual: docs/wireframes/mockup/Clientes.dc.html (lista, ficha y vehículos) y docs/wireframes/design-tokens.md. En el mockup el botón "Nuevo" está siempre visible; acá gana V-4. Implementá los estados cargando, vacío y error (docs/wireframes/README.md).
 ```
 
 ✔ Alta de cliente desde el navegador en menos de 1 minuto.
@@ -65,6 +66,7 @@ Pantallas de clientes para ADMIN (lectura para MECANICO), siguiendo docs/wirefra
 
 ```text
 Componente PatenteInput (normaliza mientras se escribe y valida con el schema compartido). Alta de vehículo desde la ficha del cliente, ficha técnica en /taller/vehiculos/:id (titular, km actual, resumen), buscador global por patente en el header del layout /taller y diálogo de transferencia de titularidad (sólo ADMIN).
+Referencia visual: las tarjetas de vehículo de docs/wireframes/mockup/Clientes.dc.html (patente, VIN, motor, kilometraje, garantía y trazabilidad de titularidad) y docs/wireframes/design-tokens.md.
 ```
 
 ✔ Buscar `abc 123` en el header → abre la ficha de `ABC123`.
@@ -75,6 +77,7 @@ Componente PatenteInput (normaliza mientras se escribe y valida con el schema co
 
 ```text
 En /cliente/vehiculos: "Mis vehículos" en tarjetas (mobile-first), alta propia (mostrando el rechazo genérico de V-6) y acceso a la ficha de cada vehículo. Pantalla "Mi cuenta" para cambiar la contraseña.
+Referencia visual: docs/wireframes/mockup/Panel.dc.html en su vista de cliente y las tarjetas de vehículo de docs/wireframes/mockup/Clientes.dc.html; docs/wireframes/design-tokens.md para los tokens.
 ```
 
 ✔ Un cliente da de alta su auto desde el celular y lo ve en la lista.

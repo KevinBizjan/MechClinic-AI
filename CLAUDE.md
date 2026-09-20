@@ -6,7 +6,7 @@ Guía operativa para agentes de código (Claude Code) trabajando en este reposit
 
 Plataforma web para un taller mecánico: gestión de clientes/vehículos, agenda con capacidad real de puestos, órdenes de trabajo, presupuestos con semáforo de criticidad (🔴/🟡/🟢) e historial clínico por patente, con un agente conversacional (Gemini) que hace triaje de fallas y pre-agenda turnos. Monolito modular en capas (rutas → controlador → servicio → repositorio) sobre Express 5 + PostgreSQL (Drizzle), con una SPA React consumiendo una API REST JSON. Monorepo pnpm (`apps/api`, `apps/web`, `packages/shared`); ver `docs/02-arquitectura-sistema.md`.
 
-**Antes de implementar cualquier módulo, leé en este orden:** `TFI.md` (requisitos funcionales) → `docs/02-arquitectura-sistema.md` (capas, módulos, patrones) → `docs/03-modelo-datos.md` (schema e invariantes) → `docs/04-agente-ia.md` (si toca IA) → `docs/06-decisiones-arquitectura.md` (por qué el sistema difiere del TFI en ciertos puntos). Los requisitos por módulo y reglas de negocio detalladas viven en `docs/requisitos/` (Fase 3).
+**Antes de implementar cualquier módulo, leé en este orden:** `TFI.md` (requisitos funcionales) → `docs/02-arquitectura-sistema.md` (capas, módulos, patrones) → `docs/03-modelo-datos.md` (schema e invariantes) → `docs/04-agente-ia.md` (si toca IA) → `docs/wireframes/design-tokens.md` y la pantalla correspondiente en `docs/wireframes/mockup/` (si toca UI) → `docs/06-decisiones-arquitectura.md` (por qué el sistema difiere del TFI en ciertos puntos). Los requisitos por módulo y reglas de negocio detalladas viven en `docs/requisitos/` (Fase 3).
 
 ## 2. Build, Test & Dev Commands
 
@@ -96,7 +96,17 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 - Logs: `pino` con redacción activa (`password`, `authorization`, `cookie`, `*.token`) y sin loguear el contenido de mensajes de conversaciones IA ni datos personales — sólo metadatos (`conversacionId`, latencia, tokens, resultado de validación).
 - Ningún dato sensible (contraseñas, tokens, claves de API, contenido de conversaciones reales) se usa como fixture de test ni se pega en un commit, PR o este archivo.
 
-## 7. Referencias
+## 7. Diseño de UI
+
+- **Fuente de verdad visual:** `docs/wireframes/`. Antes de implementar una pantalla, leé `design-tokens.md` y su mockup en `mockup/` (el mapa pantalla → hito está en `docs/wireframes/README.md`). Los tokens (color, tipografía, radios, sombras) se definen una sola vez en el tema de Tailwind 4 de `apps/web`; prohibido hardcodear hex en componentes.
+- **Rojo, amarillo y verde son exclusivos de la criticidad del presupuesto** (componente `Semaforo`). Ningún estado, error, aviso ni botón los usa: los errores van en tinta oscura y los estados de OT y de turno usan la paleta de `design-tokens.md`.
+- **La IA se distingue siempre:** todo contenido generado por el asistente lleva el violeta de IA y el chip "IA" (componente compartido). El asistente no muestra montos ni asigna criticidad (docs/04 §7; `docs/requisitos/04`, IA-1; `docs/requisitos/02`, PR-3).
+- **Estados obligatorios:** toda pantalla con datos remotos implementa cargando (esqueleto con la forma del contenido), vacío (mensaje y acción) y error (`code`, `requestId` y "Reintentar"). Nada de pantalla en blanco ni spinner a pantalla completa.
+- **Componentes:** reutilizá shadcn/ui y los propios de docs/02 §6 (`Semaforo`, `EstadoBadge`, `Money`, `PatenteInput`); iconos de `lucide-react`. No sumar otra librería de UI o de iconos sin ADR.
+- **Accesibilidad y responsive:** `button`, `a` e `input` reales con `label` o `aria-label`, foco visible, áreas táctiles de al menos 44 px en móvil, y toda pantalla usable a 390 px (RNF1).
+- **Si el mockup contradice `docs/`, gana `docs/`** (las diferencias conocidas están en `docs/wireframes/README.md`). Para pantallas sin mockup (móvil, configuración, turnos del cliente y las demás listadas en `design-tokens.md` §8), seguí los tokens y los patrones de las pantallas existentes; ante una decisión de UX no cubierta, preguntá en lugar de inventar.
+
+## 8. Referencias
 
 | Necesitás | Documento |
 |---|---|
@@ -110,3 +120,4 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 | Por qué el sistema difiere del TFI en algún punto | `docs/06-decisiones-arquitectura.md` |
 | Requisitos por módulo y reglas de negocio (Fase 3) | `docs/requisitos/` |
 | Plan de implementación por hitos (Fase 4) | `docs/plan/` — abrí sólo el archivo del hito en curso |
+| Diseño visual, tokens y mockups de las pantallas (Fase 5) | `docs/wireframes/README.md` y `docs/wireframes/design-tokens.md` |
