@@ -1,137 +1,121 @@
 # Wireframes y mockups — Fase 5
 
-Mockup interactivo de alta fidelidad de la plataforma, en escritorio, tablet y móvil. Es una maqueta navegable: los datos son de ejemplo y no hay backend. Sirve para validar el flujo, la jerarquía visual y los estados de cada pantalla antes de implementar el frontend (`docs/plan/`, hitos M2 en adelante).
+Imágenes de referencia de alta fidelidad de toda la plataforma, en escritorio, tablet y móvil: son capturas del mockup interactivo, a tamaño real. Sirven para implementar el frontend (`docs/plan/`, hitos M2 en adelante) reproduciendo el diseño, no para inventarlo.
 
-**Estado: completo.** Los 16 prompts de UI del plan tienen su pantalla (ver "Pantalla → hito"). Lo que no tiene tablero propio está en "Sin dibujar".
+**Estado: completo.** Los 16 prompts de UI del plan tienen sus imágenes (ver "Pantalla → prompt"). Lo que no tiene imagen propia está en "Sin dibujar".
 
-## Dónde verlo
+## Cómo usarlas
 
-- **Versión interactiva:** artifact de Claude Design, <https://claude.ai/artifact/QqYs3MLMskcb4vXr3khMKu>. Es privado; hay que compartirlo desde el menú *Share* para que otras personas lo abran. El tablero "App completa (interactiva)" se abre en modo *Play*; los tableros móviles se enlazan entre sí con su barra inferior.
-- **Fuentes versionadas:** [`mockup/`](mockup/). Cada `*.dc.html` es una pantalla y `canvas.json` es el índice del lienzo. Son componentes del formato de Claude Design (`<x-dc>`, `<sc-if>`, `<sc-for>`, `<dc-import>`) y no se abren directo en un navegador: necesitan el runtime del lienzo, que la carpeta no incluye. Sirven para versionar el diseño y para restaurarlo o retomarlo publicándolos en un lienzo de Claude Design.
-- **Guía de implementación:** [`design-tokens.md`](design-tokens.md) reúne los colores, la tipografía, los componentes, los patrones móviles y el tema de Tailwind 4 extraídos del mockup. Es lo que usa Claude Code para implementar la UI.
+1. Leé [`design-tokens.md`](design-tokens.md): colores, tipografía, medidas, componentes y el tema de Tailwind 4.
+2. Abrí las imágenes que cita tu prompt en `docs/plan/` y reproducí jerarquía, textos, estados y proporciones; los valores exactos (color, tipografía, medidas) salen de `design-tokens.md`. Los datos (patentes, nombres, precios) son de ejemplo.
+3. Si la imagen contradice `docs/`, gana `docs/` (ver "Supuestos y diferencias con los docs"). Los controles que sólo servían para recorrer el mockup no se implementan (ver "Del mockup, no de la app").
+4. Al terminar el prompt, comparé tu pantalla con la imagen: mismo tamaño de ventana, mismos estados.
 
-## Pantallas
+## Dónde está la versión interactiva
 
-### Dentro de la app (marco `Main`, 1192 × 836 px)
+- **Artifact de Claude Design:** <https://claude.ai/artifact/QqYs3MLMskcb4vXr3khMKu>. Es privado; hay que compartirlo desde el menú *Share* para que otras personas lo abran. El tablero "App completa (interactiva)" se abre en modo *Play*; los tableros móviles se enlazan entre sí con su barra inferior.
+- **Fuentes editables:** ya no están en el árbol del repositorio. Quedan en el artifact y en el historial de git: `git show 76472b0:docs/wireframes/mockup/Main.dc.html` es la última versión (commit "fix(wireframes): corregir la URL de tipografías…"); `git ls-tree -r --name-only 76472b0 docs/wireframes/mockup` lista los 30 archivos.
+- **Tipografías:** el mockup carga Bricolage Grotesque, Instrument Sans y JetBrains Mono desde Google Fonts. Las imágenes ya las muestran; en la implementación se instalan como dependencia (por ejemplo `@fontsource-variable`).
 
-| Archivo | Pantalla | Módulo y requisito | Roles |
-|---|---|---|---|
-| `Main.dc.html` | Marco: menú lateral por rol, barra superior, campana con panel de notificaciones, simuladores de rol y de estado | RF7 | Todos |
-| `Panel.dc.html` | Panel del taller / Mi panel | Transversal | Admin, Mecánico, Cliente |
-| `Agenda.dc.html` | Agenda por puesto, pre-reservas del asistente | RF4 | Admin, Mecánico |
-| `Ordenes.dc.html` | Tablero de órdenes y modal de detalle | RF2 | Admin, Mecánico |
-| `Presupuesto.dc.html` | Editor con semáforo y vista del cliente | RF6 | Todos |
-| `Clientes.dc.html` | Clientes, vehículos y titularidad | RF1 | Admin |
-| `Historial.dc.html` | Cronología, próximos servicios y consulta al historial | RF3 | Todos |
-| `Asistente.dc.html` | Triaje de fallas y pre-reserva | RF5 | Todos |
-| `Config.dc.html` | Agenda y horarios: puestos, horarios hábiles, bloqueos y parámetros del taller | RF4 | Admin |
-| `Usuarios.dc.html` | Empleados: alta, edición, activar y desactivar | RF7 | Admin |
-| `Intervalos.dc.html` | Intervalos de mantenimiento por km o meses | RF3 | Admin |
-| `Turnos.dc.html` | Mis turnos y pedido de turno en cuatro pasos | RF4 | Cliente |
+## Estructura de `img/`
 
-### Independientes
-
-| Archivo | Pantalla | Tamaño |
+| Carpeta | Qué contiene | Tamaño |
 |---|---|---|
-| `Login.dc.html` | Ingreso | 1280 × 800 |
-| `Registro.dc.html` | Registro de cliente | 1280 × 800 |
-| `NoEncontrada.dc.html` | Página 404 | 1280 × 800 |
-| `Recepcion.dc.html` | Diálogo "Recibir vehículo" | 1192 × 836 |
-| `Fotos.dc.html` | Fotos y observaciones por ítem de la orden (tablet) | 1024 × 768 |
+| `marco/` | El marco completo de la app por rol: menú lateral, barra superior, campana y avisos | 1440 × 900 |
+| `app/` | El contenido de cada pantalla, sin menú ni barra superior, con sus variantes | 1192 × 836 |
+| `estados/` | Cargando, vacío y error de cada pantalla | 1192 × 836 |
+| `acceso/` | Login, registro y página 404 | 1280 × 800 |
+| `dialogos/` | Recepción de vehículo (1192 × 836) y fotos del ítem en tablet (1024 × 768) | ver tabla |
+| `movil/` | Todas las pantallas del cliente, y el menú, la agenda y el tablero del taller | 390 × 844 |
 
-### Móvil (390 × 844 px)
+Nombres: `<pantalla>[-<variante>].png`. Un sufijo `-fin` es la misma pantalla desplazada hasta el final, para mostrar lo que queda debajo. Las imágenes de `app/` se colocan a la derecha del menú (248 px) y bajo la barra (64 px) de `marco/`.
 
-| Archivo | Pantalla | Layout |
-|---|---|---|
-| `MVehiculos.dc.html` | Mis vehículos | Cliente |
-| `MCuenta.dc.html` | Mi cuenta y cambio de contraseña | Cliente |
-| `MNotificaciones.dc.html` | Avisos | Cliente |
-| `MAsistente.dc.html` | Asistente con pestañas "Tengo una falla" y "Consultar mi vehículo" | Cliente |
-| `MTurnos.dc.html` | Mis turnos | Cliente |
-| `MNuevoTurno.dc.html` | Pedir turno en cuatro pasos | Cliente |
-| `MPresupuesto.dc.html` | Aprobación del presupuesto por renglón | Cliente |
-| `MOrdenes.dc.html` | Mis órdenes | Cliente |
-| `MHistorial.dc.html` | Historial clínico | Cliente |
-| `MMenu.dc.html` | Menú hamburguesa del taller y del admin | Taller y admin |
-| `MAgenda.dc.html` | Agenda como lista por puesto | Taller y admin |
-| `MTablero.dc.html` | Tablero de órdenes con selector de estado | Taller y admin |
+## Pantalla → prompt
 
-## Pantalla → hito del plan
-
-Los prompts de UI de `docs/plan/` apuntan a la pantalla que corresponde. Los valores visuales están en [`design-tokens.md`](design-tokens.md).
-
-| Prompt del plan | Pantallas del mockup |
+| Prompt del plan | Imágenes |
 |---|---|
-| M2-P4 Base de la web | `Main`, `Panel`, `NoEncontrada`; móvil: `MMenu`, `MVehiculos` |
-| M2-P5 Sesión en el frontend | `Login`, `Registro` |
-| M2-P7 Gestión de usuarios | `Usuarios` |
-| M3-P4 y M3-P5 Clientes y vehículos | `Clientes` |
-| M3-P6 Vehículos del cliente | `MVehiculos`, `MCuenta`, `Panel` (vista cliente) |
-| M4-P6 Configuración de la agenda | `Config` |
-| M4-P7 Grilla del taller | `Agenda`; móvil: `MAgenda` |
-| M4-P8 Turnos del cliente y notificaciones | `Turnos`, `MTurnos`, `MNuevoTurno`, `MNotificaciones` y el panel de la campana en `Main` |
-| M5-P6 Recepción y tablero | `Ordenes`, `Recepcion`; móvil: `MTablero` |
-| M5-P7 Editor de presupuesto | `Presupuesto` (vista Editor) |
-| M5-P8 Aprobación del cliente | `Presupuesto` (vista Cliente), `MPresupuesto`, `MOrdenes` |
-| M6-P6 Historial (web) | `Historial`, `MHistorial` |
-| M6-P7 Fotos e intervalos | `Fotos`, `Intervalos` |
-| M7-P7 Interfaz del asistente | `Asistente`, `MAsistente` |
-| M8-P3 Interfaz de consulta | `Historial` (panel "Preguntale al historial"), `MAsistente` (pestaña "Consultar mi vehículo") |
+| M2-P4 Base de la web | `marco/marco-admin`, `marco-mecanico`, `marco-cliente`; `app/panel-taller`, `panel-cliente`; `acceso/no-encontrada`; `movil/m-menu`, `m-vehiculos`; `estados/panel-*` |
+| M2-P5 Sesión en el frontend | `acceso/login`, `login-validacion`, `login-error`, `login-bloqueado`, `registro`, `registro-errores`, `registro-rechazo` |
+| M2-P7 Gestión de usuarios | `app/usuarios`, `usuarios-nuevo`, `usuarios-nuevo-errores`, `usuarios-desactivar`; `estados/usuarios-*` |
+| M3-P4 y M3-P5 Clientes y vehículos | `app/clientes`; `estados/clientes-*` |
+| M3-P6 Vehículos del cliente | `movil/m-vehiculos`, `m-cuenta`, `m-cuenta-validacion`; `app/panel-cliente` |
+| M4-P6 Configuración de la agenda | `app/config`, `config-bloqueo`; `estados/config-*` |
+| M4-P7 Grilla del taller | `app/agenda`, `agenda-turno-detalle`, `agenda-turno-expirado`; `movil/m-agenda`, `m-agenda-fin`; `estados/agenda-*` |
+| M4-P8 Turnos del cliente y notificaciones | `app/turnos`, `turnos-pedir-motivo`, `turnos-pedir-horario`, `turnos-pedir-confirmar`; `movil/m-turnos`, `m-turnos-fin`, `m-nuevo-turno-1` a `4`, `m-nuevo-turno-exito`, `m-avisos`; `marco/marco-notificaciones`, `marco-toast-exito`; `estados/turnos-*` |
+| M5-P6 Recepción y tablero | `app/ordenes-tablero`, `ordenes-filtro-mis-ordenes`, `ordenes-detalle-resumen`, `ordenes-detalle-triaje`, `ordenes-detalle-consumos`, `ordenes-detalle-espera`; `dialogos/recepcion`, `recepcion-por-patente`, `recepcion-km-menor`, `recepcion-exito`; `movil/m-tablero`, `m-tablero-en-reparacion`, `m-tablero-espera`; `estados/ordenes-*` |
+| M5-P7 Editor de presupuesto | `app/presupuesto-editor`, `presupuesto-editor-fin`, `presupuesto-borrador`, `presupuesto-error-emitir`; `estados/presupuesto-*` |
+| M5-P8 Aprobación del cliente | `app/presupuesto-vista-cliente`, `presupuesto-vista-cliente-fin`, `presupuesto-respondido`; `movil/m-presupuesto`, `m-presupuesto-fin`, `m-presupuesto-completo`, `m-presupuesto-respondido`, `m-ordenes` |
+| M6-P6 Historial (web) | `app/historial`, `historial-consulta`; `movil/m-historial`, `m-historial-fin`; `estados/historial-*` |
+| M6-P7 Fotos e intervalos | `dialogos/fotos-tablet`, `fotos-tablet-errores`; `app/intervalos`, `intervalos-dialogo`, `intervalos-dialogo-error`; `estados/intervalos-*` |
+| M7-P7 Interfaz del asistente | `app/asistente-inicio`, `asistente-horarios`, `asistente-pre-reserva`, `asistente-critico`, `asistente-derivada`; `movil/m-asistente`, `m-asistente-resumen`; `estados/asistente-*` |
+| M8-P3 Interfaz de consulta | `app/historial-consulta`; `movil/m-asistente-consulta`, `m-asistente-consulta-fin` |
 
-## Estados representados
+Todas las rutas son `docs/wireframes/img/<carpeta>/<nombre>.png`. `estados/<pantalla>-*` significa `-cargando`, `-vacio` y `-error`.
 
-El selector **Simular** de la barra superior aplica un estado de datos a la pantalla activa del marco (incluidas `Config`, `Usuarios`, `Intervalos` y `Turnos`):
+## Estados
+
+Cada pantalla del marco tiene tres estados de datos, en `estados/`:
 
 | Estado | Qué muestra |
 |---|---|
-| Normal | Datos de ejemplo |
-| Cargando | Esqueleto con la forma de cada pantalla |
+| Cargando | Esqueleto con la forma de la pantalla |
 | Vacío | Mensaje, causa y acción sugerida |
 | Error | Falla del servidor con `code` y `X-Request-Id` (docs/02 §7.3), y "Reintentar" |
 
-Además, cada pantalla tiene sus propios estados de negocio:
+Los estados de negocio están en las variantes de `app/`, `dialogos/` y `movil/`:
 
-| Pantalla | Estados |
+| Pantalla | Estados con imagen |
 |---|---|
-| Agenda | `PRE_RESERVADO`, `CONFIRMADO`, `INGRESADO`, `COMPLETADO`, `EXPIRADO`, bloqueo y día sin turnos |
-| Órdenes | Borrador, Presupuestado, En reparación, Espera de repuestos, Finalizado, Entregado; columna vacía; filtro sin resultados; botones deshabilitados según rol |
-| Presupuesto | Borrador, Emitido (inmutable), Aprobado, Aprobado parcial, Rechazado; renglón sin criticidad (error al emitir); confirmar deshabilitado hasta responder todo |
-| Asistente | Ficha incompleta, completa y pre-reservada; caso crítico con aviso fijo; derivada por límite de 12 mensajes; entrada bloqueada mientras responde; no disponible (`LLM_NO_DISPONIBLE`) |
-| Historial | Garantía vigente y vencida; respuesta con fuente; "sin registro"; redirección a triaje o al taller |
-| Clientes | Búsqueda sin resultados |
-| Config | Puesto activo e inactivo; día cerrado; bloqueo con vista previa de turnos afectados; cambios sin guardar; tarifa inválida |
-| Usuarios | Activo e inactivo; desactivar propia cuenta deshabilitado; email duplicado o inválido; confirmación; sin resultados |
-| Intervalos | Activo e inactivo; error si faltan km y meses; números inválidos |
-| Turnos y `MNuevoTurno` | `PRE_RESERVADO` con cuenta regresiva, `CONFIRMADO`, cancelado; validación por paso; éxito |
-| Login y registro | Validación en vivo; error genérico; límite de intentos; "Ingresando…"; éxito; rechazo genérico si el documento ya existe |
-| Recepción | Km menor al último con confirmación del Admin; patente no encontrada; éxito con la OT creada |
-| Fotos | Subiendo con progreso, subida, error de tamaño con reintento |
-| Notificaciones | Leída y sin leer; marcar todas como leídas |
-| Móvil | Cuenta con validación en vivo; asistente paso a paso y consulta con fuente; tablero vacío por estado; presupuesto respondido o rechazado por completo; agenda con turnos libres, expirados y pre-reservas |
+| Agenda | Turno pre-reservado con detalle y turno expirado; bloqueo; día sin turnos (`estados/agenda-vacio`) |
+| Órdenes | Las cinco columnas del tablero, detalle por estado, espera de repuestos con motivo y filtro sin resultados |
+| Presupuesto | Emitido (inmutable), borrador, renglón sin criticidad con aviso de error, vista del cliente y respondido |
+| Asistente | Inicio, ficha completa con horarios, pre-reserva, caso crítico con aviso fijo, derivada por límite de 12 mensajes y no disponible (`estados/asistente-error`) |
+| Historial | Cronología con garantía vigente y vencida, y consulta con fuente |
+| Config | Puestos activos, días cerrados y bloqueo con vista previa de turnos afectados (un puesto inactivo sólo se ve en el mockup interactivo) |
+| Usuarios e Intervalos | Diálogos con errores de validación y confirmación al desactivar |
+| Turnos | Próximos con pre-reserva y confirmado, y el pedido en cuatro pasos |
+| Acceso | Validación, error genérico, límite de intentos y rechazo genérico si el documento ya existe |
+| Recepción | Desde un turno, por patente, km menor con confirmación del Admin y éxito |
+| Fotos | Subida completa, en progreso y con error de tamaño |
+| Avisos | Notificaciones sin leer (`marco/marco-notificaciones`) y confirmación con aviso (`marco/marco-toast-exito`) |
+
+## Del mockup, no de la app
+
+Las imágenes incluyen controles que existían sólo para recorrer el mockup. No se implementan: en la app el estado sale de los datos y el rol, de la sesión.
+
+| Control | Dónde aparece |
+|---|---|
+| Grupo "Simular" (Normal, Cargando, Vacío, Error) | Barra superior de `marco/` |
+| Selector de rol (Admin, Mecánico, Cliente) | Pie del menú lateral de `marco/` |
+| "Reiniciar simulación" | `acceso/login*` y `app/presupuesto-*` |
+| Pestañas "Editor del mecánico" y "Vista del cliente" | `app/presupuesto-*`: en la app cada rol ve su vista |
+| Botón "Ver datos de ejemplo" | `estados/*-vacio`: en la app el estado vacío sólo ofrece su acción real |
 
 ## Decisiones de diseño
 
 - **Color:** rojo, amarillo y verde se usan solo para la criticidad del presupuesto (docs/03). Los estados de orden usan gris, azul, celeste, marrón y verde azulado. La severidad del triaje usa una escala violeta y los errores usan tinta oscura, para no confundirse con el semáforo.
 - **IA:** todo lo que produce el asistente va en violeta con borde animado y el chip "IA". El asistente nunca propone ítems ni criticidad (docs/04, IA-1 y PR-3).
 - **Tipografía:** Bricolage Grotesque (títulos), Instrument Sans (texto) y JetBrains Mono (patentes y montos).
-- **Iconos:** SVG de trazo con estilo Lucide, incluidos en el markup. El formato del lienzo no admite librerías externas, así que no se usó React, Tailwind ni Lucide como paquetes.
+- **Iconos:** trazo con estilo Lucide; en la implementación se usa `lucide-react` (nombres en `design-tokens.md` §5).
 - **Móvil:** el cliente es mobile-first (docs/02 §12), con barra inferior de cinco entradas; taller y admin usan menú hamburguesa. Los patrones están en `design-tokens.md` §8.
 
 ## Supuestos y diferencias con los docs
 
 - Patentes, clientes, kilometrajes, precios y la tarifa de mano de obra son inventados. El teléfono del taller queda como `[TELÉFONO DEL TALLER]`.
 - "Estado del motor" en el detalle de la orden (temperatura, presión de aceite, batería y códigos OBD) no está en los requisitos. Se planteó como inspección de ingreso cargada por el mecánico y necesita definirse antes de implementarla.
-- En el mockup el Admin puede ejecutar las acciones del mecánico (finalizar, pasar a espera de repuestos). Los docs (docs/requisitos/02, OT-1 a OT-5) las asignan solo al Mecánico; la entrega sí es solo del Admin. **Gana `docs/`.**
-- En `Clientes` el botón "Nuevo" está siempre visible. El plan (M3-P4, regla V-4) lo muestra solo cuando la búsqueda por documento no encontró resultados. **Gana el plan.**
-- El mockup usa un solo marco con menú según rol; el plan define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). Se implementa un único componente de marco parametrizado por rol (ver `design-tokens.md` §6).
-- `Historial` agrupa los trabajos por orden; M6-P6 pide además agruparlos por subsistema.
-- Rutas que los docs no definen y el mockup da por supuestas: `/cliente/cuenta` (Mi cuenta), `/taller/ordenes/:id` (detalle) y `/taller/clientes`. Hay que definirlas antes de implementarlas.
-- `Config`, `Usuarios` e `Intervalos` cuelgan de un grupo "Administración" del menú; el plan las ubica en `/admin/agenda`, `/admin/usuarios` y `/admin/catalogo/intervalos`.
-- El texto de los errores de acceso es siempre genérico: no revela si falla el email o la contraseña, ni si un documento ya existe.
+- En las imágenes del tablero el Admin puede ejecutar las acciones del mecánico (finalizar, pasar a espera de repuestos). Los docs (docs/requisitos/02, OT-1 a OT-5) las asignan solo al Mecánico; la entrega sí es solo del Admin. **Gana `docs/`.**
+- En `app/clientes.png` el botón "Nuevo" está siempre visible. El plan (M3-P4, regla V-4) lo muestra solo cuando la búsqueda por documento no encontró resultados. **Gana el plan.**
+- Las imágenes usan un solo marco con menú según rol; el plan define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). Se implementa un único componente de marco parametrizado por rol (ver `design-tokens.md` §6).
+- `app/historial.png` agrupa los trabajos por orden; M6-P6 pide además agruparlos por subsistema. Su panel "Preguntale al historial" es de M8-P3, no de M6-P6.
+- El alta de empleado (`app/usuarios-nuevo.png`) genera una contraseña temporal que se muestra una sola vez y que el empleado cambia en su primer ingreso. Los docs no definen cómo recibe un empleado su clave inicial ni un cambio obligatorio en el primer ingreso (docs/03 no tiene una columna para eso): hay que decidirlo antes de M2-P6 y M2-P7.
+- Rutas que los docs no definen y las imágenes dan por supuestas: `/cliente/cuenta` (Mi cuenta), `/taller/ordenes/:id` (detalle) y `/taller/clientes`. Hay que definirlas antes de implementarlas.
+- `app/config.png`, `usuarios.png` e `intervalos.png` cuelgan de un grupo "Administración" del menú; el plan las ubica en `/admin/agenda`, `/admin/usuarios` y `/admin/catalogo/intervalos`.
+- Los textos de error de acceso son siempre genéricos: no revelan si falla el email o la contraseña, ni si un documento ya existe.
+- En la agenda, los turnos angostos truncan el texto con puntos suspensivos; el detalle completo está en el panel del turno (`app/agenda-turno-detalle.png`).
 
 ## Sin dibujar
 
-Estas pantallas no tienen tablero propio y se resuelven con los patrones de las pantallas existentes (`design-tokens.md` §9). Ante una decisión de UX no cubierta, el `CLAUDE.md` indica preguntar antes de decidir.
+Estas pantallas no tienen imagen propia y se resuelven con los patrones de las pantallas existentes (`design-tokens.md` §9). Ante una decisión de UX no cubierta, el `CLAUDE.md` indica preguntar antes de decidir.
 
 | Falta | Prompt del plan |
 |---|---|
@@ -141,7 +125,3 @@ Estas pantallas no tienen tablero propio y se resuelven con los patrones de las 
 | Respuesta telefónica del ADMIN al presupuesto, con nota obligatoria | M5-P8 |
 | Nota de corrección posterior a la entrega | M6-P6 y M6-P7 |
 | Editor de presupuesto y detalle de orden en móvil | M5-P6 y M5-P7 |
-
-## Capturas
-
-Las capturas exportadas desde el lienzo van en `docs/wireframes/img/`, con el nombre de la pantalla (`ordenes.png`). Claude Code las lee como imagen y suelen ser más fieles que el HTML.

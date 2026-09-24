@@ -48,10 +48,10 @@ Tests con FakeLlmClient, incluido uno que verifique que "cancelame el turno de m
 
 ```text
 En /cliente/asistente agregá dos pestañas: "Tengo una falla" (triaje, M7) y "Consultar mi vehículo". En consulta: respuestas con las fuentes como enlaces a la OT del historial, tarjetas de sugerencias de mantenimiento (vencido/próximo, con aclaración si el match es aproximado) y un botón "Iniciar triaje" cuando la respuesta redirige a TRIAJE.
-Referencia visual: el panel "Preguntale al historial" de docs/wireframes/mockup/Historial.dc.html y el selector de modo de docs/wireframes/mockup/Asistente.dc.html; docs/wireframes/design-tokens.md para los tokens. Móvil: las pestañas "Tengo una falla" y "Consultar mi vehículo" de docs/wireframes/mockup/MAsistente.dc.html.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/historial-consulta.png (panel "Preguntale al historial" con respuesta y fuente); app/asistente-inicio.png (selector de modo "Triaje de fallas" y "Consultar historial"); movil/m-asistente-consulta.png (pestaña "Consultar mi vehículo" con respuestas y fuente); movil/m-asistente-consulta-fin.png (pregunta de precio rechazada, con "Iniciar triaje").
 ```
 
-✔ Una consulta con respuesta y fuente clickeable desde el celular.
+✔ Una consulta con respuesta y fuente clickeable desde el celular · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 

@@ -106,10 +106,10 @@ Componente ChatAgente en /cliente/asistente (mobile-first, docs/02 §12):
 - Resumen del triaje antes de elegir horario y confirmación final.
 - Enlace permanente a "Pedir turno sin asistente" (M4-P8).
 - Mensajes claros ante 409, 429 y timeout.
-Referencia visual: docs/wireframes/mockup/Asistente.dc.html (chat, respuestas rápidas, horarios como botones, ficha en vivo con criterios de completitud, aviso fijo del caso crítico, derivación por límite de mensajes y estado no disponible) y docs/wireframes/design-tokens.md. Toda la IA va en violeta con el chip "IA". Móvil (mobile-first): docs/wireframes/mockup/MAsistente.dc.html.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/asistente-inicio.png (saludo y respuestas rápidas); app/asistente-horarios.png (ficha completa con criterios de completitud y horarios como botones); app/asistente-pre-reserva.png (pre-reserva creada); app/asistente-critico.png (caso crítico con aviso fijo del sistema); app/asistente-derivada.png (derivación por límite de mensajes); movil/m-asistente.png y movil/m-asistente-resumen.png (chat en móvil, mobile-first). Estados de datos: estados/asistente-{cargando,vacio,error}.png. El error es "el asistente no está disponible", con "Reintentar" y "Hablar con una persona". Toda la IA va en violeta con el chip "IA". El modo "Consultar historial" del selector se conecta en M8-P3.
 ```
 
-✔ Conversación completa desde un celular real.
+✔ Conversación completa desde un celular real · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 

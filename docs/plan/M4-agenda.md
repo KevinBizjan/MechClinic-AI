@@ -82,10 +82,10 @@ Tests del SQL de cada job y del bus (un evento no se publica si la transacción 
 
 ```text
 Pantallas /admin/agenda: puestos (lista, alta, activar/desactivar, orden), horarios hábiles por día de la semana (varias franjas por día), bloqueos (calendario simple y alta global o por puesto, mostrando los turnos afectados) y parámetros de configuracion_taller.
-Referencia visual: docs/wireframes/mockup/Config.dc.html (puestos con activar y desactivar, horarios por día con varias franjas, bloqueos que muestran los turnos afectados, parámetros del taller) y docs/wireframes/design-tokens.md.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/config.png (puestos con activar y desactivar, horarios por día con varias franjas, bloqueos y parámetros del taller); app/config-bloqueo.png (el bloqueo muestra los turnos afectados antes de confirmar). Estados de datos: estados/config-{cargando,vacio,error}.png.
 ```
 
-✔ Cargar un feriado desde la UI.
+✔ Cargar un feriado desde la UI · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -95,10 +95,10 @@ Referencia visual: docs/wireframes/mockup/Config.dc.html (puestos con activar y 
 Vista /taller/agenda (ver docs/01 §2, "Agenda sin librería de calendario pesada"): grilla del día con CSS Grid (filas = franjas de la granularidad configurada, columnas = puestos activos), turnos como bloques coloreados por estado, bloqueos sombreados, navegación por día y selector de fecha.
 Clic en un hueco libre → alta de turno de mostrador (buscando cliente y vehículo). Clic en un turno → panel con los datos y las acciones (confirmar, cancelar, reprogramar, ausente).
 En móvil, lista por puesto en lugar de grilla. Seguí docs/wireframes/ si existen.
-Referencia visual: docs/wireframes/mockup/Agenda.dc.html (grilla por puesto, franja no hábil, pre-reservas del asistente, panel de detalle del turno y estado Expirado) y docs/wireframes/design-tokens.md. El mockup es de escritorio. Móvil: docs/wireframes/mockup/MAgenda.dc.html (lista por puesto en lugar de grilla).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/agenda.png (grilla por puesto, franja no hábil y pre-reservas del asistente por confirmar); app/agenda-turno-detalle.png (panel de detalle de una pre-reserva); app/agenda-turno-expirado.png (estado Expirado); movil/m-agenda.png y movil/m-agenda-fin.png (lista por puesto en lugar de grilla). Estados de datos: estados/agenda-{cargando,vacio,error}.png.
 ```
 
-✔ Grilla legible en tablet (1024 px) y lista en móvil (390 px).
+✔ Grilla legible en tablet (1024 px) y lista en móvil (390 px) · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -108,10 +108,10 @@ Referencia visual: docs/wireframes/mockup/Agenda.dc.html (grilla por puesto, fra
 - /cliente/turnos: "Mis turnos" (próximos y pasados, con EstadoBadge) y cancelación según la regla.
 - /cliente/turnos/nuevo, "Pedir turno sin asistente": vehículo → motivo y subsistema (catálogo) → horarios disponibles como botones → confirmar (queda PRE_RESERVADO).
 - Campana de notificaciones en el header de los tres layouts (polling cada 60 s con TanStack Query).
-Referencia visual: docs/wireframes/mockup/Turnos.dc.html (escritorio) y docs/wireframes/mockup/MTurnos.dc.html, docs/wireframes/mockup/MNuevoTurno.dc.html (móvil): próximos y anteriores, pedido en cuatro pasos y campana de notificaciones (docs/wireframes/mockup/Main.dc.html y docs/wireframes/mockup/MNotificaciones.dc.html). docs/wireframes/design-tokens.md para los tokens.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/turnos.png (próximos y anteriores, con el paso 1 del pedido); app/turnos-pedir-motivo.png, app/turnos-pedir-horario.png y app/turnos-pedir-confirmar.png (pasos 2, 3 y 4 del pedido de turno); movil/m-turnos.png y movil/m-turnos-fin.png (mis turnos); movil/m-nuevo-turno-1.png a movil/m-nuevo-turno-4.png (pedido en cuatro pasos); movil/m-nuevo-turno-exito.png (turno solicitado); movil/m-avisos.png (notificaciones); marco/marco-notificaciones.png y marco/marco-toast-exito.png (campana de notificaciones y aviso de confirmación). Estados de datos: estados/turnos-{cargando,vacio,error}.png.
 ```
 
-✔ Un cliente pide un turno desde el celular → aparece como pre-reserva en la grilla del taller → el admin lo confirma → el cliente ve la notificación.
+✔ Un cliente pide un turno desde el celular → aparece como pre-reserva en la grilla del taller → el admin lo confirma → el cliente ve la notificación · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 

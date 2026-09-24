@@ -76,10 +76,10 @@ Agregá HistorialClinicoPdf a la ReporteFactory de M5-P9: datos del vehículo, c
 
 ```text
 Pantalla de historial clínico en /taller/vehiculos/:id/historial y /cliente/vehiculos/:id/historial, siguiendo docs/wireframes/ si existen: línea de tiempo por OT con km y fecha, trabajos agrupados por subsistema, badges de garantía vigente/vencida, galería de fotos con lightbox, notas de corrección junto al original, tarjeta "Próximos servicios" (vencidos primero, con aclaración cuando el match es aproximado) y botón para descargar el PDF.
-Referencia visual: docs/wireframes/mockup/Historial.dc.html (cronología expandible, garantía vigente y vencida, próximos servicios) y docs/wireframes/design-tokens.md. El mockup agrupa por orden; además agrupá por subsistema como pide este prompt. Móvil: docs/wireframes/mockup/MHistorial.dc.html.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/historial.png (cabecera del vehículo, cronología de servicios expandible con garantía vigente y vencida, y próximos servicios); movil/m-historial.png y movil/m-historial-fin.png (historial en móvil). Estados de datos: estados/historial-{cargando,vacio,error}.png. La imagen agrupa por orden; además agrupá por subsistema como pide este prompt. El panel "Preguntale al historial" de la imagen se agrega en M8-P3.
 ```
 
-✔ Navegable y legible a 390 px.
+✔ Navegable y legible a 390 px · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -88,10 +88,10 @@ Referencia visual: docs/wireframes/mockup/Historial.dc.html (cronología expandi
 ```text
 - Detalle de OT (taller): por cada ítem, subir fotos (input con accept="image/*" y capture para usar la cámara de la tablet, vista previa, tipo antes/después/pieza, barra de progreso y errores claros de tamaño/tipo) y editar observaciones mientras la OT está abierta.
 - /admin/catalogo/intervalos: CRUD de intervalos de mantenimiento con selector de subsistema y de repuesto.
-Referencia visual: docs/wireframes/mockup/Fotos.dc.html (tablet: cámara o galería, tipo de foto, progreso y error de tamaño con reintento) y docs/wireframes/mockup/Intervalos.dc.html (/admin/catalogo/intervalos, con la regla de completar al menos km o meses) y docs/wireframes/design-tokens.md.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). dialogos/fotos-tablet.png (tablet 1024 × 768: observaciones, fotos, cámara o galería, tipo de foto y progreso de subida); dialogos/fotos-tablet-errores.png (error de tamaño con reintento); app/intervalos.png (catálogo de intervalos en /admin/catalogo/intervalos); app/intervalos-dialogo.png (alta y edición: sólo km, sólo meses o ambos); app/intervalos-dialogo-error.png (errores: nombre obligatorio y "Completá al menos uno: km o meses"). Estados de datos: estados/intervalos-{cargando,vacio,error}.png.
 ```
 
-✔ Sacar una foto con la cámara de un celular o tablet y verla en el historial después de entregar la OT.
+✔ Sacar una foto con la cámara de un celular o tablet y verla en el historial después de entregar la OT · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
