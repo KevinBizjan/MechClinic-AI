@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recibir vehículo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer}
+a{text-decoration:none;color:inherit}
+button:disabled{cursor:not-allowed;opacity:.45}
+.b{transition:background .15s,box-shadow .15s,transform .1s,color .15s,border-color .15s}
+.b:active{transform:translateY(1px) scale(.985)}
+.b:focus-visible,.i:focus-visible{outline:2px solid #2B59D9;outline-offset:2px}
+.bp{background:#2B59D9;color:#fff;border:1px solid #2B59D9}.bp:hover:not(:disabled){background:#2249B8;box-shadow:0 6px 16px -6px rgba(43,89,217,.6)}
+.bs{background:#fff;color:#1A1C20;border:1px solid #DAD8CF}.bs:hover:not(:disabled){background:#F3F2EE;border-color:#C9C6BB}
+.bg{background:transparent;color:#5E6169;border:1px solid transparent}.bg:hover{background:#ECEAE3;color:#1A1C20}
+.ba{background:#6D3FD9;color:#fff;border:1px solid #6D3FD9}.ba:hover:not(:disabled){background:#5B31BF}
+.bd{background:#14161A;color:#fff;border:1px solid #14161A}.bd:hover:not(:disabled){background:#2A2D34}
+.ch{background:#fff;color:#4C2BA6;border:1.5px solid #D9CDF6}.ch:hover{background:#F0EAFD;border-color:#8F6BE8}
+.lift{transition:box-shadow .2s,transform .2s}.lift:hover{box-shadow:0 12px 26px -12px rgba(20,22,26,.3);transform:translateY(-2px)}
+.tab{transition:background .15s,color .15s}.tab:hover{color:#1A1C20}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes shine{to{background-position:-200% 0}}
+@keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ai-shine{background:linear-gradient(90deg,#6D3FD9,#22B8CF,#6D3FD9);background-size:200% 100%;animation:shine 3.5s linear infinite}
+.sk{background:linear-gradient(90deg,#E7E5DD 25%,#F2F0EA 50%,#E7E5DD 75%);background-size:200% 100%;animation:skl 1.4s ease-in-out infinite;border-radius:12px}
+@keyframes skl{to{background-position:-200% 0}}
+</style>
+</helmet>
+<div style="position:relative;width:1192px;height:836px;overflow:hidden;background:#F3F2EE;font-family:'Instrument Sans',system-ui,sans-serif;color:#1A1C20;font-size:14px;padding:22px 28px;display:flex;flex-direction:column;gap:16px;"><div style="display:flex;gap:10px;"><div class="sk" style="width:330px;height:44px;"></div><div style="flex-grow:1;"></div><div class="sk" style="width:200px;height:40px;"></div></div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;flex-grow:1;align-items:start;"><div style="background:#EAE8E0;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;"><div class="sk" style="height:22px;width:60%;"></div><div class="sk" style="height:118px;border-radius:14px;"></div><div class="sk" style="height:118px;border-radius:14px;"></div></div><div style="background:#EAE8E0;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;"><div class="sk" style="height:22px;width:60%;"></div><div class="sk" style="height:118px;border-radius:14px;"></div><div class="sk" style="height:118px;border-radius:14px;"></div></div><div style="background:#EAE8E0;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;"><div class="sk" style="height:22px;width:60%;"></div><div class="sk" style="height:118px;border-radius:14px;"></div><div class="sk" style="height:118px;border-radius:14px;"></div></div><div style="background:#EAE8E0;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;"><div class="sk" style="height:22px;width:60%;"></div><div class="sk" style="height:118px;border-radius:14px;"></div><div class="sk" style="height:118px;border-radius:14px;"></div></div><div style="background:#EAE8E0;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;"><div class="sk" style="height:22px;width:60%;"></div><div class="sk" style="height:118px;border-radius:14px;"></div><div class="sk" style="height:118px;border-radius:14px;"></div></div></div><div style="position:absolute;inset:0;background:rgba(20,22,26,.58);display:flex;align-items:center;justify-content:center;animation:fade .2s ease-out;"><div role="dialog" aria-modal="true" aria-label="Recibir vehículo" style="width:780px;max-height:780px;border-radius:22px;background:#fff;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;animation:pop .28s ease-out;"><div style="display:flex;align-items:center;padding:20px 24px 12px;gap:10px;"><h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:600;flex-grow:1;">Recibir vehículo</h2><span class="b bg" role="img" aria-label="Cerrar" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 6 6 18 M6 6l12 12"></path></svg></span></div><sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><div style="padding:36px 24px 32px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;"><span style="width:72px;height:72px;border-radius:50%;background:#2B59D9;display:flex;align-items:center;justify-content:center;animation:pop .3s ease-out;"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M20 6 9 17l-5-5"></path></svg></span><h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:19px;font-weight:600;letter-spacing:-.01em;font-size:22px;">OT-000145 creada</h2><span style="font-size:13px;color:#5E6169;line-height:1.45;font-size:14.5px;max-width:460px;">{{doneTxt}}</span><div style="display:flex;gap:10px;margin-top:8px;"><a href="Main.dc.html" class="b bp" style="min-height:48px;padding:0 20px;border-radius:12px;font-weight:600;display:flex;align-items:center;">Ver en el tablero</a><button class="b bs" onClick="{{again}}" style="min-height:48px;padding:0 20px;border-radius:12px;font-weight:600;">Recibir otro</button></div></div></sc-if><sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><div style="padding:0 24px 8px;"><div role="tablist" style="display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#E7E5DD;"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" class="b tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></div><div style="overflow:auto;padding:8px 24px 6px;display:flex;flex-direction:column;gap:14px;"><sc-if value="{{isTurno}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;font-weight:600;">Turnos confirmados de hoy</span><div style="display:flex;flex-direction:column;gap:8px;"><sc-for list="{{turnos}}" as="t" hint-placeholder-count="3"><button class="b" role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-family:'JetBrains Mono',monospace;font-weight:600;width:52px;">{{t.hora}}</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;letter-spacing:.06em;padding:3px 8px;border-radius:7px;border:1.5px solid #1A1C20;background:#fff;">{{t.patente}}</span><span style="flex-grow:1;text-align:left;"><b>{{t.auto}}</b> · {{t.motivo}}</span><span style="font-size:12.5px;color:#5E6169;">Puesto {{t.puesto}}</span></button></sc-for></div></sc-if><sc-if value="{{isPat}}" hint-placeholder-val="{{ false }}"><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;">Patente<input class="i" value="{{pat}}" onInput="{{setPat}}" placeholder="AB123CD" style="height:48px;border-radius:12px;border:1.5px solid #DAD8CF;padding:0 14px;font-family:'JetBrains Mono',monospace;font-size:17px;letter-spacing:.08em;font-weight:600;max-width:260px;"><span style="font-weight:400;font-size:12.5px;color:#5E6169;">Se normaliza sola: mayúsculas, sin espacios ni guiones.</span></label><sc-if value="{{found}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:#E7EDFB;border:1.5px solid #2B59D9;"><span style="width:44px;height:44px;border-radius:12px;background:#14161A;display:flex;align-items:center;justify-content:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8FB0FF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2 M7 17h10 M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path></svg></span><span style="display:flex;flex-direction:column;gap:2px;"><b>{{veh.auto}}</b><span style="font-size:13px;color:#5E6169;">Titular: {{veh.titular}} · último km: {{veh.last}}</span></span></div></sc-if><sc-if value="{{notFound}}" hint-placeholder-val="{{ false }}"><div style="padding:14px;border-radius:14px;border:1.5px dashed #C9C6BB;display:flex;align-items:center;gap:12px;"><span style="flex-grow:1;font-size:14px;line-height:1.5;">No encontramos esa patente. Buscá al cliente por documento o dala de alta.</span><button class="b bs" style="min-height:44px;padding:0 14px;border-radius:12px;font-weight:600;font-size:13.5px;">Buscar por documento</button><button class="b bs" style="min-height:44px;padding:0 14px;border-radius:12px;font-weight:600;font-size:13.5px;">Alta de vehículo</button></div></sc-if></sc-if><div style="display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;"><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;">Kilometraje de ingreso<span style="display:flex;align-items:center;height:48px;border-radius:12px;border:1.5px solid {{kmBd}};padding:0 14px;gap:6px;"><input class="i" inputmode="numeric" value="{{km}}" onInput="{{setKm}}" placeholder="118500" style="border:0;outline:0;flex-grow:1;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;background:transparent;width:100%;"><span style="color:#5E6169;font-size:13px;font-weight:400;">km</span></span></label><label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;">Motivo de ingreso<input class="i" value="{{motivo}}" onInput="{{setMotivo}}" placeholder="Qué pidió o describió el cliente" style="height:48px;border-radius:12px;border:1.5px solid #DAD8CF;padding:0 14px;font-size:15px;font-weight:400;"></label></div><sc-if value="{{kmWarn}}" hint-placeholder-val="{{ false }}"><div style="padding:12px 14px;border-radius:12px;background:#14161A;color:#fff;font-size:13.5px;line-height:1.5;display:flex;flex-direction:column;gap:8px;"><span><b>El km es menor al último registrado ({{lastKm}}).</b> Puede ser un error de carga.</span><label style="display:flex;align-items:center;gap:10px;font-size:13px;"><input type="checkbox" checked="{{override}}" onChange="{{toggleOv}}" style="width:20px;height:20px;">Confirmo que el km es correcto (sólo Admin)</label></div></sc-if></div><div style="display:flex;gap:10px;justify-content:flex-end;padding:16px 24px 20px;border-top:1px solid #EFEDE6;margin-top:8px;"><button class="b bs" style="min-height:48px;padding:0 20px;border-radius:12px;font-weight:600;">Cancelar</button><button class="b bp" disabled="{{off}}" onClick="{{submit}}" style="min-height:48px;padding:0 24px;border-radius:12px;font-weight:600;">Recibir vehículo</button></div></sc-if></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onNavigate":{"editor":null},"$preview":{"width":1192,"height":836}}'>
+class Component extends DCLogic {
+  state = { tab: 'turno', turno: null, pat: '', km: '', motivo: '', override: false, done: false };
+
+  renderVals() {
+    const S = this.state;
+    const TURNOS = [
+      { hora: '14:00', patente: 'AE221KC', auto: 'Volkswagen Polo', motivo: 'Service de 30.000 km', puesto: 'E1', last: 30410, titular: 'Carla Domínguez' },
+      { hora: '14:30', patente: 'AC771VB', auto: 'Ford EcoSport', motivo: 'Golpes en suspensión', puesto: 'BOX1', last: 92100, titular: 'Pablo Ríos' },
+      { hora: '16:00', patente: 'AH120TT', auto: 'Renault Sandero', motivo: 'Balanceo y alineación', puesto: 'E2', last: 55200, titular: 'Andrea Molina' },
+    ];
+    const VEH = { AB123CD: { auto: 'Volkswagen Gol Trend 2017', titular: 'Marcos Ledesma', last: 118500 }, AC214GH: { auto: 'Toyota Etios 2019', titular: 'Sofía Benítez', last: 61850 } };
+    const pat = S.pat;
+    const veh = S.tab === 'turno' ? (S.turno != null ? TURNOS[S.turno] : null) : VEH[pat] || null;
+    const km = Number(S.km || 0), last = veh ? veh.last : 0;
+    const low = !!veh && km > 0 && km < last;
+    const okKm = km > 0 && (!low || S.override);
+    const ok = !!veh && okKm && S.motivo.trim().length >= 5;
+    const fmt = (n) => n.toLocaleString('es-AR') + ' km';
+    const tabSt = (on) => 'min-height:40px;padding:0 16px;border-radius:9px;border:0;font-size:13.5px;font-weight:600;' + (on ? 'background:#fff;box-shadow:0 1px 3px rgba(20,22,26,.15);color:#1A1C20;' : 'background:transparent;color:#5E6169;');
+    return {
+      done: S.done, open: !S.done,
+      doneTxt: veh ? `${veh.auto ? veh.auto.split(' ').slice(0, 2).join(' ') : ''} ingresó con ${fmt(km)}. La orden queda en Borrador y ${S.tab === 'turno' ? 'el turno pasa a Ingresado' : 'no había turno asociado'}.` : '',
+      tabs: [['turno', 'Desde un turno'], ['pat', 'Sin turno (por patente)']].map(([id, label]) => ({ label, on: S.tab === id, style: tabSt(S.tab === id), pick: () => this.setState({ tab: id }) })),
+      isTurno: S.tab === 'turno', isPat: S.tab === 'pat',
+      turnos: TURNOS.map((t, i) => ({ ...t, on: S.turno === i, pick: () => this.setState({ turno: i, motivo: S.motivo || t.motivo }), style: `display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;min-height:56px;color:#1A1C20;font-size:14px;border:1.5px solid ${S.turno === i ? '#2B59D9' : '#DAD8CF'};background:${S.turno === i ? '#E7EDFB' : '#fff'};` })),
+      pat, setPat: (e) => this.setState({ pat: e.target.value.toUpperCase().replace(/[\s-]/g, '') }),
+      found: S.tab === 'pat' && !!VEH[pat], notFound: S.tab === 'pat' && pat.length >= 6 && !VEH[pat],
+      veh: { auto: veh ? veh.auto : '', titular: veh ? veh.titular : '', last: veh ? fmt(veh.last) : '' },
+      km: S.km, setKm: (e) => this.setState({ km: e.target.value.replace(/\D/g, '') }), kmBd: low && !S.override ? '#1A1C20' : '#DAD8CF',
+      motivo: S.motivo, setMotivo: (e) => this.setState({ motivo: e.target.value }),
+      kmWarn: low, lastKm: fmt(last), override: S.override, toggleOv: () => this.setState({ override: !S.override }),
+      off: !ok, submit: () => this.setState({ done: true }),
+      again: () => this.setState({ tab: 'turno', turno: null, pat: '', km: '', motivo: '', override: false, done: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

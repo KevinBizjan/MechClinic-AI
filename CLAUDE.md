@@ -104,7 +104,7 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 - **Estados obligatorios:** toda pantalla con datos remotos implementa cargando (esqueleto con la forma del contenido), vacío (mensaje y acción) y error (`code`, `requestId` y "Reintentar"). Nada de pantalla en blanco ni spinner a pantalla completa.
 - **Componentes:** reutilizá shadcn/ui y los propios de docs/02 §6 (`Semaforo`, `EstadoBadge`, `Money`, `PatenteInput`); iconos de `lucide-react`. No sumar otra librería de UI o de iconos sin ADR.
 - **Accesibilidad y responsive:** `button`, `a` e `input` reales con `label` o `aria-label`, foco visible, áreas táctiles de al menos 44 px en móvil, y toda pantalla usable a 390 px (RNF1).
-- **Si el mockup contradice `docs/`, gana `docs/`** (las diferencias conocidas están en `docs/wireframes/README.md`). Para pantallas sin mockup (móvil, configuración, turnos del cliente y las demás listadas en `design-tokens.md` §8), seguí los tokens y los patrones de las pantallas existentes; ante una decisión de UX no cubierta, preguntá en lugar de inventar.
+- **Si el mockup contradice `docs/`, gana `docs/`** (las diferencias conocidas están en `docs/wireframes/README.md`). Para lo que el mockup no dibuja (lista en `docs/wireframes/README.md`, sección "Sin dibujar", y patrones en `design-tokens.md` §9), seguí los tokens y los patrones de las pantallas existentes; ante una decisión de UX no cubierta, preguntá en lugar de inventar.
 
 ## 8. Referencias
 

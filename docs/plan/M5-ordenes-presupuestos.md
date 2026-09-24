@@ -93,7 +93,7 @@ Pantallas del taller, siguiendo docs/wireframes/ si existen:
 - Tablero /taller/ordenes con columnas por estado visible (Borrador, Presupuestado, En reparación, Espera de repuestos, Finalizado).
 - Detalle de OT: comandos según el estado, historial de estados, consumos reales y garantías.
 Pensado para tablet.
-Referencia visual: docs/wireframes/mockup/Ordenes.dc.html (tablero por estado visible, filtros y modal de detalle con acciones según estado) y docs/wireframes/design-tokens.md. En el mockup el Admin puede ejecutar acciones del mecánico; acá rigen OT-1 a OT-5.
+Referencia visual: docs/wireframes/mockup/Ordenes.dc.html (tablero por estado visible, filtros y modal de detalle con acciones según estado) y docs/wireframes/design-tokens.md. En el mockup el Admin puede ejecutar acciones del mecánico; acá rigen OT-1 a OT-5. Recepción: docs/wireframes/mockup/Recepcion.dc.html (desde un turno o por patente, aviso de km menor con confirmación del Admin). Tablet y móvil: docs/wireframes/mockup/MTablero.dc.html (tablero por estado con selector).
 ```
 
 ✔ Recibir un vehículo desde la grilla → aparece en la columna "Borrador".
@@ -122,7 +122,7 @@ Referencia visual: la vista Editor de docs/wireframes/mockup/Presupuesto.dc.html
 - /cliente/presupuestos/:id (mobile-first): presupuesto emitido agrupado por criticidad (🔴 primero), con una explicación breve de cada color, total por grupo y general, toggle aprobar/rechazar por renglón, resumen "vas a aprobar $X" y confirmación final (envío único, PR-2).
 - ADMIN: registrar la respuesta telefónica desde el detalle de la OT, con nota obligatoria.
 - /cliente/ordenes: lista de OTs y presupuestos del cliente.
-Referencia visual: la vista Cliente de docs/wireframes/mockup/Presupuesto.dc.html (aprobar o rechazar por renglón, total aprobado en vivo, confirmar sólo cuando todo está respondido) y docs/wireframes/design-tokens.md.
+Referencia visual: la vista Cliente de docs/wireframes/mockup/Presupuesto.dc.html (aprobar o rechazar por renglón, total aprobado en vivo, confirmar sólo cuando todo está respondido) y docs/wireframes/design-tokens.md. Móvil (mobile-first): docs/wireframes/mockup/MPresupuesto.dc.html y docs/wireframes/mockup/MOrdenes.dc.html (/cliente/ordenes).
 ```
 
 ✔ Desde el celular, el cliente aprueba 2 de 3 renglones → en el tablero la OT pasa a "En reparación".

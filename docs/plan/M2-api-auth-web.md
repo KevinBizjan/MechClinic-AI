@@ -57,7 +57,7 @@ Construí apps/web según docs/02 §12 y docs/01 §1: Vite + React 19 + TypeScri
 Proxy de Vite: /api → http://localhost:3000.
 Layouts por rol con navegación responsive (sidebar en desktop; menú hamburguesa o barra inferior en móvil): /cliente/*, /taller/* y /admin/*, con páginas placeholder, más una página 404.
 Si existen wireframes en docs/wireframes/, seguilos para el layout y la navegación.
-Referencia visual: docs/wireframes/mockup/Main.dc.html (menú lateral por rol y barra superior) y docs/wireframes/mockup/Panel.dc.html (placeholders del panel). Definí una sola vez los tokens de docs/wireframes/design-tokens.md en el tema de Tailwind 4 (@theme); sin hex sueltos en componentes. El mockup es de escritorio: para móvil aplicá lo pedido arriba y preguntá antes de inventar patrones que docs/wireframes/design-tokens.md no cubra.
+Referencia visual: docs/wireframes/mockup/Main.dc.html (menú lateral por rol y barra superior) y docs/wireframes/mockup/Panel.dc.html (placeholders del panel). Definí una sola vez los tokens de docs/wireframes/design-tokens.md en el tema de Tailwind 4 (@theme); sin hex sueltos en componentes. El mockup es de escritorio: para móvil aplicá lo pedido arriba y preguntá antes de inventar patrones que docs/wireframes/design-tokens.md no cubra. Móvil: docs/wireframes/mockup/MMenu.dc.html (menú hamburguesa del taller y del admin), docs/wireframes/mockup/MVehiculos.dc.html (barra inferior del cliente) y docs/wireframes/mockup/NoEncontrada.dc.html (página 404).
 ```
 
 ✔ `pnpm --filter web dev` → http://localhost:5173 navega entre los tres layouts · a 390 px de ancho el menú se puede usar.
@@ -72,6 +72,7 @@ Implementá la sesión en apps/web (docs/02 §8 y §12):
 - Refresh silencioso al cargar la app, antes de renderizar las rutas protegidas.
 - Pantallas de login y de registro de cliente con React Hook Form + zodResolver y los schemas de @taller/shared.
 - Guards de ruta por rol (cada usuario va al layout de su rol) y logout en el menú de usuario.
+Referencia visual: docs/wireframes/mockup/Login.dc.html y docs/wireframes/mockup/Registro.dc.html (validación en vivo, error genérico, límite de intentos, rechazo genérico si el documento ya existe) y docs/wireframes/design-tokens.md.
 ```
 
 ✔ Login admin → `/admin` · recargar la página mantiene la sesión · registrar un cliente nuevo → `/cliente` · logout → `/login` · en DevTools > Application **no** hay token en localStorage.
@@ -93,6 +94,7 @@ Tests de integración, incluido el 403 para MECANICO y CLIENTE.
 
 ```text
 Pantalla /admin/usuarios: tabla (shadcn Data Table) con búsqueda y paginación, alta de empleado en un diálogo (rol ADMIN o MECANICO), edición, y activar/desactivar con confirmación. Hooks de TanStack Query en features/usuarios/api.ts, con invalidación después de cada mutación.
+Referencia visual: docs/wireframes/mockup/Usuarios.dc.html (tabla con búsqueda y filtro por rol, diálogo de alta y edición, confirmación al desactivar, sin poder desactivar la propia cuenta) y docs/wireframes/design-tokens.md.
 ```
 
 ✔ Crear un mecánico desde la UI → iniciar sesión con él → entra a `/taller`.
