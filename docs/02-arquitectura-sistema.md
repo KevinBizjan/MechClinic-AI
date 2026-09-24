@@ -111,7 +111,7 @@ flowchart LR
 | `catalogo` | Subsistemas (taxonomía), repuestos, configuración del taller | RF4, RF5, RF6 |
 | `agenda` | Puestos, horarios hábiles, bloqueos, **cálculo de disponibilidad**, turnos | RF4 |
 | `asistente-ia` | Conversaciones; `triaje/` (fachada de triaje y pre-reserva) y `consulta/` (fachada de sólo lectura sobre el historial, ADR-018) | RF5 |
-| `ordenes-trabajo` | Ingreso, transiciones de estado, consumos reales, garantías | RF2 |
+| `ordenes-trabajo` | Ingreso, transiciones de estado, consumos reales, garantías, estado del motor (inspección de ingreso) | RF2 |
 | `presupuestos` | Renglones con semáforo, ítems, emisión, respuesta del cliente | RF6 |
 | `historial` | Consultas de solo lectura del historial clínico por vehículo | RF3 |
 | `reportes` | Generación de PDF (Factory Method) | RF3, RF6 |
@@ -257,7 +257,7 @@ Además, la expiración de pre-reservas se ejecuta **también al inicio** de cad
 
 | Aspecto | Implementación |
 |---|---|
-| Contraseñas | `bcrypt`, costo 12. Política mínima: 8+ caracteres. Nunca se loguean ni se devuelven. |
+| Contraseñas | `bcrypt`, costo 12. Política mínima: 8+ caracteres. Nunca se loguean ni se devuelven, salvo la contraseña temporal de un alta o restablecimiento: se muestra una sola vez al ADMIN y no se guarda en claro (decisiones #3 y #11 de `docs/plan/README.md` §5). |
 | Access token | JWT HS256 (`jose`), vida 15 min, claims `sub`, `rol`, `clienteId?`, `empleadoId?`. Se guarda **sólo en memoria** en el frontend. Viaja en `Authorization: Bearer`. |
 | Refresh token | Token opaco aleatorio (32 bytes). En la BD se guarda **su hash SHA-256** (`refresh_tokens`). Cookie `httpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`. Vida 7 días. **Rotación** en cada uso; si se reutiliza uno ya rotado, se revocan todas las sesiones del usuario. |
 | CSRF | La API usa Bearer (no es vulnerable a CSRF). La única ruta con cookie (`/auth/refresh`) queda cubierta por `SameSite=Strict` y el mismo origen. |
@@ -385,7 +385,7 @@ export const ReporteFactory = {
 | Recurso | Endpoints principales | Roles |
 |---|---|---|
 | Auth | `POST /auth/login` · `/auth/refresh` · `/auth/logout` · `/auth/registro` · `GET /auth/me` | público / autenticado |
-| Usuarios | `GET/POST/PATCH /usuarios` · `POST /usuarios/:id/desactivar` | ADMIN |
+| Usuarios | `GET/POST/PATCH /usuarios` · `POST /usuarios/:id/{desactivar,reactivar,restablecer-password}` | ADMIN |
 | Clientes | `GET/POST/PATCH /clientes` · `GET /clientes/:id/vehiculos` | ADMIN, MECANICO (lectura) |
 | Vehículos | `GET/POST/PATCH /vehiculos` · `GET /vehiculos?patente=` · `POST /vehiculos/:id/transferir` | ADMIN; CLIENTE sólo los propios |
 | Historial | `GET /vehiculos/:id/historial` · `GET /vehiculos/:id/historial.pdf` | todos (CLIENTE sólo los propios) |
@@ -393,7 +393,7 @@ export const ReporteFactory = {
 | Agenda | `GET/POST/PATCH /puestos` · `/horarios-habiles` · `/bloqueos` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN (config); lectura según rol |
 | Turnos | `GET/POST /turnos` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; CLIENTE ve y cancela los propios |
 | Triaje IA | `POST /triaje/conversaciones` · `POST /triaje/conversaciones/:id/mensajes` · `GET /triaje/conversaciones/:id` · `POST /triaje/conversaciones/:id/reserva` | CLIENTE |
-| OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia |
+| OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia |
 | Presupuestos | `POST /ordenes-trabajo/:id/presupuestos` · `GET/PATCH /presupuestos/:id` · `…/renglones` · `…/renglones/:id/items` · `POST /presupuestos/:id/{emitir,anular}` · `POST /presupuestos/:id/respuesta` · `GET /presupuestos/:id/pdf` | MECANICO/ADMIN edita; CLIENTE responde |
 | Notificaciones | `GET /notificaciones` · `POST /notificaciones/:id/leer` | autenticado |
 

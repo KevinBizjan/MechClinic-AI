@@ -6,7 +6,7 @@
 | **Responsables** | Valentino (P1–P8) · Sebastian (P9: módulo de reportes, que reutiliza M6) |
 | **Depende de** | M3, M4 |
 | **Cierra en el TFI** | **RF2** — Órdenes de Trabajo · **RF6** — Presupuestación Asistida y Semáforo · patrón **Factory Method** · PDFKit |
-| **Reglas** | `docs/requisitos/02-ordenes-trabajo.md` (OT-1 a OT-6, PR-1 a PR-5) · V-3 de `docs/requisitos/01` |
+| **Reglas** | `docs/requisitos/02-ordenes-trabajo.md` (OT-1 a OT-7, PR-1 a PR-5) · V-3 de `docs/requisitos/01` |
 | **Decisiones previas** | #7 y #8 de [README §5](README.md#5-decisiones-de-negocio-pendientes-gates) |
 | **Etapa** | C |
 
@@ -48,10 +48,12 @@ Comandos de OT (docs/requisitos/02 OT-1, OT-3, OT-4, OT-5):
 - entregar: sólo ADMIN.
 - cancelar: sólo desde PENDIENTE, con motivo obligatorio.
 Todos con SELECT … FOR UPDATE, fila en el historial de estados y evento ot.estado_cambiado post-commit (al FINALIZAR se notifica al cliente: "tu vehículo está listo").
-CRUD de ot_items mientras la OT no esté ENTREGADA (precio como snapshot; garantía en meses/km opcional). Tests.
+CRUD de ot_items mientras la OT no esté ENTREGADA (precio como snapshot; garantía en meses/km opcional).
+Estado del motor (docs/requisitos/02 OT-7, docs/03 S9, ADR-020): PUT /ordenes-trabajo/:id/estado-motor (MECANICO y ADMIN) crea o reemplaza la inspección de ingreso de la OT con INSERT … ON CONFLICT (ot_id) DO UPDATE, con SELECT … FOR UPDATE sobre la OT; 422 si está ENTREGADO o CANCELADA. En packages/shared: el schema Zod del body (códigos OBD en mayúsculas, sin repetidos, hasta 20) y src/estado-motor.ts con los rangos de referencia, la escala de cada medidor (docs/wireframes/design-tokens.md §4) y evaluarLectura(). GET /ordenes-trabajo/:id devuelve estadoMotor (temperaturaRefrigerante, presionAceite y voltajeBateria, cada una con valor y enRango, más codigosObd y actualizadoEn) o null, sólo para ADMIN y MECANICO: el mapper del CLIENTE lo omite. No se agrega a los PDF ni al historial.
+Tests, incluidos los extremos de cada rango (cuentan como dentro de rango).
 ```
 
-✔ `ESPERA_REPUESTOS → FINALIZADO` directo → 422 · finalizar con un ítem aprobado sin ejecutar → 422.
+✔ `ESPERA_REPUESTOS → FINALIZADO` directo → 422 · finalizar con un ítem aprobado sin ejecutar → 422 · `PUT /ordenes-trabajo/:id/estado-motor` con una presión de 12 bar → 400 y sobre una OT `ENTREGADO` → 422 · el `GET` de un CLIENTE no incluye `estadoMotor`.
 
 ---
 
@@ -91,12 +93,12 @@ Tests: flujo completo y rollback si falla la copia; un presupuesto adicional dur
 Pantallas del taller, siguiendo docs/wireframes/ si existen:
 - Recepción desde un turno de la grilla (botón "Recibir vehículo") o sin turno (búsqueda por patente), con aviso de km menor y override de ADMIN.
 - Tablero /taller/ordenes con columnas por estado visible (Borrador, Presupuestado, En reparación, Espera de repuestos, Finalizado).
-- Detalle de OT: comandos según el estado, historial de estados, consumos reales y garantías.
+- Detalle de OT: comandos según el estado, historial de estados, consumos reales y garantías, y el bloque "Estado del motor" (OT-7): tres medidores con "Dentro de rango" o "Fuera de rango" y los códigos OBD-II (o "Sin códigos"). Sin cargar, una caja punteada con "Inspección en fosa pendiente. El mecánico carga temperatura, presión de aceite, batería y códigos OBD al recibir el vehículo."; ADMIN y MECANICO, con la OT abierta, ven la acción para cargarlo o editarlo en un diálogo (tres valores y los códigos como chips). El CLIENTE no lo ve.
 Pensado para tablet.
-Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/ordenes-tablero.png (tablero por estado con filtros "Todas", "Mis órdenes" y "Con triaje IA"); app/ordenes-filtro-mis-ordenes.png (filtro "Mis órdenes" con columnas sin resultados); app/ordenes-detalle-resumen.png, app/ordenes-detalle-triaje.png, app/ordenes-detalle-consumos.png y app/ordenes-detalle-espera.png (modal de detalle con pestañas Resumen mecánico, Triaje IA y Consumos; el último muestra la espera de repuestos con su motivo); dialogos/recepcion.png y dialogos/recepcion-por-patente.png (recepción desde un turno o por patente); dialogos/recepcion-km-menor.png (aviso de km menor con confirmación del Admin); dialogos/recepcion-exito.png (orden creada); movil/m-tablero.png, movil/m-tablero-en-reparacion.png y movil/m-tablero-espera.png (tablero por estado con selector de chips). Estados de datos: estados/ordenes-{cargando,vacio,error}.png. En las imágenes el Admin puede ejecutar acciones del mecánico; acá rigen OT-1 a OT-5. El bloque "Estado del motor" del detalle no está en los requisitos: no lo implementes hasta definirlo (docs/wireframes/README.md).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/ordenes-tablero.png (tablero por estado con filtros "Todas", "Mis órdenes" y "Con triaje IA"); app/ordenes-filtro-mis-ordenes.png (filtro "Mis órdenes" con columnas sin resultados); app/ordenes-detalle-resumen.png, app/ordenes-detalle-triaje.png, app/ordenes-detalle-consumos.png y app/ordenes-detalle-espera.png (modal de detalle con pestañas Resumen mecánico, Triaje IA y Consumos; el último muestra la espera de repuestos con su motivo); dialogos/recepcion.png y dialogos/recepcion-por-patente.png (recepción desde un turno o por patente); dialogos/recepcion-km-menor.png (aviso de km menor con confirmación del Admin); dialogos/recepcion-exito.png (orden creada); movil/m-tablero.png, movil/m-tablero-en-reparacion.png y movil/m-tablero-espera.png (tablero por estado con selector de chips). Estados de datos: estados/ordenes-{cargando,vacio,error}.png. En las imágenes el Admin puede ejecutar acciones del mecánico; acá rigen OT-1 a OT-5. El bloque "Estado del motor" está en app/ordenes-detalle-resumen.png (en rango y sin códigos), app/ordenes-detalle-consumos.png (con el código P0810) y app/ordenes-detalle-espera.png (batería fuera de rango); el estado sin cargar y el diálogo de carga no tienen imagen (docs/wireframes/README.md, "Sin dibujar"). Los medidores siguen design-tokens.md §4: fuera de rango van en tinta oscura, nunca en rojo.
 ```
 
-✔ Recibir un vehículo desde la grilla → aparece en la columna "Borrador" · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
+✔ Recibir un vehículo desde la grilla → aparece en la columna "Borrador" · cargar el estado del motor de una OT y verlo en el detalle · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 

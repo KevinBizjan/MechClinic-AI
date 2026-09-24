@@ -6,6 +6,7 @@
 | **Responsables** | Sebastian (API: P1–P3, P6) · Valentino (web: P4, P5, P7) · Kevin (deploy: P8) |
 | **Depende de** | M1 |
 | **Cierra en el TFI** | **RF7** (control de acceso y roles) · parte de RNF3 y RNF4 · arquitectura en capas |
+| **Decisiones previas** | #3 y #11 de [README §5](README.md#5-decisiones-de-negocio-pendientes-gates) |
 | **Etapa** | A |
 
 > Sebastian y Valentino pueden trabajar en paralelo desde el primer día: la web arranca con páginas placeholder y se conecta a la API cuando P2 esté mergeado.
@@ -71,11 +72,11 @@ Implementá la sesión en apps/web (docs/02 §8 y §12):
 - lib/http.ts: cliente fetch que adjunta el Bearer desde memoria (NUNCA localStorage). Ante un 401 llama a /auth/refresh una sola vez (single-flight: las requests concurrentes esperan la misma promesa) y reintenta; si el refresh falla, cierra la sesión.
 - Refresh silencioso al cargar la app, antes de renderizar las rutas protegidas.
 - Pantallas de login y de registro de cliente con React Hook Form + zodResolver y los schemas de @taller/shared.
-- Guards de ruta por rol (cada usuario va al layout de su rol) y logout en el menú de usuario.
-Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). acceso/login.png (ingreso); acceso/login-validacion.png (validación en vivo); acceso/login-error.png (error genérico); acceso/login-bloqueado.png (límite de intentos); acceso/registro.png (crear cuenta de cliente); acceso/registro-errores.png (validación en vivo); acceso/registro-rechazo.png (rechazo genérico si el documento ya existe). "Reiniciar simulación" del login es del mockup: no se implementa. Los errores no revelan si falla el email o la contraseña.
+- Guards de ruta por rol (cada usuario va al layout de su rol) y, en el menú de usuario de todos los roles, "Cambiar contraseña" (diálogo con la contraseña actual, la nueva y su repetición, con validación en vivo; usa POST /auth/cambiar-password) y logout. El formulario es un componente reutilizable: M3-P6 lo usa en "Mi cuenta".
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). acceso/login.png (ingreso); acceso/login-validacion.png (validación en vivo); acceso/login-error.png (error genérico); acceso/login-bloqueado.png (límite de intentos); acceso/registro.png (crear cuenta de cliente); acceso/registro-errores.png (validación en vivo); acceso/registro-rechazo.png (rechazo genérico si el documento ya existe). "Reiniciar simulación" del login es del mockup: no se implementa. Los errores no revelan si falla el email o la contraseña. Cambiar contraseña: movil/m-cuenta.png y movil/m-cuenta-validacion.png muestran el formulario; en taller y admin va dentro de un diálogo, sin imagen propia.
 ```
 
-✔ Login admin → `/admin` · recargar la página mantiene la sesión · registrar un cliente nuevo → `/cliente` · logout → `/login` · en DevTools > Application **no** hay token en localStorage · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
+✔ Login admin → `/admin` · recargar la página mantiene la sesión · registrar un cliente nuevo → `/cliente` · logout → `/login` · en DevTools > Application **no** hay token en localStorage · "Cambiar contraseña" con la actual incorrecta muestra el error y con la correcta permite ingresar después con la nueva · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -83,10 +84,11 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 
 ```text
 Implementá el módulo usuarios (docs/02 §10.2, docs/03 §5.2 S7), sólo para ADMIN: crear empleado (usuario ADMIN o MECANICO + empleados en una transacción), listar con paginación, editar los datos del empleado, desactivar y reactivar (un usuario inactivo no puede loguearse ni refrescar la sesión). Un ADMIN no puede desactivarse a sí mismo.
-Tests de integración, incluido el 403 para MECANICO y CLIENTE.
+Contraseña inicial (decisión #11 de docs/plan/README.md §5): al crear un empleado, el sistema genera una contraseña temporal aleatoria con generarPasswordTemporal() (crypto.randomInt, 12 caracteres de un alfabeto sin caracteres ambiguos como 0/O/1/l/I; queda en shared/ para que M3-P2 la reutilice), guarda sólo su hash bcrypt y la devuelve UNA sola vez en la respuesta del alta (passwordTemporal); no se puede volver a consultar y no se loguea. No hay cambio obligatorio en el primer ingreso: el empleado la cambia cuando quiere con POST /auth/cambiar-password. POST /usuarios/:id/restablecer-password (sólo ADMIN y no sobre la propia cuenta) genera otra temporal, la devuelve una sola vez y revoca todos los refresh tokens del usuario.
+Tests de integración, incluido el 403 para MECANICO y CLIENTE, que el login funcione con la temporal, que ningún GET devuelva la contraseña ni su hash, y que tras restablecer la anterior deje de servir y se cierren las sesiones abiertas.
 ```
 
-✔ `curl` con token de mecánico a `/api/v1/usuarios` → 403 · desactivar un usuario → su login falla.
+✔ `curl` con token de mecánico a `/api/v1/usuarios` → 403 · desactivar un usuario → su login falla · crear un empleado devuelve `passwordTemporal` una sola vez y con ella se puede iniciar sesión.
 
 ---
 
@@ -94,10 +96,11 @@ Tests de integración, incluido el 403 para MECANICO y CLIENTE.
 
 ```text
 Pantalla /admin/usuarios: tabla (shadcn Data Table) con búsqueda y paginación, alta de empleado en un diálogo (rol ADMIN o MECANICO), edición, y activar/desactivar con confirmación. Hooks de TanStack Query en features/usuarios/api.ts, con invalidación después de cada mutación.
-Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/usuarios.png (tabla con búsqueda y filtro por rol; "Desactivar" deshabilitado en la propia cuenta); app/usuarios-nuevo.png (diálogo de alta y edición); app/usuarios-nuevo-errores.png (errores de validación); app/usuarios-desactivar.png (confirmación al desactivar). Estados de datos: estados/usuarios-{cargando,vacio,error}.png. La contraseña temporal que menciona el diálogo de alta no está definida en los docs: decidí cómo recibe el empleado su clave inicial antes de implementarla (docs/wireframes/README.md).
+Al crear un empleado (o restablecer su contraseña) se abre un diálogo con la contraseña temporal —en tipografía mono y con botón Copiar— y el aviso de que se muestra una sola vez (decisión #11); al cerrarlo no se puede volver a ver. El diálogo de edición suma "Restablecer contraseña" (con confirmación; no disponible en la propia cuenta).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/usuarios.png (tabla con búsqueda y filtro por rol; "Desactivar" deshabilitado en la propia cuenta); app/usuarios-nuevo.png (diálogo de alta y edición); app/usuarios-nuevo-errores.png (errores de validación); app/usuarios-desactivar.png (confirmación al desactivar). Estados de datos: estados/usuarios-{cargando,vacio,error}.png. El texto del diálogo de alta cambia: no hay cambio obligatorio en el primer ingreso, así que reemplazá "El empleado la cambia en su primer ingreso." por "El empleado puede cambiarla desde su menú de usuario." El diálogo que muestra la contraseña temporal y el botón "Restablecer contraseña" no tienen imagen (docs/wireframes/README.md, "Sin dibujar").
 ```
 
-✔ Crear un mecánico desde la UI → iniciar sesión con él → entra a `/taller` · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
+✔ Crear un mecánico desde la UI → se muestra su contraseña temporal una sola vez → iniciar sesión con ella → entra a `/taller` · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 

@@ -137,6 +137,9 @@ Micro-etiquetas: 11 a 12 px, mayúsculas, `letter-spacing` .07 a .09 em, peso 70
 | Modal de detalle | 1000 × 724 px, radio 22, cabecera, dos columnas, pie con acciones | shadcn `Dialog` |
 | Panel lateral | 352 px, sombra a la izquierda, entra con desplazamiento de 24 px | shadcn `Sheet` |
 | Burbuja de chat | Asistente `#EDE6FB` con texto `#2A1665`; cliente `#14161A` con texto blanco; radio 16 con una esquina de 4 px | `ChatBubble` (nuevo) |
+| Medidor de lectura | Tarjeta blanca de radio 14 con borde `line` y relleno de 10 × 4 px. Anillo SVG de 64 px (radio 24, trazo 6, extremos redondeados, arranca a las 12 h) sobre `#E7E5DD`, con el valor en mono 13 px 600 y la unidad de 9,5 px al centro; debajo, la etiqueta de 11 px 600 y el estado de 10,5 px `ink-2`. Dentro de rango el trazo es `brand`; fuera de rango es `ink`, nunca rojo, amarillo ni verde. El relleno, orientativo, es (valor − mín) / (máx − mín) sobre la escala: refrigerante 0 a 150 °C, presión 0 a 6 bar, batería 9 a 15 V | `MedidorLectura` (nuevo) |
+| Código OBD-II | Etiqueta mono 12 px 600, fondo `#14161A`, texto blanco, radio 7 y relleno 3 × 8 px; sin códigos, una etiqueta "Sin códigos" | `CodigoObd` (nuevo) |
+| Estado del motor sin cargar | Caja de radio 14 con borde punteado de 1,5 px `#C9C6BB`, relleno de 16 px y texto centrado de 13 px `ink-2` | Parte de la ficha de la OT |
 
 ### Interacción
 
@@ -239,3 +242,6 @@ Estas pantallas no tienen imagen propia. Se resuelven con los patrones de arriba
 | Respuesta telefónica del ADMIN al presupuesto, con nota obligatoria | M5-P8 |
 | Nota de corrección posterior a la entrega (ADMIN) | M6-P6 y M6-P7 |
 | Editor de presupuesto y detalle de orden en móvil (el taller trabaja en tablet o escritorio) | M5-P6 y M5-P7 |
+| Estado del motor sin cargar (existe en el mockup interactivo, no en las imágenes) y diálogo para cargarlo o editarlo | M5-P6 |
+| Contraseña temporal de un empleado, que se muestra una sola vez (alta y restablecimiento), y botón "Restablecer contraseña" | M2-P7 |
+| Cambiar contraseña de taller y admin (diálogo con el formulario de `movil/m-cuenta.png`) | M2-P5 |

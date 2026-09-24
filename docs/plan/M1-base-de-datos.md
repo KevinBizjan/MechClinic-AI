@@ -41,12 +41,12 @@ Generá las migraciones y mostrame el SQL resultante para compararlo con el DDL.
 ### M1-P3 · Schema parte 2: IA, turnos, OT, presupuestos, historial · 🧭
 
 ```text
-Continuá con las secciones 6 a 10 del DDL de docs/03-modelo-datos.md §3: conversaciones_ia (con columna tipo), mensajes_ia, triajes, turnos (EXCLUDE parcial ex_turno_sin_superposicion), ordenes_trabajo (índices parciales que incluyen ESPERA_REPUESTOS), ot_historial_estados, presupuestos, presupuesto_renglones, presupuesto_items y ot_items (subtotal como columna generada), ot_item_adjuntos, ot_notas_correccion, intervalos_mantenimiento y notificaciones.
+Continuá con las secciones 6 a 10 del DDL de docs/03-modelo-datos.md §3: conversaciones_ia (con columna tipo), mensajes_ia, triajes, turnos (EXCLUDE parcial ex_turno_sin_superposicion), ordenes_trabajo (índices parciales que incluyen ESPERA_REPUESTOS), ot_historial_estados, ot_inspecciones_ingreso (CHECK de rangos y de formato OBD-II), presupuestos, presupuesto_renglones, presupuesto_items y ot_items (subtotal como columna generada), ot_item_adjuntos, ot_notas_correccion, intervalos_mantenimiento y notificaciones.
 Después, en una migración SQL custom: las vistas v_presupuesto_totales y v_historial_clinico de §4 y los triggers de actualizado_en de estas tablas.
 Mostrame el SQL final y confirmá la cantidad de tablas y vistas.
 ```
 
-✔ `psql "$DATABASE_URL" -c '\dt'` → **26 tablas** (más la de control de Drizzle) · `\dv` → **2 vistas**.
+✔ `psql "$DATABASE_URL" -c '\dt'` → **27 tablas** (más la de control de Drizzle) · `\dv` → **2 vistas**.
 
 ---
 
@@ -54,7 +54,7 @@ Mostrame el SQL final y confirmá la cantidad de tablas y vistas.
 
 ```text
 Armá la infraestructura de tests de integración de apps/api (docs/02 §14): setup global de Vitest que migra taller_test una vez, helper que trunca las tablas entre tests y factories mínimas en apps/api/test/ (crearUsuario, crearCliente, crearVehiculo, crearPuesto, crearTurno, crearOt…).
-Escribí un test por cada invariante I1 a I12 de docs/03-modelo-datos.md §5.1: la operación inválida falla con el SQLSTATE esperado (23P01, 23505, 23514…) y la válida pasa. Incluí dos inserciones concurrentes de turnos superpuestos (Promise.all) donde falla exactamente una.
+Escribí un test por cada invariante I1 a I13 de docs/03-modelo-datos.md §5.1: la operación inválida falla con el SQLSTATE esperado (23P01, 23505, 23514…) y la válida pasa. Incluí dos inserciones concurrentes de turnos superpuestos (Promise.all) donde falla exactamente una.
 ```
 
 ✔ `pnpm --filter api test` → tests de invariantes en verde · CI verde.
@@ -70,7 +70,7 @@ Implementá db:seed en src/db/seeds/ con inserciones idempotentes (CLAUDE.md §4
 - puestos_trabajo y horarios_habiles de docs/03 §8.
 - repuestos base y 8 intervalos_mantenimiento realistas (service de aceite 10.000 km/12 meses, correa de distribución 60.000 km/48 meses vinculada al repuesto "kit de distribución", líquido de frenos 24 meses, etc.).
 - Admin inicial desde SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD (bcrypt costo 12), sólo si no existe.
-- Datos demo sólo con NODE_ENV=development: 5 clientes, 8 vehículos, 2 mecánicos y 3 OTs ENTREGADAS con ítems (una con el kit de distribución) sobre un mismo vehículo, respetando todos los CHECK de fechas.
+- Datos demo sólo con NODE_ENV=development: 5 clientes, 8 vehículos, 2 mecánicos y 3 OTs ENTREGADAS con ítems (una con el kit de distribución) sobre un mismo vehículo, respetando todos los CHECK de fechas; cada OT con su estado del motor (una con el código OBD P0810).
 ```
 
 ✔ Correr `pnpm --filter api db:seed` **dos veces**: sin errores y sin duplicados (`select count(*) from subsistemas` no cambia) · `select email, rol from usuarios` muestra el admin.

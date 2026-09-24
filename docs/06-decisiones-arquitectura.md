@@ -23,6 +23,7 @@ Formato breve: **Contexto → Decisión → Consecuencias**. Estados posibles: *
 | 017 | Estado visible de la OT como proyección calculada | **Refina** (Fase 3) |
 | 018 | Agente de consulta de historial y sugerencias, de sólo lectura y separado del triaje | Extiende RF5 (Fase 3) |
 | 019 | Adjuntos (fotos) en almacenamiento de objetos externo, no en la BD | Complementa RF3 (Fase 3) |
+| 020 | Estado del motor como inspección de ingreso opcional de la OT | Extiende RF2 (Fase 5) |
 
 ---
 
@@ -141,3 +142,9 @@ Formato breve: **Contexto → Decisión → Consecuencias**. Estados posibles: *
 **Contexto:** La Fase 3 pidió carga de fotos y observaciones en el historial clínico; no había una decisión de almacenamiento de archivos en la Fase 1 porque no hacía falta hasta ahora.
 **Decisión:** `ot_item_adjuntos` guarda sólo metadatos y una `storage_key`; el archivo se sube a un bucket S3-compatible (Supabase Storage, mismo proveedor que la BD — ver `docs/01 addendum`). Validación de tipo (`image/jpeg|png|webp`) y tamaño (≤ 5 MB) en el borde (`multer`) y reforzada con `CHECK` en la tabla.
 **Consecuencias:** (+) La BD no crece con binarios ni complica backups/pooling; el storage escala independiente. (−) Un componente externo más del que depender (mitigado: mismo proveedor que ya se usa para PostgreSQL, sin infraestructura nueva que operar).
+
+## ADR-020 — Estado del motor como inspección de ingreso opcional de la OT
+**Estado:** Aceptada.
+**Contexto:** El diseño del detalle de la OT (Fase 5, `docs/wireframes/`) muestra el "Estado del motor": temperatura del refrigerante, presión de aceite, tensión de batería y códigos OBD-II. Ni el TFI ni la Fase 3 lo pedían; el equipo decidió incluirlo como dato de apoyo para el mecánico, sin que altere el ciclo de la OT.
+**Decisión:** Se agrega `ot_inspecciones_ingreso`: una fila opcional por OT (`UNIQUE (ot_id)`), con `CHECK` de rango físico y de formato OBD-II, que se crea o se reemplaza con `PUT /ordenes-trabajo/:id/estado-motor` mientras la OT esté abierta. Es informativa: no participa de la máquina de estados, del presupuesto, de los PDF ni del historial clínico; el cliente no la ve y el asistente de IA no la recibe. "Dentro de rango" y "Fuera de rango" se **derivan** (ADR-009) de rangos de referencia constantes en `packages/shared`; no se guardan ni se configuran por taller. Detalle en `docs/requisitos/02 OT-7`.
+**Consecuencias:** (+) Aporta contexto técnico al mecánico sin tocar el flujo ni el modelo existente. (−) Una tabla y un endpoint más (27 tablas en total). Los rangos fijos están pensados para vehículos livianos de 12 V; si el taller atendiera otros (por ejemplo, de 24 V), se pasarían a `configuracion_taller` sin cambiar el modelo.

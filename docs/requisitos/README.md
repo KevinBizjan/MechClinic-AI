@@ -1,6 +1,6 @@
 # Fase 3 — Especificación Funcional y Módulos
 
-> Detalla **entidades, endpoints y reglas de negocio** por módulo. Se apoya en la arquitectura de `docs/01–06` (Fase 1) y la extiende donde hacía falta: los cambios de modelo quedan como ADRs nuevos en [`../06-decisiones-arquitectura.md`](../06-decisiones-arquitectura.md) (ADR-016 a ADR-019) y el DDL correspondiente ya está incorporado a [`../03-modelo-datos.md`](../03-modelo-datos.md).
+> Detalla **entidades, endpoints y reglas de negocio** por módulo. Se apoya en la arquitectura de `docs/01–06` (Fase 1) y la extiende donde hacía falta: los cambios de modelo quedan como ADRs nuevos en [`../06-decisiones-arquitectura.md`](../06-decisiones-arquitectura.md) (ADR-016 a ADR-019; el ADR-020 lo sumó la Fase 5) y el DDL correspondiente ya está incorporado a [`../03-modelo-datos.md`](../03-modelo-datos.md).
 
 ## Índice
 
@@ -45,6 +45,10 @@ No había almacenamiento de archivos en el stack de Fase 1 (deliberado: no hací
 | 10 | Tarifa de mano de obra | [02 §4 regla PR-4](02-ordenes-trabajo.md) |
 
 Las preguntas 1, 2, 3, 6, 7, 8 (agenda, vinculación de cuentas, cancelación con anticipación, garantías por defecto, aprobación telefónica) **siguen abiertas** — son de agenda/turnos y de presupuestos, no las tocó este pedido; se resuelven cuando se detalle esos módulos en profundidad o antes de implementarlos.
+
+### 5. Estado del motor en el detalle de la OT (surgió en la Fase 5)
+
+El diseño del detalle de la OT (`docs/wireframes/`) mostraba lecturas del motor —temperatura, presión de aceite, batería y códigos OBD-II— que ningún requisito definía. **Resolución:** se incorporan como una inspección de ingreso opcional e informativa (`ot_inspecciones_ingreso`), sin tocar la máquina de estados ni el presupuesto. Ver [02 §4 regla OT-7](02-ordenes-trabajo.md) y **ADR-020**.
 
 ## Convención de estas fichas
 

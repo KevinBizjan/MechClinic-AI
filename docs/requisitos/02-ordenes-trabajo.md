@@ -8,6 +8,7 @@ Cubre el ciclo completo del ingreso de un vehículo: recepción, presupuestació
 |---|---|---|
 | Orden de Trabajo | `ordenes_trabajo` | El ingreso físico. Estado real ✨ ahora incluye `ESPERA_REPUESTOS` (ADR-016) |
 | Historial de estados de la OT | `ot_historial_estados` | Auditoría de cada transición |
+| Inspección de ingreso (estado del motor) ✨ | `ot_inspecciones_ingreso` | Lecturas del motor al ingreso: temperatura del refrigerante, presión de aceite, tensión de batería y códigos OBD-II. Una por OT, opcional e informativa (**ADR-020**) |
 | Presupuesto | `presupuestos` | Cotización dentro de una OT (1 en curso a la vez) |
 | Renglón de presupuesto | `presupuesto_renglones` | Trabajo cotizado; lleva la criticidad 🔴🟡🟢 y la decisión del cliente |
 | Ítem de presupuesto | `presupuesto_items` | Repuesto o mano de obra dentro de un renglón (snapshot de precio) |
@@ -62,6 +63,7 @@ Esto conserva la separación OT/Presupuesto de la Fase 1 (una OT puede tener pre
 | Pasar a espera de repuestos | `POST /ordenes-trabajo/:id/pausar-espera-repuestos { motivo, fechaEstimada? }` | MECANICO |
 | Reanudar reparación | `POST /ordenes-trabajo/:id/reanudar` | MECANICO |
 | Cargar consumo real | `POST /ordenes-trabajo/:id/items` | MECANICO |
+| Cargar o corregir el estado del motor | `PUT /ordenes-trabajo/:id/estado-motor { temperaturaRefrigeranteC, presionAceiteBar, voltajeBateriaV, codigosObd }` | MECANICO, ADMIN |
 | Finalizar | `POST /ordenes-trabajo/:id/finalizar` | MECANICO |
 | Entregar | `POST /ordenes-trabajo/:id/entregar` | ADMIN |
 | Cancelar | `POST /ordenes-trabajo/:id/cancelar { motivo }` | ADMIN |
@@ -80,6 +82,13 @@ Esto conserva la separación OT/Presupuesto de la Fase 1 (una OT puede tener pre
 **OT-5 — `entregar` exige `finalizar` previo y orden cronológico.** Ya reforzado en BD (`ck_ot_cronologia`, `ck_ot_entregada`); el servicio además exige que el usuario que entrega sea ADMIN (el mecánico finaliza el trabajo técnico, el mostrador entrega y cobra).
 
 **OT-6 — Rechazo total del presupuesto (resuelve decisión abierta #5 de `docs/05`).** Si el cliente rechaza **todos** los renglones de un presupuesto `EMITIDO` y no hay otro presupuesto en curso, la OT pasa automáticamente a `CANCELADA` (no queda "colgada" en `PENDIENTE`). Si el taller ya invirtió tiempo en el diagnóstico y quiere cobrarlo, el mecánico debe cargar ese diagnóstico como un renglón propio (criticidad informativa) **antes** de emitir — no hay forma de cobrar un diagnóstico después de un rechazo total; esto es una decisión de proceso, no una limitación técnica.
+
+**OT-7 — Estado del motor: inspección de ingreso opcional, informativa y de una por OT (ADR-020).** Al recibir el vehículo —o después, mientras la OT siga abierta— el taller puede registrar las lecturas del motor: temperatura del refrigerante (°C), presión de aceite (bar), tensión de la batería (V) y los códigos OBD-II leídos (una lista, vacía si el escáner no informó fallas). `PUT /ordenes-trabajo/:id/estado-motor` crea o reemplaza la única fila de la OT (`ot_inspecciones_ingreso`) dentro de una transacción, con `SELECT … FOR UPDATE` sobre la OT.
+
+- **Quién y cuándo.** La cargan y la corrigen MECANICO y ADMIN, mientras la OT no esté `ENTREGADO` ni `CANCELADA` (422 `REGLA_VIOLADA` si lo está; `docs/03 S9`). Queda `registrado_por` con quien la guardó por última vez; una corrección pisa el valor anterior y en el MVP no se guarda historial de cambios.
+- **Completa y válida.** Las tres lecturas son obligatorias en conjunto (no hay inspección "a medias") y deben caer en su rango físico, que la BD refuerza con `CHECK`: refrigerante de −40 a 150 °C, presión de 0 a 10 bar y tensión de 0 a 30 V. Fuera de ese rango es un error de carga y se responde 400. Cada código OBD-II se normaliza a mayúsculas, debe cumplir `^[PCBU][0-3][0-9A-F]{3}$` (p. ej. `P0810`), no puede repetirse y se admiten hasta 20.
+- **"Dentro de rango" y "Fuera de rango" son derivados (ADR-009).** El mapper los calcula con los rangos de referencia de `packages/shared/src/estado-motor.ts` —una sola fuente para la API y la web, que también guarda la escala de cada medidor—: refrigerante de 80 a 105 °C, presión de aceite de 2,5 a 6,0 bar y batería de 12,4 a 14,8 V; los extremos cuentan como "dentro". No se guardan ni se configuran por taller. Son una ayuda de lectura, no un diagnóstico: no cambian el estado de la OT, no agregan renglones al presupuesto ni bloquean ninguna acción.
+- **Quién la ve.** Sólo ADMIN y MECANICO, en el detalle de la OT: `GET /ordenes-trabajo/:id` devuelve `estadoMotor` —`temperaturaRefrigerante`, `presionAceite` y `voltajeBateria`, cada una con su `valor` y `enRango`, más `codigosObd` y `actualizadoEn`— o `null` si todavía no se cargó. El mapper del CLIENTE la omite. No figura en el PDF de la OT ni en el historial clínico del MVP, y el asistente de IA no la recibe ni la usa.
 
 **PR-1 — Un presupuesto emitido es inmutable.** `EMITIDO` y posteriores no admiten `PATCH` de renglones ni ítems (`docs/03 S2`). Una corrección exige `anular` el presupuesto (queda `ANULADO`, visible en el historial) y crear uno nuevo — nunca se edita "en caliente" algo que el cliente ya puede haber visto o aprobado.
 
