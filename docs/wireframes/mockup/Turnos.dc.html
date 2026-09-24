@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mis turnos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+.b{transition:background .15s,box-shadow .15s,transform .1s,color .15s,border-color .15s}
+.b:active{transform:translateY(1px) scale(.985)}
+.b:focus-visible,.i:focus-visible{outline:2px solid #2B59D9;outline-offset:2px}
+.bp{background:#2B59D9;color:#fff;border:1px solid #2B59D9}.bp:hover:not(:disabled){background:#2249B8;box-shadow:0 6px 16px -6px rgba(43,89,217,.6)}
+.bs{background:#fff;color:#1A1C20;border:1px solid #DAD8CF}.bs:hover:not(:disabled){background:#F3F2EE;border-color:#C9C6BB}
+.ba{background:#fff;color:#4C2BA6;border:1.5px solid #D9CDF6}.ba:hover{background:#F0EAFD;border-color:#8F6BE8}
+.sl{background:#fff;border:1.5px solid #DAD8CF;color:#1A1C20}.sl:hover{border-color:#2B59D9;background:#F4F7FE}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.sk{background:linear-gradient(90deg,#E7E5DD 25%,#F2F0EA 50%,#E7E5DD 75%);background-size:200% 100%;animation:skl 1.4s ease-in-out infinite;border-radius:12px}
+@keyframes skl{to{background-position:-200% 0}}
+</style>
+</helmet>
+<div style="position:relative;width:1192px;height:836px;padding:22px 28px 26px;display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:18px;overflow:hidden;font-family:'Instrument Sans',system-ui,sans-serif;color:#1A1C20;font-size:14px;background:#F3F2EE;">
+
+  <!-- Mis turnos -->
+  <section style="display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto;">
+    <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:18px;font-weight:600;">Próximos</h2>
+    <sc-for list="{{proximos}}" as="t" hint-placeholder-count="2">
+      <article style="background:#fff;border:1px solid #E4E2DA;border-radius:16px;box-shadow:0 1px 2px rgba(20,22,26,.04);padding:16px 18px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;animation:rise .25s ease-out;">
+        <div style="display:flex;align-items:center;gap:10px;"><span style="font-family:'JetBrains Mono',monospace;font-weight:600;font-size:15px;flex-grow:1;">{{t.cuando}}</span><span style="{{t.badge}}">{{t.estado}}</span></div>
+        <span style="font-size:14px;"><b>{{t.auto}}</b> · {{t.motivo}}</span>
+        <span style="font-size:12.5px;color:#5E6169;">{{t.nota}}</span>
+        <div style="display:flex;gap:8px;"><button class="b bs" onClick="{{t.cancel}}" style="height:38px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;">Cancelar turno</button></div>
+      </article>
+    </sc-for>
+    <sc-if value="{{noProx}}" hint-placeholder-val="{{ false }}"><div style="padding:26px;border-radius:16px;border:1.5px dashed #C9C6BB;text-align:center;color:#5E6169;">No tenés turnos próximos.</div></sc-if>
+    <h2 style="margin:8px 0 0;font-family:'Bricolage Grotesque',sans-serif;font-size:18px;font-weight:600;">Anteriores</h2>
+    <div style="background:#fff;border:1px solid #E4E2DA;border-radius:16px;padding:6px 8px;flex-shrink:0;">
+      <sc-for list="{{pasados}}" as="p" hint-placeholder-count="3"><div style="display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-bottom:1px solid #F0EEE7;font-size:13.5px;"><span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;">{{p.fecha}}</span><span>{{p.motivo}}</span><span style="{{p.badge}}">{{p.estado}}</span></div></sc-for>
+    </div>
+  </section>
+
+  <!-- Pedir turno -->
+  <section style="background:#fff;border:1px solid #E4E2DA;border-radius:18px;box-shadow:0 1px 2px rgba(20,22,26,.04);display:flex;flex-direction:column;min-height:0;">
+    <div style="padding:18px 22px 12px;display:flex;flex-direction:column;gap:12px;">
+      <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:18px;font-weight:600;">Pedir turno</h2>
+      <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li style="display:flex;flex-direction:column;gap:6px;"><div style="{{s.bar}}"></div><span style="{{s.txt}}">{{s.label}}</span></li></sc-for>
+      </ol>
+    </div>
+    <div style="flex-grow:1;min-height:0;overflow:auto;padding:6px 22px 14px;display:flex;flex-direction:column;gap:12px;">
+      <sc-if value="{{is1}}" hint-placeholder-val="{{ true }}">
+        <span style="font-weight:600;">¿Para qué vehículo?</span>
+        <button class="b" aria-pressed="true" style="text-align:left;padding:14px 16px;border-radius:14px;border:1.5px solid #2B59D9;background:#E7EDFB;display:flex;align-items:center;gap:12px;color:#1A1C20;"><span style="width:40px;height:40px;border-radius:11px;background:#14161A;display:flex;align-items:center;justify-content:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8FB0FF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.car}}"></path></svg></span><span style="display:flex;flex-direction:column;gap:3px;"><b>Volkswagen Gol Trend 2017</b><span style="font-family:'JetBrains Mono',monospace;font-size:12px;">AB123CD</span></span></button>
+      </sc-if>
+      <sc-if value="{{is2}}" hint-placeholder-val="{{ false }}">
+        <label style="display:flex;flex-direction:column;gap:6px;font-weight:600;">¿Qué parte del vehículo?<select class="i" onChange="{{setSub}}" style="height:44px;border-radius:12px;border:1.5px solid #DAD8CF;padding:0 10px;font-size:14px;font-weight:400;background:#fff;"><sc-for list="{{subs}}" as="o" hint-placeholder-count="5"><option value="{{o.v}}" selected="{{o.sel}}">{{o.label}}</option></sc-for></select></label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-weight:600;">Contanos qué pasa<textarea class="i" rows="4" value="{{desc}}" onInput="{{setDesc}}" placeholder="Qué notás, cuándo pasa y desde cuándo" style="border-radius:12px;border:1.5px solid #DAD8CF;padding:10px 12px;font-size:14px;font-weight:400;resize:none;"></textarea><span style="font-weight:400;font-size:12.5px;color:#5E6169;">{{descHint}}</span></label>
+        <button class="b ba" onClick="{{goAi}}" style="text-align:left;padding:12px 14px;border-radius:12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6D3FD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.spark}}"></path></svg>¿Preferís contárselo al asistente? Pedir turno con el asistente</button>
+      </sc-if>
+      <sc-if value="{{is3}}" hint-placeholder-val="{{ false }}">
+        <span style="font-weight:600;">Elegí un horario disponible <span style="font-weight:400;color:#5E6169;">· {{dur}}</span></span>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+          <sc-for list="{{slots}}" as="s" hint-placeholder-count="6"><button class="b sl" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}"><span style="font-weight:700;">{{s.day}}</span><span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;">{{s.time}} · {{s.puesto}}</span></button></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{is4}}" hint-placeholder-val="{{ false }}">
+        <span style="font-weight:600;">Revisá y confirmá</span>
+        <dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;padding:16px;border-radius:14px;background:#F7F6F2;border:1px solid #E4E2DA;font-size:13.5px;">
+          <sc-for list="{{resumen}}" as="r" hint-placeholder-count="4"><dt style="color:#5E6169;">{{r.k}}</dt><dd style="margin:0;font-weight:600;text-align:right;">{{r.v}}</dd></sc-for>
+        </dl>
+        <div style="padding:12px 14px;border-radius:12px;background:#F0EAFD;color:#3B2085;font-size:13px;line-height:1.5;">El turno queda <b>pre-reservado</b> hasta que el taller lo confirme. Si nadie lo confirma en 2 horas, se libera solo.</div>
+      </sc-if>
+    </div>
+    <div style="display:flex;gap:10px;padding:14px 22px 18px;border-top:1px solid #EFEDE6;">
+      <button class="b bs" onClick="{{back}}" disabled="{{noBack}}" style="height:46px;padding:0 20px;border-radius:12px;font-weight:600;">Volver</button>
+      <div style="flex-grow:1;"></div>
+      <button class="b bp" onClick="{{next}}" disabled="{{noNext}}" style="height:46px;padding:0 24px;border-radius:12px;font-weight:600;">{{nextLabel}}</button>
+    </div>
+  </section>
+
+<!-- Estados de datos: cargando, vacío y error -->
+<sc-if value="{{vLoad}}" hint-placeholder-val="{{ false }}"><div role="status" aria-busy="true" aria-label="Cargando" style="position:absolute;inset:0;z-index:30;background:#F3F2EE;padding:22px 28px 26px;"><div style="display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:18px;height:100%;"><div style="display:flex;flex-direction:column;gap:14px;"><div class="sk" style="height:28px;width:130px;border-radius:8px;"></div><div class="sk" style="height:140px;border-radius:16px;"></div><div class="sk" style="height:140px;border-radius:16px;"></div><div class="sk" style="height:28px;width:150px;border-radius:8px;"></div><div class="sk" style="height:200px;border-radius:16px;"></div></div><div class="sk" style="border-radius:18px;"></div></div></div></sc-if>
+<sc-if value="{{vEmpty}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:30;background:#F3F2EE;display:flex;align-items:center;justify-content:center;padding:40px;"><div style="max-width:440px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="width:88px;height:88px;border-radius:26px;background:#fff;border:1.5px dashed #C9C6BB;display:flex;align-items:center;justify-content:center;"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#8B8F98" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path></svg></div><h2 style="margin:6px 0 0;font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:600;">No tenés turnos</h2><p style="margin:0;font-size:14.5px;line-height:1.55;color:#5E6169;">Pedí uno eligiendo un horario disponible, o contale la falla al asistente.</p><div style="display:flex;gap:10px;margin-top:6px;"><button class="b bp" onClick="{{emptyCta}}" style="height:44px;padding:0 20px;border-radius:12px;font-weight:600;font-size:14px;">Pedir turno</button><button class="b bs" onClick="{{retry}}" style="height:44px;padding:0 18px;border-radius:12px;font-weight:600;font-size:14px;">Ver datos de ejemplo</button></div></div></div></sc-if>
+<sc-if value="{{vError}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;inset:0;z-index:30;background:#F3F2EE;display:flex;align-items:center;justify-content:center;padding:40px;"><div role="alert" style="max-width:480px;background:#fff;border:1px solid #E4E2DA;border-radius:22px;padding:30px;box-shadow:0 18px 40px -22px rgba(20,22,26,.4);display:flex;flex-direction:column;align-items:flex-start;gap:14px;"><div style="width:50px;height:50px;border-radius:15px;background:#14161A;display:flex;align-items:center;justify-content:center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"></path></svg></div><h2 style="margin:4px 0 0;font-family:'Bricolage Grotesque',sans-serif;font-size:21px;font-weight:600;">No pudimos cargar tus turnos</h2><p style="margin:0;font-size:14.5px;line-height:1.55;color:#5E6169;">La lista de turnos no llegó. No se canceló ni se creó ninguno.</p><div style="font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 11px;border-radius:9px;background:#F3F2EE;color:#3A3D45;">ERROR_INTERNO · X-Request-Id: {{reqId}}</div><div style="display:flex;gap:10px;margin-top:4px;"><button class="b bp" onClick="{{retry}}" style="height:44px;padding:0 20px;border-radius:12px;font-weight:600;font-size:14px;">Reintentar</button></div></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onNavigate":{"editor":null},"onToast":{"editor":null},"vista":{"editor":null},"onRetry":{"editor":null},"$preview":{"width":1192,"height":836}}'>
+class Component extends DCLogic {
+  state = {
+    step: 1, sub: '', desc: '', slot: null,
+    prox: [
+      { id: 'a', cuando: 'Vie 18/09 · 14:00', auto: 'Gol Trend AB123CD', motivo: 'Ruido metálico al girar el volante', nota: 'Puesto E1 · pre-reserva creada por el asistente. Vence en 1 h 20 min.', estado: 'PRE_RESERVADO' },
+      { id: 'b', cuando: 'Jue 24/09 · 15:00', auto: 'Gol Trend AB123CD', motivo: 'Alineación y balanceo', nota: 'Puesto BOX2 · confirmado por el taller.', estado: 'CONFIRMADO' },
+    ],
+  };
+
+  toast = (m) => this.props.onToast && this.props.onToast(m);
+  nav = (id) => () => this.props.onNavigate && this.props.onNavigate(id);
+
+  renderVals() { return { ...this.baseVals(), ...this.vistaVals() }; }
+
+  vistaVals() {
+    const v = this.props.vista || 'ok';
+    return {
+      vLoad: v === 'cargando', vEmpty: v === 'vacio', vError: v === 'error', reqId: '8f2c1a94',
+      retry: () => this.props.onRetry && this.props.onRetry(),
+      emptyCta: () => this.props.onToast && this.props.onToast('Pedir turno: vehículo, motivo, horario y confirmación'),
+      errExtra: () => this.props.onToast && this.props.onToast(''),
+    };
+  }
+
+  baseVals() {
+    const S = this.state;
+    const c = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+    const ic = {
+      car: 'M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2 M7 17h10 ' + c(7, 17, 2) + c(17, 17, 2),
+      spark: 'M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z M20 3v4 M22 5h-4 M4 17v2 M5 18H3',
+    };
+    const pill = (bg, fg, bd) => `height:26px;padding:0 10px;border-radius:999px;background:${bg};color:${fg};font-size:12px;font-weight:600;display:flex;align-items:center;${bd ? 'border:' + bd + ';' : ''}`;
+    const EST = { PRE_RESERVADO: ['Pre-reservado', '#F0EAFD', '#4C2BA6', '1.5px dashed #6D3FD9'], CONFIRMADO: ['Confirmado', '#E0E8FC', '#1F3F99'], COMPLETADO: ['Completado', '#E9E7DF', '#4A4D55'], CANCELADO: ['Cancelado', '#ECEAE3', '#4A4D55'] };
+    const proximos = S.prox.map((t) => {
+      const e = EST[t.estado];
+      return { ...t, estado: e[0], badge: pill(e[1], e[2], e[3]), cancel: () => { this.setState({ prox: S.prox.filter((x) => x.id !== t.id) }); this.toast('Turno cancelado: el puesto quedó libre'); } };
+    });
+    const pasados = [['15/09/2026', 'Ingreso por frenos (OT-000142)', 'COMPLETADO'], ['02/07/2026', 'Service de aceite y filtros', 'COMPLETADO'], ['18/06/2026', 'Balanceo (cancelado por el cliente)', 'CANCELADO']].map(([fecha, motivo, s]) => ({ fecha, motivo, estado: EST[s][0], badge: pill(EST[s][1], EST[s][2]) }));
+    const SUBS = [['', 'Elegí una opción'], ['FRENOS', 'Frenos'], ['SUSPENSION', 'Suspensión y dirección'], ['MOTOR', 'Motor'], ['ELECTRONICA', 'Electrónica y testigos'], ['CLIMATIZACION', 'Aire acondicionado'], ['NEUMATICOS', 'Neumáticos y alineación'], ['MANTENIMIENTO', 'Service programado'], ['INDETERMINADO', 'No sé qué es']];
+    const okDesc = S.desc.trim().length >= 10;
+    const okStep = { 1: true, 2: !!S.sub && okDesc, 3: S.slot != null, 4: true }[S.step];
+    const SLOTS = [['Vie 18/09', '14:00', 'E1'], ['Vie 18/09', '16:00', 'BOX2'], ['Lun 21/09', '08:00', 'BOX1'], ['Lun 21/09', '10:30', 'E1'], ['Mar 22/09', '08:00', 'E2'], ['Mar 22/09', '14:00', 'FOSA']];
+    const subLabel = (SUBS.find((x) => x[0] === S.sub) || ['', ''])[1];
+    const slot = S.slot != null ? SLOTS[S.slot] : null;
+    const stepLabels = ['Vehículo', 'Motivo', 'Horario', 'Confirmar'];
+    const confirm = () => {
+      this.setState({ prox: [{ id: 'n' + Date.now(), cuando: slot[0] + ' · ' + slot[1], auto: 'Gol Trend AB123CD', motivo: subLabel + ': ' + S.desc.trim().slice(0, 44), nota: 'Puesto ' + slot[2] + ' · esperando la confirmación del taller.', estado: 'PRE_RESERVADO' }, ...S.prox], step: 1, sub: '', desc: '', slot: null });
+      this.toast('Turno solicitado: queda pre-reservado hasta que el taller lo confirme');
+    };
+    return {
+      ic, proximos, pasados, noProx: proximos.length === 0,
+      steps: stepLabels.map((label, i) => ({ label, bar: `height:5px;border-radius:3px;background:${i + 1 <= S.step ? '#2B59D9' : '#E4E2DA'};`, txt: `font-size:12.5px;font-weight:${i + 1 === S.step ? 700 : 500};color:${i + 1 === S.step ? '#1A1C20' : '#5E6169'};` })),
+      is1: S.step === 1, is2: S.step === 2, is3: S.step === 3, is4: S.step === 4,
+      subs: SUBS.map(([v, label]) => ({ v, label, sel: v === S.sub })), desc: S.desc,
+      descHint: S.desc.length && !okDesc ? 'Escribí al menos 10 caracteres para que el mecánico entienda.' : 'Sin precios ni datos personales: sólo lo que le pasa al vehículo.',
+      setSub: (e) => this.setState({ sub: e.target.value }), setDesc: (e) => this.setState({ desc: e.target.value }),
+      dur: S.sub === 'FRENOS' || S.sub === 'SUSPENSION' ? 'Duración estimada: 2 h' : S.sub === 'NEUMATICOS' ? 'Duración estimada: 1 h' : 'Duración estimada: 1 h 30 min',
+      slots: SLOTS.map(([day, time, puesto], i) => ({ day, time, puesto, on: S.slot === i, pick: () => this.setState({ slot: i }), style: `text-align:left;padding:12px 14px;border-radius:12px;display:flex;flex-direction:column;gap:3px;${S.slot === i ? 'border-color:#2B59D9;background:#E7EDFB;' : ''}` })),
+      resumen: [{ k: 'Vehículo', v: 'Gol Trend · AB123CD' }, { k: 'Motivo', v: subLabel }, { k: 'Detalle', v: S.desc.trim().slice(0, 40) + (S.desc.trim().length > 40 ? '…' : '') }, { k: 'Horario', v: slot ? slot[0] + ' · ' + slot[1] + ' · ' + slot[2] : '' }],
+      noBack: S.step === 1, noNext: !okStep, nextLabel: S.step === 4 ? 'Confirmar turno' : 'Continuar',
+      back: () => this.setState({ step: S.step - 1 }), next: () => (S.step === 4 ? confirm() : this.setState({ step: S.step + 1 })),
+      goAi: this.nav('asistente'),
+    };
+  }
+}
+</script>
+</body>
+</html>

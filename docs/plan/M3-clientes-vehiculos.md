@@ -77,7 +77,7 @@ Referencia visual: las tarjetas de vehículo de docs/wireframes/mockup/Clientes.
 
 ```text
 En /cliente/vehiculos: "Mis vehículos" en tarjetas (mobile-first), alta propia (mostrando el rechazo genérico de V-6) y acceso a la ficha de cada vehículo. Pantalla "Mi cuenta" para cambiar la contraseña.
-Referencia visual: docs/wireframes/mockup/Panel.dc.html en su vista de cliente y las tarjetas de vehículo de docs/wireframes/mockup/Clientes.dc.html; docs/wireframes/design-tokens.md para los tokens.
+Referencia visual: docs/wireframes/mockup/Panel.dc.html en su vista de cliente y las tarjetas de vehículo de docs/wireframes/mockup/Clientes.dc.html; docs/wireframes/design-tokens.md para los tokens. Móvil (mobile-first): docs/wireframes/mockup/MVehiculos.dc.html y docs/wireframes/mockup/MCuenta.dc.html (Mi cuenta: cambio de contraseña con validación en vivo).
 ```
 
 ✔ Un cliente da de alta su auto desde el celular y lo ve en la lista.

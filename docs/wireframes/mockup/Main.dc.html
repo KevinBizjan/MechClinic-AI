@@ -22,6 +22,7 @@ button{cursor:pointer}
 .bg{background:transparent;color:#5E6169;border:1px solid transparent}.bg:hover{background:#ECEAE3;color:#1A1C20}
 .ba{background:#6D3FD9;color:#fff;border:1px solid #6D3FD9}.ba:hover{background:#5B31BF;box-shadow:0 6px 18px -6px rgba(109,63,217,.7)}
 .nv{background:transparent;color:#B9BDC6;border:0}.nv:hover{background:#1E2127;color:#fff}
+.nt:hover{background:#F5F4EF!important}
 .ai-shine{background:linear-gradient(90deg,#6D3FD9,#22B8CF,#6D3FD9);background-size:200% 100%;animation:shine 3.5s linear infinite}
 @keyframes shine{to{background-position:-200% 0}}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -44,6 +45,7 @@ button{cursor:pointer}
   <div style="font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#6B707B;padding:0 10px 4px;">{{roleLabel}}</div>
   <nav aria-label="Navegación principal" style="display:flex;flex-direction:column;gap:3px;">
     <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+      <sc-if value="{{n.hasGroup}}" hint-placeholder-val="{{ false }}"><div style="font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#6B707B;padding:12px 10px 4px;">{{n.group}}</div></sc-if>
       <button class="b nv" style="{{n.style}}" onClick="{{n.go}}" aria-current="{{n.current}}">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="{{n.iconColor}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.d}}"></path></svg>
         <span style="flex-grow:1;text-align:left;">{{n.label}}</span>
@@ -117,7 +119,7 @@ button{cursor:pointer}
     </div>
     <button class="b bs" aria-label="Notificaciones" onClick="{{bell}}" style="position:relative;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ic.bell}}"></path></svg>
-      <span style="position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#2B59D9;border:2px solid #fff;"></span>
+      <sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#2B59D9;border:2px solid #fff;"></span></sc-if>
     </button>
   </header>
 
@@ -129,8 +131,30 @@ button{cursor:pointer}
     <sc-if value="{{is.clientes}}" hint-placeholder-val="{{ false }}"><dc-import name="Clientes" on-navigate="{{go}}" on-toast="{{notify}}" vista="{{vista}}" on-retry="{{retry}}" hint-size="1192px,836px"></dc-import></sc-if>
     <sc-if value="{{is.historial}}" hint-placeholder-val="{{ false }}"><dc-import name="Historial" role="{{role}}" on-navigate="{{go}}" on-toast="{{notify}}" vista="{{vista}}" on-retry="{{retry}}" hint-size="1192px,836px"></dc-import></sc-if>
     <sc-if value="{{is.asistente}}" hint-placeholder-val="{{ false }}"><dc-import name="Asistente" role="{{role}}" on-navigate="{{go}}" on-toast="{{notify}}" vista="{{vista}}" on-retry="{{retry}}" hint-size="1192px,836px"></dc-import></sc-if>
+    <sc-if value="{{is.config}}" hint-placeholder-val="{{ false }}"><dc-import name="Config" on-navigate="{{go}}" on-toast="{{notify}}" vista="{{vista}}" on-retry="{{retry}}" hint-size="1192px,836px"></dc-import></sc-if>
+    <sc-if value="{{is.usuarios}}" hint-placeholder-val="{{ false }}"><dc-import name="Usuarios" on-navigate="{{go}}" on-toast="{{notify}}" vista="{{vista}}" on-retry="{{retry}}" hint-size="1192px,836px"></dc-import></sc-if>
+    <sc-if value="{{is.intervalos}}" hint-placeholder-val="{{ false }}"><dc-import name="Intervalos" on-navigate="{{go}}" on-toast="{{notify}}" vista="{{vista}}" on-retry="{{retry}}" hint-size="1192px,836px"></dc-import></sc-if>
+    <sc-if value="{{is.turnos}}" hint-placeholder-val="{{ false }}"><dc-import name="Turnos" on-navigate="{{go}}" on-toast="{{notify}}" vista="{{vista}}" on-retry="{{retry}}" hint-size="1192px,836px"></dc-import></sc-if>
   </main>
 </div>
+
+<!-- Notificaciones -->
+<sc-if value="{{bellOpen}}" hint-placeholder-val="{{ false }}">
+  <button aria-label="Cerrar notificaciones" onClick="{{closeBell}}" style="position:absolute;inset:0;background:transparent;border:0;z-index:38;cursor:default;"></button>
+  <div role="dialog" aria-label="Notificaciones" style="position:absolute;top:60px;right:24px;width:390px;border-radius:18px;background:#fff;border:1px solid #E4E2DA;box-shadow:0 24px 60px -18px rgba(20,22,26,.45);z-index:40;overflow:hidden;animation:pop .2s ease-out;">
+    <div style="display:flex;align-items:center;padding:14px 16px 10px;gap:8px;"><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:16px;font-weight:600;flex-grow:1;">Notificaciones</span><button class="b bg" onClick="{{readAll}}" style="height:32px;padding:0 10px;border-radius:9px;font-size:12.5px;font-weight:600;">Marcar todas como leídas</button></div>
+    <div style="display:flex;flex-direction:column;padding:0 8px 10px;">
+      <sc-for list="{{notifs}}" as="n" hint-placeholder-count="3">
+        <button class="b nt" onClick="{{n.open}}" style="display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:start;text-align:left;padding:12px;border-radius:12px;border:0;background:transparent;color:#1A1C20;">
+          <span style="{{n.dot}}"></span>
+          <span style="display:flex;flex-direction:column;gap:2px;"><span style="font-weight:{{n.weight}};font-size:13.5px;">{{n.t}}</span><span style="font-size:12.5px;color:#5E6169;line-height:1.4;">{{n.d}}</span></span>
+          <span style="font-size:11.5px;color:#8B8F98;white-space:nowrap;">{{n.when}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="padding:10px 16px 12px;border-top:1px solid #EFEDE6;font-size:11.5px;color:#5E6169;">Se actualiza cada 60 segundos.</div>
+  </div>
+</sc-if>
 
 <!-- Toast -->
 <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
@@ -146,11 +170,11 @@ button{cursor:pointer}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  state = { screen: 'panel', role: 'ADMIN', toast: '', toastKind: 'ok', vista: 'ok' };
+  state = { screen: 'panel', role: 'ADMIN', toast: '', toastKind: 'ok', vista: 'ok', bellOpen: false, read: {} };
 
   go = (id) => this.setState({ screen: id });
   openAi = () => this.setState({ screen: 'asistente' });
-  bell = () => this.notify('3 pre-reservas por confirmar antes de que venzan');
+  bell = () => this.setState({ bellOpen: !this.state.bellOpen });
   setVista = (vista) => this.setState({ vista });
   retry = () => {
     this.setState({ vista: 'ok' });
@@ -170,18 +194,22 @@ class Component extends DCLogic {
     const c = role === 'CLIENTE';
     const all = [
       { id: 'panel', label: c ? 'Mi panel' : 'Panel', icon: 'layout', roles: ['ADMIN', 'MECANICO', 'CLIENTE'] },
+      { id: 'turnos', label: 'Mis turnos', icon: 'calendar', roles: ['CLIENTE'] },
       { id: 'agenda', label: 'Agenda y puestos', icon: 'calendar', roles: ['ADMIN', 'MECANICO'], count: 3 },
       { id: 'ordenes', label: 'Órdenes de trabajo', icon: 'clipboard', roles: ['ADMIN', 'MECANICO'], count: 6 },
       { id: 'presupuesto', label: c ? 'Mis presupuestos' : 'Presupuestos', icon: 'file', roles: ['ADMIN', 'MECANICO', 'CLIENTE'], count: c ? 1 : 0 },
       { id: 'clientes', label: 'Clientes y vehículos', icon: 'users', roles: ['ADMIN'] },
       { id: 'historial', label: c ? 'Mi historial clínico' : 'Historial clínico', icon: 'history', roles: ['ADMIN', 'MECANICO', 'CLIENTE'] },
       { id: 'asistente', label: 'Asistente IA', icon: 'sparkles', roles: ['ADMIN', 'MECANICO', 'CLIENTE'], ai: true },
+      { id: 'config', label: 'Agenda y horarios', icon: 'sliders', roles: ['ADMIN'], group: 'Administración' },
+      { id: 'usuarios', label: 'Usuarios', icon: 'user', roles: ['ADMIN'] },
+      { id: 'intervalos', label: 'Intervalos de servicio', icon: 'timer', roles: ['ADMIN'] },
     ];
     return all.filter((n) => n.roles.includes(role));
   }
 
   renderVals() {
-    const { screen, role, toast, toastKind, vista } = this.state;
+    const { screen, role, toast, toastKind, vista, bellOpen, read } = this.state;
     const c = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
     const ic = {
       wrench: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
@@ -199,6 +227,27 @@ class Component extends DCLogic {
       users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75 ' + c(9, 7, 4),
       history: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2',
       sparkles: ic.sparkles,
+      sliders: 'M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4',
+      user: 'M20 21a8 8 0 0 0-16 0 M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0',
+      timer: 'M10 2h4 M12 14l3-3 M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0',
+    };
+    const NOTIFS = {
+      ADMIN: [
+        { id: 'a1', t: 'Pre-reserva por vencer', d: 'Fiat Cronos AE412PZ. Vence en 42 min si nadie la confirma.', when: 'hace 5 min', to: 'agenda' },
+        { id: 'a2', t: 'Orden finalizada', d: 'OT-000139 Peugeot 208: lista para entregar.', when: 'hace 40 min', to: 'ordenes' },
+        { id: 'a3', t: 'Presupuesto emitido', d: 'OT-000142: esperando la respuesta del cliente.', when: 'ayer', to: 'presupuesto' },
+        { id: 'a4', t: 'Nueva pre-reserva del asistente', d: 'Toyota Hilux, vie 18/09 10:00. Severidad ALTA.', when: 'ayer', to: 'agenda' },
+      ],
+      MECANICO: [
+        { id: 'm1', t: 'Llegaron los repuestos', d: 'OT-000138: amortiguadores traseros. Se puede reanudar.', when: 'hace 12 min', to: 'ordenes' },
+        { id: 'm2', t: 'Presupuesto aprobado', d: 'OT-000140 pasó a En reparación.', when: 'hace 2 h', to: 'ordenes' },
+        { id: 'm3', t: 'Triaje nuevo', d: 'Renault Kwid AF482KL: dirección. Ver informe del asistente.', when: 'hoy 09:40', to: 'ordenes' },
+      ],
+      CLIENTE: [
+        { id: 'c1', t: 'Tu presupuesto está listo', d: 'OT-000142: revisá cada trabajo y respondé.', when: 'hace 1 h', to: 'presupuesto' },
+        { id: 'c2', t: 'Turno confirmado', d: 'Jue 24/09 · 15:00 · BOX2 · Alineación y balanceo.', when: 'ayer', to: 'turnos' },
+        { id: 'c3', t: 'Pre-reserva creada', d: 'Vie 18/09 · 14:00 · vence en 1 h 20 min.', when: 'ayer', to: 'turnos' },
+      ],
     };
     const nav = this.navFor(role).map((n) => {
       const on = n.id === screen;
@@ -207,6 +256,7 @@ class Component extends DCLogic {
         d: icons[n.icon],
         label: n.label,
         count: n.count,
+        hasGroup: !!n.group, group: n.group || '',
         hasCount: !!n.count && !n.ai,
         isAi: !!n.ai,
         current: on ? 'page' : 'false',
@@ -240,6 +290,10 @@ class Component extends DCLogic {
       clientes: ['Clientes y vehículos', 'Titulares, patentes y titularidad vigente'],
       historial: [c2 ? 'Mi historial clínico' : 'Historial clínico', 'Cronología de servicios por patente'],
       asistente: ['Asistente IA', 'Triaje de fallas, pre-reserva y consultas al historial'],
+      config: ['Agenda y horarios', 'Puestos, horarios hábiles, bloqueos y parámetros del taller'],
+      usuarios: ['Usuarios', 'Empleados del taller: administradores y mecánicos'],
+      intervalos: ['Intervalos de servicio', 'Cada cuánto corresponde cada servicio, por km o por tiempo'],
+      turnos: ['Mis turnos', 'Tus próximos turnos y cómo pedir uno nuevo'],
     };
     const roleLabel = { ADMIN: 'Recepción', MECANICO: 'Taller', CLIENTE: 'Mi cuenta' }[role];
     return {
@@ -247,9 +301,12 @@ class Component extends DCLogic {
       user: users[role],
       title: titles[screen][0],
       subtitle: titles[screen][1],
-      is: { panel: screen === 'panel', agenda: screen === 'agenda', ordenes: screen === 'ordenes', presupuesto: screen === 'presupuesto', clientes: screen === 'clientes', historial: screen === 'historial', asistente: screen === 'asistente' },
+      is: { panel: screen === 'panel', agenda: screen === 'agenda', ordenes: screen === 'ordenes', presupuesto: screen === 'presupuesto', clientes: screen === 'clientes', historial: screen === 'historial', asistente: screen === 'asistente', config: screen === 'config', usuarios: screen === 'usuarios', intervalos: screen === 'intervalos', turnos: screen === 'turnos' },
       go: this.go, notify: this.notify, openAi: this.openAi, bell: this.bell,
-      toast, hasToast: !!toast, vista, retry: this.retry,
+      toast, hasToast: !!toast, vista, retry: this.retry, bellOpen, closeBell: () => this.setState({ bellOpen: false }),
+      hasUnread: NOTIFS[role].some((n) => !read[n.id]),
+      readAll: () => this.setState({ read: Object.fromEntries(NOTIFS[role].map((n) => [n.id, true])) }),
+      notifs: NOTIFS[role].map((n) => ({ ...n, weight: read[n.id] ? 500 : 700, dot: 'width:9px;height:9px;margin-top:5px;border-radius:50%;background:' + (read[n.id] ? 'transparent' : '#2B59D9') + ';', open: () => { this.setState({ read: { ...read, [n.id]: true }, bellOpen: false, screen: this.navFor(role).some((x) => x.id === n.to) ? n.to : 'panel' }); } })),
       toastIcon: toastKind === 'error' ? ic.warn : ic.check,
       toastIconColor: toastKind === 'error' ? '#14161A' : '#fff',
       toastIconBox: 'width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:' + (toastKind === 'error' ? '#fff' : '#2B59D9') + ';',

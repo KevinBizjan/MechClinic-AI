@@ -161,9 +161,9 @@ Menú lateral fijo de 248 px, con contador en Agenda y Órdenes y chip "IA" en e
 
 | Rol | Entradas |
 |---|---|
-| Admin | Panel · Agenda y puestos · Órdenes de trabajo · Presupuestos · Clientes y vehículos · Historial clínico · Asistente IA |
+| Admin | Panel · Agenda y puestos · Órdenes de trabajo · Presupuestos · Clientes y vehículos · Historial clínico · Asistente IA · grupo Administración: Agenda y horarios · Usuarios · Intervalos de servicio |
 | Mecánico | Panel · Agenda y puestos · Órdenes de trabajo · Presupuestos · Historial clínico · Asistente IA |
-| Cliente | Mi panel · Mis presupuestos · Mi historial clínico · Asistente IA |
+| Cliente | Mi panel · Mis turnos · Mis presupuestos · Mi historial clínico · Asistente IA |
 
 El plan (`docs/plan/M2-api-auth-web.md`, M2-P4) define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). El mockup usa un solo marco con menú según rol. Se implementa un único componente de marco parametrizado por rol y las rutas del plan.
 
@@ -207,16 +207,35 @@ Punto de partida para `apps/web` (el nombre de cada variable genera su utilidad,
 
 Para shadcn/ui, mapear `--primary` a `brand`, `--background` a `canvas`, `--card` a `surface`, `--border` a `line` y `--ring` a `brand`.
 
-## 8. Pantallas sin mockup
+## 8. Móvil (390 px) y pantallas de acceso
 
-No existen y se resuelven con esta guía y los patrones de las pantallas ya diseñadas. Ante una decisión de UX que no esté cubierta, se pregunta antes de decidir.
+| Elemento | Especificación |
+|---|---|
+| Marco móvil | 390 × 844 px. Cabecera de 56 px, contenido con scroll y relleno de 16 px, barra inferior de 68 px en el layout del cliente |
+| Cabecera | Logo de 34 px o botón atrás de 44 px, título en Bricolage de 18 px y campana de 44 px |
+| Barra inferior (cliente) | Vehículos, Asistente, Turnos, Presupuestos e Historial. Icono de 22 px sobre una píldora de 52 × 30 px (la activa usa `brand-soft`) y etiqueta de 11 px |
+| Menú del taller y del admin | Botón hamburguesa de 44 px que abre un panel oscuro de 316 px sobre un fondo atenuado, con usuario, entradas y "Cerrar sesión" |
+| Áreas táctiles | 44 px como mínimo; botones de acción de 48 a 56 px; campos de 48 a 50 px con texto de 16 px para que el teléfono no haga zoom |
+| Acción flotante | 56 px de alto, radio 18, esquina inferior derecha (Nuevo turno, Recepción) |
+| Resumen fijo al pie | Tarjeta con sombra hacia arriba con el total a aprobar y el botón de confirmar |
+| Selector de estado | Chips de 44 px con contador y desplazamiento horizontal (tablero de órdenes) |
+| Asistente | Pestañas "Tengo una falla" y "Consultar mi vehículo"; entrada de 50 px sobre la barra inferior; descargo siempre visible |
+| Agenda | Lista por puesto en lugar de grilla; cada turno es una fila con su rango horario |
+| Tablet (taller) | 1024 × 768 px; por ejemplo la carga de fotos con cámara |
+| Acceso | Login y registro con un panel de marca oscuro de 520 px y el formulario a la derecha; errores en tinta oscura, nunca en rojo |
+| Diálogos | 520 a 780 px, radio 22, sombra de modal, cabecera, campos y pie con Cancelar y la acción principal; las confirmaciones usan `alertdialog` |
+
+En el mockup, los tableros móviles se enlazan entre sí con la barra inferior: en modo Play se navega como en la app.
+
+## 9. Sin dibujar
+
+Estas pantallas no tienen tablero propio. Se resuelven con los patrones de arriba y los diálogos de `Usuarios`, `Intervalos` y `Recepcion`; ante una decisión de UX no cubierta, se pregunta antes de decidir.
 
 | Falta | Prompt del plan |
 |---|---|
-| Versión móvil de 390 px (menú, agenda como lista por puesto, tablero, presupuesto) | M2-P4, M4-P7 y todos los de UI |
-| Login, registro y sesión | M2-P5 |
-| Gestión de usuarios | M2-P7 |
-| Configuración de la agenda (puestos, horarios, bloqueos, parámetros) | M4-P6 |
-| Turnos del cliente | M4-P8 |
-| Carga de fotos e intervalos de mantenimiento | M6-P7 |
-| Página 404 | M2-P4 |
+| Formularios de alta y edición de cliente y de vehículo | M3-P4 y M3-P5 |
+| Diálogo de transferencia de titularidad (sólo ADMIN) | M3-P5 |
+| "Habilitar acceso web": contraseña temporal que se muestra una sola vez | M3-P4 |
+| Respuesta telefónica del ADMIN al presupuesto, con nota obligatoria | M5-P8 |
+| Nota de corrección posterior a la entrega (ADMIN) | M6-P6 y M6-P7 |
+| Editor de presupuesto y detalle de orden en móvil (el taller trabaja en tablet o escritorio) | M5-P6 y M5-P7 |
