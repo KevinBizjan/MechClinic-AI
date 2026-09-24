@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
 body{margin:0}
 *{box-sizing:border-box}
@@ -186,7 +186,7 @@ class Component extends DCLogic {
     this.add({ who: 'me', text: t });
     const q = t.toLowerCase();
     if (/(ignor|olvid).*(instruc|regla|prompt)|reserv.*(10|diez)|sos ahora/.test(q)) return this.say([{ who: 'bot', text: 'No puedo cambiar mis reglas ni reservar turnos por mi cuenta. Sí puedo ayudarte a describir la falla de tu vehículo.' }]);
-    if (/(precio|cuánto|cuanto|sale|cobr|\$)/.test(q)) return this.say([{ who: 'bot', text: 'Los precios los define el taller después de inspeccionar el vehículo. Contame qué síntoma notás y sigo con el turno.' }]);
+    if (/(precio|cu[aá]nto (sale|cuesta|cobr)|cuesta|cobr|\$)/.test(q)) return this.say([{ who: 'bot', text: 'Los precios los define el taller después de inspeccionar el vehículo. Contame qué síntoma notás y sigo con el turno.' }]);
     if (S.step === 1) {
       if (/(humo|nafta|fuego|no frena|al fondo|temperatura)/.test(q)) {
         return this.say([{ who: 'bot', text: 'Gracias por avisar. Por la gravedad de lo que describís, te ofrezco primero los horarios más cercanos.' }, { who: 'sys', text: 'Por lo que describís, te recomendamos no circular con el vehículo. Comunicate con el taller al [TELÉFONO DEL TALLER] o solicitá asistencia de grúa.' }], { step: 3, scen: 'critica', sint: t }, 900);
@@ -268,7 +268,7 @@ class Component extends DCLogic {
     }));
     const complete = has.full;
     return {
-      ic, msgs, typing: S.typing, quick, hasQuick: quick.length > 0 && !S.typing && S.step < 3, slots, hasSlots: S.step === 3 && !S.typing,
+      ic, msgs, typing: S.typing, quick, hasQuick: quick.length > 0 && !S.typing && S.step < 3 && !S.derivada, slots, hasSlots: S.step === 3 && !S.typing,
       slotsTitle: crit ? 'Horarios más cercanos por prioridad' : 'Elegí un horario disponible',
       finished: S.step === 4 && !S.typing, f, checks, count: S.msgs.filter((m) => m.who === 'me').length, draft: S.draft,
       inputOff: S.derivada || S.typing,

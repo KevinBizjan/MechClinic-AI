@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
 body{margin:0}
 *{box-sizing:border-box}
@@ -159,7 +159,7 @@ class Component extends DCLogic {
     if (pat === 'AB123CD' && /(correa|distribuci)/.test(q)) return { text: 'La correa de distribución se cambió el 14/03/2025 en la OT-000089, con 62.400 km.', fuentes: ['OT-000089 · 14/03/2025 · Cambio de correa de distribución y tensores'], sug: [] };
     if (pat === 'AB123CD' && /(revis|toca|tocan|mantenimiento|km)/.test(q)) return { text: 'Según los 118.500 km actuales, la correa de distribución está próxima y el service de aceite viene al día.', fuentes: [], sug: [{ item: 'Correa de distribución', est: 'Próximo · 122.400 km', tag: 'color:#2249B8;font-weight:600;' }, { item: 'Service de aceite', est: 'Al día · 123.000 km', tag: 'color:#5E6169;font-weight:600;' }] };
     if (pat === 'AG907MN' && /(neum|cubierta|balanceo)/.test(q)) return { text: 'Los neumáticos se cambiaron el 12/04/2026 en la OT-000101, con 30.200 km.', fuentes: ['OT-000101 · 12/04/2026 · Neumáticos nuevos y balanceo'], sug: [] };
-    if (/(precio|cuánto|cuanto|sale|cobr)/.test(q)) return { text: 'Los precios no los manejo yo. Para consultar un valor, comunicate con el taller o revisá tu presupuesto.', fuentes: [], sug: [] };
+    if (/(precio|cu[aá]nto (sale|cuesta|cobr)|cuesta|cobr)/.test(q)) return { text: 'Los precios no los manejo yo. Para consultar un valor, comunicate con el taller o revisá tu presupuesto.', fuentes: [], sug: [] };
     if (/(ruido|frena|humo|vibra|falla|se prende|testigo)/.test(q)) return { text: 'Eso parece un síntoma nuevo. Te conviene iniciar un triaje con el asistente para sacar turno.', fuentes: [], sug: [] };
     return { text: 'No tengo registrado ese servicio para este vehículo.', fuentes: [], sug: [] };
   }
