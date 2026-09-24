@@ -71,7 +71,7 @@ RNF4 (docs/02 §13 y §15):
 ### M9-P5 · Datos y guion de la demo · Sebastian
 
 ```text
-Seed "presentacion" con datos realistas del taller: clientes, vehículos con historial rico, agenda de la semana con pre-reservas del asistente, OTs en todos los estados visibles y presupuestos en distintos estados.
+Seed "presentacion" con datos realistas del taller: clientes, vehículos con historial rico, agenda de la semana con pre-reservas del asistente, OTs en todos los estados visibles (con el estado del motor cargado en casi todas y sin cargar en una) y presupuestos en distintos estados.
 Completá el guion de demostración de docs/plan/trazabilidad-tfi.md §3 y verificá cada paso sobre ese seed.
 ```
 

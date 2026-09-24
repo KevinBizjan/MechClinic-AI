@@ -76,11 +76,12 @@ flowchart LR
 
 ## 5. Decisiones de negocio pendientes (gates)
 
-Estas preguntas de `docs/05 §6` siguen abiertas. Cada una tiene un **valor por defecto** que los prompts ya asumen. Si el taller decide otra cosa, avisar **antes** de empezar el hito indicado.
+Estas preguntas siguen abiertas: las de `docs/05 §6` y las que surgieron después, numeradas desde la 11. Cada una tiene un **valor por defecto** que los prompts ya asumen. Si el taller decide otra cosa, avisar **antes** de empezar el hito indicado.
 
 | # | Decisión | Antes de | Valor por defecto asumido |
 |---|---|---|---|
 | 3 | Vincular una cuenta web con un cliente de mostrador | M2-P2 | El registro web con un documento ya existente se rechaza con un mensaje genérico. El ADMIN habilita el acceso desde la ficha del cliente (contraseña temporal que se entrega en mostrador; el cliente la cambia en "Mi cuenta"). |
+| 11 | Contraseña inicial y restablecimiento de un empleado (surgió en la Fase 5) | M2-P6 | El sistema genera una contraseña temporal aleatoria que se devuelve UNA sola vez al ADMIN y se entrega en persona. Sin cambio obligatorio en el primer ingreso: el empleado la cambia cuando quiera desde su menú de usuario. Si se pierde, el ADMIN la restablece (otra temporal, y se cierran las sesiones del usuario). |
 | 1 | ¿El turno ocupa el puesto sólo durante el bloque estimado o durante toda la estadía? | M4 | Sólo el bloque estimado. |
 | 2 | Confirmación de pre-reservas | M4 | En el MVP, toda pre-reserva (agente o web) la confirma un ADMIN. |
 | 6 | Cancelación por el cliente y ausencias | M4 | El cliente cancela hasta `anticipacion_minima_min` antes del inicio. Sin penalización: sólo se registra `AUSENTE`. |

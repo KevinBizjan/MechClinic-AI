@@ -48,6 +48,7 @@ erDiagram
   EMPLEADOS |o--o{ ORDENES_TRABAJO : "mecánico asignado"
   ORDENES_TRABAJO ||--o{ OT_HISTORIAL_ESTADOS : "traza"
   ORDENES_TRABAJO ||--o{ OT_ITEMS : "consume"
+  ORDENES_TRABAJO ||--o| OT_INSPECCIONES_INGRESO : "se inspecciona al ingreso"
 
   ORDENES_TRABAJO ||--o{ PRESUPUESTOS : "cotiza"
   EMPLEADOS ||--o{ PRESUPUESTOS : "elabora"
@@ -393,6 +394,26 @@ CREATE TABLE ot_historial_estados (
 );
 CREATE INDEX ix_ot_historial_ot ON ot_historial_estados (ot_id, creado_en);
 
+-- Estado del motor al ingreso (Fase 5; ver docs/requisitos/02 OT-7 y ADR-020). Una fila opcional por OT:
+-- se crea o se reemplaza con PUT mientras la OT esté abierta. Las lecturas son informativas.
+CREATE TABLE ot_inspecciones_ingreso (
+  id                         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  ot_id                      bigint       NOT NULL UNIQUE REFERENCES ordenes_trabajo(id),
+  temperatura_refrigerante_c smallint     NOT NULL CHECK (temperatura_refrigerante_c BETWEEN -40 AND 150),
+  presion_aceite_bar         numeric(3,1) NOT NULL CHECK (presion_aceite_bar BETWEEN 0 AND 10),
+  voltaje_bateria_v          numeric(3,1) NOT NULL CHECK (voltaje_bateria_v BETWEEN 0 AND 30),
+  codigos_obd                text[]       NOT NULL DEFAULT '{}',    -- vacío: el escáner no informó fallas
+  registrado_por             bigint       NOT NULL REFERENCES usuarios(id),
+  creado_en                  timestamptz  NOT NULL DEFAULT now(),
+  actualizado_en             timestamptz  NOT NULL DEFAULT now(),
+  -- Cada elemento debe ser un código OBD-II válido. Se valida sobre la forma textual del arreglo
+  -- ('{P0810,P0300}'), que deja sin efecto los elementos vacíos, nulos o con espacios. Los repetidos los rechaza Zod.
+  CONSTRAINT ck_inspeccion_codigos_obd CHECK (
+    cardinality(codigos_obd) <= 20
+    AND codigos_obd::text ~ '^[{]([PCBU][0-3][0-9A-F]{3}(,[PCBU][0-3][0-9A-F]{3})*)?[}]$')
+);
+CREATE INDEX ix_ot_inspecciones_registrado_por ON ot_inspecciones_ingreso (registrado_por);
+
 -- ============================================================
 -- 8. Presupuestos con semáforo
 -- ============================================================
@@ -591,6 +612,7 @@ El **estado de garantía** (vigente / vencida) se evalúa en la consulta compara
 | I10 | Estados terminales con su fecha correspondiente, en orden cronológico | `ck_ot_*`, `ck_presupuesto_*` |
 | I11 | La mano de obra no referencia un repuesto | `ck_item_repuesto`, `ck_ot_item_repuesto` |
 | I12 | Una sola fila de configuración | `CHECK (id = 1)` |
+| I13 | Una OT tiene a lo sumo una inspección de ingreso; sus lecturas están en rango físico y sus códigos OBD-II tienen formato válido | `UNIQUE (ot_id)`, `CHECK` de cada lectura y `ck_inspeccion_codigos_obd` |
 
 ### 5.2 Validadas en la capa de servicio (cruzan tablas o dependen del tiempo)
 
@@ -604,6 +626,7 @@ El **estado de garantía** (vigente / vencida) se evalúa en la consulta compara
 | S6 | Un `ot_item` con `presupuesto_item_id` referencia un ítem de un renglón `APROBADO` de un presupuesto de **la misma OT** | `PresupuestosService.responder` |
 | S7 | El rol del usuario coincide con su perfil (`CLIENTE` ↔ `clientes`, `ADMIN`/`MECANICO` ↔ `empleados`) | `UsuariosService`, `AuthService.registro` |
 | S8 | Las franjas de un mismo día no se solapan | `AgendaService` |
+| S9 | La inspección de ingreso sólo se crea o modifica mientras la OT no esté `ENTREGADO` ni `CANCELADA` | `OrdenesTrabajoService` |
 
 ## 6. Cálculo de disponibilidad (RF4)
 
@@ -691,4 +714,4 @@ Ver [04 §4](04-agente-ia.md#4-flujo-conversacional).
 | `puestos_trabajo` | Los puestos reales del taller (p. ej. 2 elevadores, 1 fosa, 1 box) |
 | `horarios_habiles` | Lunes a viernes 08:00–12:00 y 14:00–18:00; sábados 08:00–12:00 |
 | `usuarios` + `empleados` | Un administrador inicial (credenciales por variable de entorno en el primer arranque) |
-| Demo (sólo dev) | Clientes, vehículos, OTs entregadas con historial, presupuestos en distintos estados |
+| Demo (sólo dev) | Clientes, vehículos, OTs entregadas con historial, presupuestos en distintos estados y estado del motor en las OTs |

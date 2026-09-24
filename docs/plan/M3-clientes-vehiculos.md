@@ -26,7 +26,7 @@ Tests unitarios de la normalización y de cada caso límite.
 
 ```text
 Implementá la parte de clientes del módulo clientes-vehiculos (docs/requisitos/01 §2, reglas V-4 y V-5): repositorio, servicio, controlador y rutas para alta, edición, búsqueda paginada por documento o texto, y detalle.
-Agregá POST /clientes/:id/acceso-web { email } (sólo ADMIN): crea el usuario CLIENTE vinculado a ese cliente con una contraseña temporal aleatoria que se devuelve UNA sola vez (decisión #3 de docs/plan/README.md §5).
+Agregá POST /clientes/:id/acceso-web { email } (sólo ADMIN): crea el usuario CLIENTE vinculado a ese cliente con una contraseña temporal aleatoria (generarPasswordTemporal() de M2-P6) que se devuelve UNA sola vez (decisión #3 de docs/plan/README.md §5).
 Autorización por propiedad: un CLIENTE sólo ve su propio registro (ajeno → 404). Tests de integración por regla.
 ```
 
@@ -76,7 +76,7 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 ### M3-P6 · Vehículos del cliente (web, cliente)
 
 ```text
-En /cliente/vehiculos: "Mis vehículos" en tarjetas (mobile-first), alta propia (mostrando el rechazo genérico de V-6) y acceso a la ficha de cada vehículo. Pantalla "Mi cuenta" para cambiar la contraseña.
+En /cliente/vehiculos: "Mis vehículos" en tarjetas (mobile-first), alta propia (mostrando el rechazo genérico de V-6) y acceso a la ficha de cada vehículo. Pantalla "Mi cuenta" para cambiar la contraseña, con el formulario reutilizable de M2-P5.
 Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). movil/m-vehiculos.png (Mis vehículos: tarjeta con patente, garantía y orden en curso, "Agregar otro vehículo" y accesos a Mis órdenes y Mi cuenta); movil/m-cuenta.png y movil/m-cuenta-validacion.png (Mi cuenta: cambio de contraseña con validación en vivo); app/panel-cliente.png (panel del cliente en escritorio); app/clientes.png (tarjetas de vehículo).
 ```
 

@@ -67,7 +67,7 @@ Los estados de negocio están en las variantes de `app/`, `dialogos/` y `movil/`
 | Pantalla | Estados con imagen |
 |---|---|
 | Agenda | Turno pre-reservado con detalle y turno expirado; bloqueo; día sin turnos (`estados/agenda-vacio`) |
-| Órdenes | Las cinco columnas del tablero, detalle por estado, espera de repuestos con motivo y filtro sin resultados |
+| Órdenes | Las cinco columnas del tablero, detalle por estado, espera de repuestos con motivo, filtro sin resultados y estado del motor (en rango y fuera de rango, con y sin códigos OBD) |
 | Presupuesto | Emitido (inmutable), borrador, renglón sin criticidad con aviso de error, vista del cliente y respondido |
 | Asistente | Inicio, ficha completa con horarios, pre-reserva, caso crítico con aviso fijo, derivada por límite de 12 mensajes y no disponible (`estados/asistente-error`) |
 | Historial | Cronología con garantía vigente y vencida, y consulta con fuente |
@@ -102,12 +102,12 @@ Las imágenes incluyen controles que existían sólo para recorrer el mockup. No
 ## Supuestos y diferencias con los docs
 
 - Patentes, clientes, kilometrajes, precios y la tarifa de mano de obra son inventados. El teléfono del taller queda como `[TELÉFONO DEL TALLER]`.
-- "Estado del motor" en el detalle de la orden (temperatura, presión de aceite, batería y códigos OBD) no está en los requisitos. Se planteó como inspección de ingreso cargada por el mecánico y necesita definirse antes de implementarla.
+- "Estado del motor" en el detalle de la orden es ahora un requisito (docs/requisitos/02, OT-7, y ADR-020). El mockup marcaba "Fuera de rango" con presión menor a 2,5 bar o batería menor a 12,4 V y nunca con el refrigerante; el requisito fija rangos de referencia para las tres lecturas (refrigerante de 80 a 105 °C, presión de 2,5 a 6,0 bar y batería de 12,4 a 14,8 V).
 - En las imágenes del tablero el Admin puede ejecutar las acciones del mecánico (finalizar, pasar a espera de repuestos). Los docs (docs/requisitos/02, OT-1 a OT-5) las asignan solo al Mecánico; la entrega sí es solo del Admin. **Gana `docs/`.**
 - En `app/clientes.png` el botón "Nuevo" está siempre visible. El plan (M3-P4, regla V-4) lo muestra solo cuando la búsqueda por documento no encontró resultados. **Gana el plan.**
 - Las imágenes usan un solo marco con menú según rol; el plan define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). Se implementa un único componente de marco parametrizado por rol (ver `design-tokens.md` §6).
 - `app/historial.png` agrupa los trabajos por orden; M6-P6 pide además agruparlos por subsistema. Su panel "Preguntale al historial" es de M8-P3, no de M6-P6.
-- El alta de empleado (`app/usuarios-nuevo.png`) genera una contraseña temporal que se muestra una sola vez y que el empleado cambia en su primer ingreso. Los docs no definen cómo recibe un empleado su clave inicial ni un cambio obligatorio en el primer ingreso (docs/03 no tiene una columna para eso): hay que decidirlo antes de M2-P6 y M2-P7.
+- El alta de empleado (`app/usuarios-nuevo.png`) genera una contraseña temporal que se muestra una sola vez (decisión #11 de docs/plan/README.md §5). La imagen dice que el empleado la cambia "en su primer ingreso", pero no hay cambio obligatorio: el texto pasa a "El empleado puede cambiarla desde su menú de usuario." **Gana el plan.**
 - Rutas que los docs no definen y las imágenes dan por supuestas: `/cliente/cuenta` (Mi cuenta), `/taller/ordenes/:id` (detalle) y `/taller/clientes`. Hay que definirlas antes de implementarlas.
 - `app/config.png`, `usuarios.png` e `intervalos.png` cuelgan de un grupo "Administración" del menú; el plan las ubica en `/admin/agenda`, `/admin/usuarios` y `/admin/catalogo/intervalos`.
 - Los textos de error de acceso son siempre genéricos: no revelan si falla el email o la contraseña, ni si un documento ya existe.
@@ -125,3 +125,6 @@ Estas pantallas no tienen imagen propia y se resuelven con los patrones de las p
 | Respuesta telefónica del ADMIN al presupuesto, con nota obligatoria | M5-P8 |
 | Nota de corrección posterior a la entrega | M6-P6 y M6-P7 |
 | Editor de presupuesto y detalle de orden en móvil | M5-P6 y M5-P7 |
+| Estado del motor sin cargar (existe en el mockup interactivo, no en las imágenes) y diálogo para cargarlo o editarlo | M5-P6 |
+| Contraseña temporal de un empleado, que se muestra una sola vez (alta y restablecimiento), y botón "Restablecer contraseña" | M2-P7 |
+| Cambiar contraseña de taller y admin (diálogo con el formulario de `movil/m-cuenta.png`) | M2-P5 |

@@ -68,7 +68,7 @@ Un recorrido por requisito, sobre el seed de presentación (M9-P5). Duración es
 
 ## 4. Extras (no exigidos por el TFI)
 
-Surgieron al detallar los módulos (Fase 3). Se construyen, pero **no** se presentan como requisitos del TFI; se muestran como valor agregado sólo si sobra tiempo en la demo.
+Surgieron al detallar los módulos (Fase 3) y al diseñar las pantallas (Fase 5). Se construyen, pero **no** se presentan como requisitos del TFI; se muestran como valor agregado sólo si sobra tiempo en la demo.
 
 | Extra | Hito | Relación con el TFI |
 |---|---|---|
@@ -77,3 +77,4 @@ Surgieron al detallar los módulos (Fase 3). Se construyen, pero **no** se prese
 | Fotos y notas de corrección en el historial | M6 | Amplía RF3 |
 | Próximos servicios por km/tiempo | M6 | Amplía RF3 |
 | Pedir turno sin asistente | M4 | Camino alternativo del RF5 |
+| Estado del motor (lecturas de ingreso) en el detalle de la OT | M5 | Amplía RF2 |
