@@ -55,10 +55,10 @@ Tests por regla, incluido el 404 al pedir un vehículo ajeno.
 
 ```text
 Pantallas de clientes para ADMIN (lectura para MECANICO), siguiendo docs/wireframes/ si existen: buscador "documento primero" (V-4: el botón de alta aparece sólo si la búsqueda no encontró resultados), alta y edición de cliente, ficha del cliente con sus vehículos, y botón "Habilitar acceso web" que muestra la contraseña temporal una sola vez.
-Referencia visual: docs/wireframes/mockup/Clientes.dc.html (lista, ficha y vehículos) y docs/wireframes/design-tokens.md. En el mockup el botón "Nuevo" está siempre visible; acá gana V-4. Implementá los estados cargando, vacío y error (docs/wireframes/README.md).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/clientes.png (lista con buscador, ficha del cliente con sus vehículos y trazabilidad de titularidad). Estados de datos: estados/clientes-{cargando,vacio,error}.png. En la imagen el botón "Nuevo" está siempre visible; acá gana V-4 (aparece sólo si la búsqueda por documento no encontró resultados). Los formularios de alta y edición y "Habilitar acceso web" no tienen imagen: usá los patrones de las pantallas existentes (docs/wireframes/README.md, "Sin dibujar").
 ```
 
-✔ Alta de cliente desde el navegador en menos de 1 minuto.
+✔ Alta de cliente desde el navegador en menos de 1 minuto · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -66,10 +66,10 @@ Referencia visual: docs/wireframes/mockup/Clientes.dc.html (lista, ficha y vehí
 
 ```text
 Componente PatenteInput (normaliza mientras se escribe y valida con el schema compartido). Alta de vehículo desde la ficha del cliente, ficha técnica en /taller/vehiculos/:id (titular, km actual, resumen), buscador global por patente en el header del layout /taller y diálogo de transferencia de titularidad (sólo ADMIN).
-Referencia visual: las tarjetas de vehículo de docs/wireframes/mockup/Clientes.dc.html (patente, VIN, motor, kilometraje, garantía y trazabilidad de titularidad) y docs/wireframes/design-tokens.md.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/clientes.png (tarjetas de vehículo: patente, VIN, motor, kilometraje, garantía y trazabilidad de titularidad). Estados de datos: estados/clientes-{cargando,vacio,error}.png. Los formularios de vehículo y el diálogo de transferencia de titularidad no tienen imagen (docs/wireframes/README.md, "Sin dibujar").
 ```
 
-✔ Buscar `abc 123` en el header → abre la ficha de `ABC123`.
+✔ Buscar `abc 123` en el header → abre la ficha de `ABC123` · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -77,10 +77,10 @@ Referencia visual: las tarjetas de vehículo de docs/wireframes/mockup/Clientes.
 
 ```text
 En /cliente/vehiculos: "Mis vehículos" en tarjetas (mobile-first), alta propia (mostrando el rechazo genérico de V-6) y acceso a la ficha de cada vehículo. Pantalla "Mi cuenta" para cambiar la contraseña.
-Referencia visual: docs/wireframes/mockup/Panel.dc.html en su vista de cliente y las tarjetas de vehículo de docs/wireframes/mockup/Clientes.dc.html; docs/wireframes/design-tokens.md para los tokens. Móvil (mobile-first): docs/wireframes/mockup/MVehiculos.dc.html y docs/wireframes/mockup/MCuenta.dc.html (Mi cuenta: cambio de contraseña con validación en vivo).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). movil/m-vehiculos.png (Mis vehículos: tarjeta con patente, garantía y orden en curso, "Agregar otro vehículo" y accesos a Mis órdenes y Mi cuenta); movil/m-cuenta.png y movil/m-cuenta-validacion.png (Mi cuenta: cambio de contraseña con validación en vivo); app/panel-cliente.png (panel del cliente en escritorio); app/clientes.png (tarjetas de vehículo).
 ```
 
-✔ Un cliente da de alta su auto desde el celular y lo ve en la lista.
+✔ Un cliente da de alta su auto desde el celular y lo ve en la lista · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 

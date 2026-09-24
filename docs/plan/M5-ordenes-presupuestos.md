@@ -93,10 +93,10 @@ Pantallas del taller, siguiendo docs/wireframes/ si existen:
 - Tablero /taller/ordenes con columnas por estado visible (Borrador, Presupuestado, En reparación, Espera de repuestos, Finalizado).
 - Detalle de OT: comandos según el estado, historial de estados, consumos reales y garantías.
 Pensado para tablet.
-Referencia visual: docs/wireframes/mockup/Ordenes.dc.html (tablero por estado visible, filtros y modal de detalle con acciones según estado) y docs/wireframes/design-tokens.md. En el mockup el Admin puede ejecutar acciones del mecánico; acá rigen OT-1 a OT-5. Recepción: docs/wireframes/mockup/Recepcion.dc.html (desde un turno o por patente, aviso de km menor con confirmación del Admin). Tablet y móvil: docs/wireframes/mockup/MTablero.dc.html (tablero por estado con selector).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/ordenes-tablero.png (tablero por estado con filtros "Todas", "Mis órdenes" y "Con triaje IA"); app/ordenes-filtro-mis-ordenes.png (filtro "Mis órdenes" con columnas sin resultados); app/ordenes-detalle-resumen.png, app/ordenes-detalle-triaje.png, app/ordenes-detalle-consumos.png y app/ordenes-detalle-espera.png (modal de detalle con pestañas Resumen mecánico, Triaje IA y Consumos; el último muestra la espera de repuestos con su motivo); dialogos/recepcion.png y dialogos/recepcion-por-patente.png (recepción desde un turno o por patente); dialogos/recepcion-km-menor.png (aviso de km menor con confirmación del Admin); dialogos/recepcion-exito.png (orden creada); movil/m-tablero.png, movil/m-tablero-en-reparacion.png y movil/m-tablero-espera.png (tablero por estado con selector de chips). Estados de datos: estados/ordenes-{cargando,vacio,error}.png. En las imágenes el Admin puede ejecutar acciones del mecánico; acá rigen OT-1 a OT-5. El bloque "Estado del motor" del detalle no está en los requisitos: no lo implementes hasta definirlo (docs/wireframes/README.md).
 ```
 
-✔ Recibir un vehículo desde la grilla → aparece en la columna "Borrador".
+✔ Recibir un vehículo desde la grilla → aparece en la columna "Borrador" · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -109,10 +109,10 @@ Editor de presupuesto dentro del detalle de la OT:
 - Totales por criticidad, por tipo y general: vista previa local; al guardar se muestran los del backend.
 - Panel lateral reservado para el informe de triaje del agente IA (se completa en M7-P6; por ahora un placeholder).
 - Botón Emitir con la validación de PR-3.
-Referencia visual: la vista Editor de docs/wireframes/mockup/Presupuesto.dc.html (renglones con semáforo, ítems con cantidad editable, totales por criticidad, emisión inmutable) y docs/wireframes/design-tokens.md. Recordá que el semáforo es de uso exclusivo para la criticidad.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/presupuesto-borrador.png (borrador editable: criticidad por renglón, cantidades editables y "Emitir presupuesto"); app/presupuesto-error-emitir.png (renglón sin criticidad: no se puede emitir); app/presupuesto-editor.png y app/presupuesto-editor-fin.png (presupuesto emitido e inmutable, con totales por criticidad; el segundo es lo que queda debajo). Estados de datos: estados/presupuesto-{cargando,vacio,error}.png. Recordá que el semáforo es de uso exclusivo para la criticidad. La tarjeta "Triaje del asistente" es sólo informativa: el asistente no propone ítems ni criticidad. Las pestañas "Editor del mecánico" y "Vista del cliente" y el enlace "Reiniciar simulación" son del mockup: en la app cada rol ve su vista.
 ```
 
-✔ Armar un presupuesto de 3 renglones (🔴🟡🟢) y emitirlo.
+✔ Armar un presupuesto de 3 renglones (🔴🟡🟢) y emitirlo · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -122,10 +122,10 @@ Referencia visual: la vista Editor de docs/wireframes/mockup/Presupuesto.dc.html
 - /cliente/presupuestos/:id (mobile-first): presupuesto emitido agrupado por criticidad (🔴 primero), con una explicación breve de cada color, total por grupo y general, toggle aprobar/rechazar por renglón, resumen "vas a aprobar $X" y confirmación final (envío único, PR-2).
 - ADMIN: registrar la respuesta telefónica desde el detalle de la OT, con nota obligatoria.
 - /cliente/ordenes: lista de OTs y presupuestos del cliente.
-Referencia visual: la vista Cliente de docs/wireframes/mockup/Presupuesto.dc.html (aprobar o rechazar por renglón, total aprobado en vivo, confirmar sólo cuando todo está respondido) y docs/wireframes/design-tokens.md. Móvil (mobile-first): docs/wireframes/mockup/MPresupuesto.dc.html y docs/wireframes/mockup/MOrdenes.dc.html (/cliente/ordenes).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/presupuesto-vista-cliente.png y app/presupuesto-vista-cliente-fin.png (aprobar o rechazar por renglón, total aprobado en vivo y "Confirmar respuesta" sólo cuando todo está respondido); app/presupuesto-respondido.png (presupuesto respondido); movil/m-presupuesto.png y movil/m-presupuesto-fin.png (sin responder: resumen fijo al pie con "Respondé 5 más"); movil/m-presupuesto-completo.png (todo respondido, con la confirmación habilitada); movil/m-presupuesto-respondido.png (respuesta enviada); movil/m-ordenes.png (/cliente/ordenes). Las pestañas "Editor del mecánico" y "Vista del cliente" y "Reiniciar simulación" son del mockup. La respuesta telefónica del ADMIN (con nota obligatoria) no tiene imagen (docs/wireframes/README.md, "Sin dibujar").
 ```
 
-✔ Desde el celular, el cliente aprueba 2 de 3 renglones → en el tablero la OT pasa a "En reparación".
+✔ Desde el celular, el cliente aprueba 2 de 3 renglones → en el tablero la OT pasa a "En reparación" · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 

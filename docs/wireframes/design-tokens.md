@@ -1,6 +1,6 @@
 # Guía de UI y tokens de diseño
 
-Valores extraídos del mockup (`mockup/*.dc.html`) para implementarlos una sola vez en el tema de Tailwind 4 de `apps/web` (docs/01: Tailwind 4, shadcn/ui, lucide-react). Si un valor de esta guía contradice el mockup, se corrige esta guía en el mismo PR.
+Valores extraídos del mockup interactivo (sus capturas están en `img/`; ver `README.md`) para implementarlos una sola vez en el tema de Tailwind 4 de `apps/web` (docs/01: Tailwind 4, shadcn/ui, lucide-react). Si un valor de esta guía contradice las imágenes, se corrige esta guía en el mismo PR.
 
 Los colores se listan en hexadecimal porque así están en el mockup; al implementarlos van como variables del tema, nunca como hex sueltos en los componentes.
 
@@ -151,7 +151,7 @@ Elementos interactivos reales (`button`, `a`, `input` con `label`); `aria-label`
 
 ## 5. Iconos
 
-Todos existen en `lucide-react`. Nombres usados en el mockup:
+Todos existen en `lucide-react`. Nombres usados en las imágenes:
 
 `layout-dashboard` · `calendar` · `clipboard-list` · `file-text` · `users` · `history` · `sparkles` · `wrench` · `search` · `bell` · `plus` · `x` · `check` · `chevron-right` · `send` · `clock` · `download` · `triangle-alert` · `hourglass` · `shield-check` · `car`
 
@@ -165,7 +165,7 @@ Menú lateral fijo de 248 px, con contador en Agenda y Órdenes y chip "IA" en e
 | Mecánico | Panel · Agenda y puestos · Órdenes de trabajo · Presupuestos · Historial clínico · Asistente IA |
 | Cliente | Mi panel · Mis turnos · Mis presupuestos · Mi historial clínico · Asistente IA |
 
-El plan (`docs/plan/M2-api-auth-web.md`, M2-P4) define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). El mockup usa un solo marco con menú según rol. Se implementa un único componente de marco parametrizado por rol y las rutas del plan.
+El plan (`docs/plan/M2-api-auth-web.md`, M2-P4) define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). Las imágenes usan un solo marco con menú según rol. Se implementa un único componente de marco parametrizado por rol y las rutas del plan.
 
 ## 7. Tema de Tailwind 4
 
@@ -225,11 +225,11 @@ Para shadcn/ui, mapear `--primary` a `brand`, `--background` a `canvas`, `--card
 | Acceso | Login y registro con un panel de marca oscuro de 520 px y el formulario a la derecha; errores en tinta oscura, nunca en rojo |
 | Diálogos | 520 a 780 px, radio 22, sombra de modal, cabecera, campos y pie con Cancelar y la acción principal; las confirmaciones usan `alertdialog` |
 
-En el mockup, los tableros móviles se enlazan entre sí con la barra inferior: en modo Play se navega como en la app.
+Imágenes de referencia: `img/movil/` (390 × 844), `img/acceso/` (1280 × 800) y `img/dialogos/`; los nombres están en `README.md`.
 
 ## 9. Sin dibujar
 
-Estas pantallas no tienen tablero propio. Se resuelven con los patrones de arriba y los diálogos de `Usuarios`, `Intervalos` y `Recepcion`; ante una decisión de UX no cubierta, se pregunta antes de decidir.
+Estas pantallas no tienen imagen propia. Se resuelven con los patrones de arriba y los diálogos de `app/usuarios-nuevo.png`, `app/intervalos-dialogo.png` y `dialogos/recepcion.png`; ante una decisión de UX no cubierta, se pregunta antes de decidir.
 
 | Falta | Prompt del plan |
 |---|---|

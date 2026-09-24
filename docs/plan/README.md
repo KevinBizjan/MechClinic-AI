@@ -42,7 +42,7 @@ flowchart LR
   M5 & M6 & M7 --> M9
 ```
 
-**Fase 5 (wireframes y mockups)** puede hacerse durante la Etapa A, que casi no tiene UI (sólo login y layouts). Los prompts de UI de M3 en adelante dicen *"seguí docs/wireframes/ si existen"*: conviene que los wireframes de un hito estén listos **antes** de sus prompts de UI. La Fase 5 está completa: escritorio, tablet, móvil, acceso y administración (ver [`../wireframes/README.md`](../wireframes/README.md) y [`../wireframes/design-tokens.md`](../wireframes/design-tokens.md)); cada prompt de UI apunta a su pantalla.
+**Fase 5 (wireframes y mockups)** puede hacerse durante la Etapa A, que casi no tiene UI (sólo login y layouts). Los prompts de UI de M3 en adelante dicen *"seguí docs/wireframes/ si existen"*: conviene que los wireframes de un hito estén listos **antes** de sus prompts de UI. La Fase 5 está completa: hay imágenes de referencia de escritorio, tablet, móvil, acceso y administración (ver [`../wireframes/README.md`](../wireframes/README.md) y [`../wireframes/design-tokens.md`](../wireframes/design-tokens.md)); cada prompt de UI cita las suyas y su verificación pide compararlas con la pantalla implementada.
 
 ## 3. Cómo usar los prompts con Claude Code
 

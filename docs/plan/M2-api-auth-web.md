@@ -57,10 +57,10 @@ Construí apps/web según docs/02 §12 y docs/01 §1: Vite + React 19 + TypeScri
 Proxy de Vite: /api → http://localhost:3000.
 Layouts por rol con navegación responsive (sidebar en desktop; menú hamburguesa o barra inferior en móvil): /cliente/*, /taller/* y /admin/*, con páginas placeholder, más una página 404.
 Si existen wireframes en docs/wireframes/, seguilos para el layout y la navegación.
-Referencia visual: docs/wireframes/mockup/Main.dc.html (menú lateral por rol y barra superior) y docs/wireframes/mockup/Panel.dc.html (placeholders del panel). Definí una sola vez los tokens de docs/wireframes/design-tokens.md en el tema de Tailwind 4 (@theme); sin hex sueltos en componentes. El mockup es de escritorio: para móvil aplicá lo pedido arriba y preguntá antes de inventar patrones que docs/wireframes/design-tokens.md no cubra. Móvil: docs/wireframes/mockup/MMenu.dc.html (menú hamburguesa del taller y del admin), docs/wireframes/mockup/MVehiculos.dc.html (barra inferior del cliente) y docs/wireframes/mockup/NoEncontrada.dc.html (página 404).
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). marco/marco-admin.png, marco/marco-mecanico.png y marco/marco-cliente.png (menú lateral por rol y barra superior); app/panel-taller.png y app/panel-cliente.png (contenido del panel, para las páginas placeholder); acceso/no-encontrada.png (404); movil/m-menu.png (menú hamburguesa del taller y del admin); movil/m-vehiculos.png (barra inferior del cliente). Estados de datos: estados/panel-{cargando,vacio,error}.png. Ahora sólo van layout, navegación y placeholders: el contenido del panel, los contadores del menú y el asistente se completan en hitos posteriores. Son del mockup y no se implementan: el grupo "Simular" de la barra superior, el selector de rol del pie del menú y "Reiniciar simulación" (docs/wireframes/README.md). Definí una sola vez los tokens de docs/wireframes/design-tokens.md en el tema de Tailwind 4 (@theme); sin hex sueltos en componentes. Para lo que las imágenes y esa guía no cubran, preguntá antes de inventar patrones.
 ```
 
-✔ `pnpm --filter web dev` → http://localhost:5173 navega entre los tres layouts · a 390 px de ancho el menú se puede usar.
+✔ `pnpm --filter web dev` → http://localhost:5173 navega entre los tres layouts · a 390 px de ancho el menú se puede usar · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -72,10 +72,10 @@ Implementá la sesión en apps/web (docs/02 §8 y §12):
 - Refresh silencioso al cargar la app, antes de renderizar las rutas protegidas.
 - Pantallas de login y de registro de cliente con React Hook Form + zodResolver y los schemas de @taller/shared.
 - Guards de ruta por rol (cada usuario va al layout de su rol) y logout en el menú de usuario.
-Referencia visual: docs/wireframes/mockup/Login.dc.html y docs/wireframes/mockup/Registro.dc.html (validación en vivo, error genérico, límite de intentos, rechazo genérico si el documento ya existe) y docs/wireframes/design-tokens.md.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). acceso/login.png (ingreso); acceso/login-validacion.png (validación en vivo); acceso/login-error.png (error genérico); acceso/login-bloqueado.png (límite de intentos); acceso/registro.png (crear cuenta de cliente); acceso/registro-errores.png (validación en vivo); acceso/registro-rechazo.png (rechazo genérico si el documento ya existe). "Reiniciar simulación" del login es del mockup: no se implementa. Los errores no revelan si falla el email o la contraseña.
 ```
 
-✔ Login admin → `/admin` · recargar la página mantiene la sesión · registrar un cliente nuevo → `/cliente` · logout → `/login` · en DevTools > Application **no** hay token en localStorage.
+✔ Login admin → `/admin` · recargar la página mantiene la sesión · registrar un cliente nuevo → `/cliente` · logout → `/login` · en DevTools > Application **no** hay token en localStorage · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
@@ -94,10 +94,10 @@ Tests de integración, incluido el 403 para MECANICO y CLIENTE.
 
 ```text
 Pantalla /admin/usuarios: tabla (shadcn Data Table) con búsqueda y paginación, alta de empleado en un diálogo (rol ADMIN o MECANICO), edición, y activar/desactivar con confirmación. Hooks de TanStack Query en features/usuarios/api.ts, con invalidación después de cada mutación.
-Referencia visual: docs/wireframes/mockup/Usuarios.dc.html (tabla con búsqueda y filtro por rol, diálogo de alta y edición, confirmación al desactivar, sin poder desactivar la propia cuenta) y docs/wireframes/design-tokens.md.
+Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de implementar y reproducí jerarquía, textos, estados y proporciones (los datos son de ejemplo; los valores exactos de color, tipografía y medidas están en docs/wireframes/design-tokens.md). app/usuarios.png (tabla con búsqueda y filtro por rol; "Desactivar" deshabilitado en la propia cuenta); app/usuarios-nuevo.png (diálogo de alta y edición); app/usuarios-nuevo-errores.png (errores de validación); app/usuarios-desactivar.png (confirmación al desactivar). Estados de datos: estados/usuarios-{cargando,vacio,error}.png. La contraseña temporal que menciona el diálogo de alta no está definida en los docs: decidí cómo recibe el empleado su clave inicial antes de implementarla (docs/wireframes/README.md).
 ```
 
-✔ Crear un mecánico desde la UI → iniciar sesión con él → entra a `/taller`.
+✔ Crear un mecánico desde la UI → iniciar sesión con él → entra a `/taller` · la pantalla se ve como en las imágenes de referencia (mismo tamaño de ventana y mismos estados).
 
 ---
 
