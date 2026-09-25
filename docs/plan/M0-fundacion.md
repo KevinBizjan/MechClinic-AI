@@ -69,18 +69,20 @@ Agregá un import de prueba de ESTADOS_OT en apps/api/src/index.ts y apps/web/sr
 
 ### M0-P5 · Integración continua
 
-> Paso manual previo: Kevin crea el repo privado en GitHub, invita al equipo y protege `main`.
+> Paso manual previo: Kevin crea el repo privado en GitHub e invita al equipo. `main` no se protege en GitHub: ver [`README.md §4`](README.md#4-reglas-de-trabajo-en-equipo).
 
 ```text
 Creá .github/workflows/ci.yml (docs/05-planificacion-inicial.md §4.3): en pull_request y push a main → checkout, pnpm con cache, Node 24, pnpm install --frozen-lockfile, pnpm lint, pnpm typecheck y pnpm test con un service postgres:17 (DATABASE_URL apuntando a una base taller_test). Todavía sin build de imágenes (llega en M2-P8).
 ```
 
-✔ Push de una rama + PR → el workflow queda en verde y el PR no se puede mergear sin él.
+✔ Push de una rama + PR → el workflow queda en verde (job `verify`). Un PR no se mergea sin ese check en verde, por convención del equipo.
 
 ---
 
 ## Verificación del hito M0
 
-- [ ] En un **clon limpio**: `pnpm install && cp .env.example .env && docker compose up -d && pnpm lint && pnpm typecheck && pnpm test` → todo verde.
-- [ ] CI verde en GitHub; `main` protegida (PR + CI + 1 aprobación).
-- [ ] **Sebastian y Valentino** hicieron el clon limpio en sus máquinas y les funciona (evita el "en mi máquina anda").
+- [x] En un **clon limpio**: `pnpm install && cp .env.example .env && docker compose up -d && pnpm lint && pnpm typecheck && pnpm test` → todo verde. _Verificado el 2026-09-25 (PR #6)._
+- [x] CI verde en GitHub (job `verify`, PR #6). `main` **no** se protege: el plan gratuito de GitHub no ofrece protección de ramas en repos privados; la regla (PR, CI en verde y 1 aprobación) se sostiene por convención, ver [`README.md §4`](README.md#4-reglas-de-trabajo-en-equipo).
+- [ ] **Sebastian y Valentino** hicieron el clon limpio en sus máquinas y les funciona (evita el "en mi máquina anda"). _Pendiente de confirmar._
+
+> **Estado del hito: cerrado** el 2026-09-25 (PR #6, `aa6ff12`). Lo único que queda abierto es el clon limpio de Sebastian y Valentino.
