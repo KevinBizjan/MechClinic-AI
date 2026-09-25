@@ -1,0 +1,4 @@
+# LF en el repo y en el working tree, sin importar el core.autocrlf de cada máquina (Windows lo trae en true).
+# Biome exige LF y un script montado en un contenedor se rompe con CRLF.
+* text=auto eol=lf
+*.png binary
