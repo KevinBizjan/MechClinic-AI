@@ -18,7 +18,7 @@ Implementá StorageClient (interfaz en shared/storage) con un adaptador S3 (@aws
 Test de integración contra el RustFS del docker compose; agregá RustFS como service del CI. Validá acá lo que ADR-021 deja pendiente: URLs prefirmadas y checksums por defecto del SDK.
 ```
 
-✔ Subir un archivo al bucket `adjuntos` y verlo en la consola de RustFS (http://localhost:9001).
+✔ Subir un archivo al bucket `adjuntos` y verlo en la consola de RustFS (http://localhost:9001/rustfs/console/).
 
 ---
 

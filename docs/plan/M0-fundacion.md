@@ -50,7 +50,7 @@ Creá .env.example con TODAS las variables de docs/01-stack-tecnologico.md §4, 
 README.md corto en la raíz: cómo levantar el entorno en 4 comandos.
 ```
 
-✔ `cp .env.example .env && docker compose up -d && docker compose ps` → servicios `healthy` · `docker compose exec postgres psql -U postgres -c '\l'` lista `taller` y `taller_test` · http://localhost:8025 (Mailpit) y http://localhost:9001 (consola de RustFS) abren.
+✔ `cp .env.example .env && docker compose up -d && docker compose ps` → servicios `healthy` · `docker compose exec postgres psql -U postgres -c '\l'` lista `taller` y `taller_test` · http://localhost:8025 (Mailpit) y http://localhost:9001/rustfs/console/ (consola de RustFS) abren.
 
 ---
 
