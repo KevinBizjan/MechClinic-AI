@@ -14,11 +14,11 @@
 ### M6-P1 · Adaptador de almacenamiento
 
 ```text
-Implementá StorageClient (interfaz en shared/storage) con un adaptador S3 (@aws-sdk/client-s3 + @aws-sdk/s3-request-presigner) que funcione con MinIO en dev y con Supabase Storage en prod (ADR-019; variables S3_* de docs/01 §4): subir(buffer, key, contentType), urlFirmada(key, ttl = 5 min) y eliminar(key). Más un adaptador en memoria para tests.
-Test de integración contra el MinIO del docker compose; agregá MinIO como service del CI.
+Implementá StorageClient (interfaz en shared/storage) con un adaptador S3 (@aws-sdk/client-s3 + @aws-sdk/s3-request-presigner) que funcione con RustFS en dev y CI (ADR-021) y con Supabase Storage en prod (ADR-019; variables S3_* de docs/01 §4): subir(buffer, key, contentType), urlFirmada(key, ttl = 5 min) y eliminar(key). Más un adaptador en memoria para tests.
+Test de integración contra el RustFS del docker compose; agregá RustFS como service del CI. Validá acá lo que ADR-021 deja pendiente: URLs prefirmadas y checksums por defecto del SDK.
 ```
 
-✔ Subir un archivo al bucket `adjuntos` y verlo en la consola de MinIO (http://localhost:9001).
+✔ Subir un archivo al bucket `adjuntos` y verlo en la consola de RustFS (http://localhost:9001/rustfs/console/).
 
 ---
 

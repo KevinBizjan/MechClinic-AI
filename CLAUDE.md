@@ -15,7 +15,7 @@ Plataforma web para un taller mecánico: gestión de clientes/vehículos, agenda
 pnpm install
 
 # Entorno de desarrollo
-docker compose up -d              # Postgres 17 + Mailpit + MinIO
+docker compose up -d              # Postgres 17 + Mailpit + RustFS (S3 local)
 pnpm dev                          # API (tsx watch, :3000) + Web (Vite, proxy /api) en paralelo
 
 # Base de datos (Drizzle, ejecutar desde apps/api o con --filter)

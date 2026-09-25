@@ -451,7 +451,7 @@ flowchart LR
   vps --> mig[Entrypoint API:<br/>drizzle migrate → node dist/main.js]
 ```
 
-- **Dev:** `docker compose up -d` levanta `postgres:17`, `mailpit` y `minio` (almacenamiento S3 local, Fase 3); `pnpm dev` corre la API (`tsx watch`) y Vite (con proxy `/api` → `:3000`, así no hace falta CORS tampoco en dev).
+- **Dev:** `docker compose up -d` levanta `postgres:17`, `mailpit` y `rustfs` (almacenamiento S3 local, Fase 3; ver ADR-021); `pnpm dev` corre la API (`tsx watch`) y Vite (con proxy `/api` → `:3000`, así no hace falta CORS tampoco en dev).
 - **Prod:** `infra/docker-compose.prod.yml` con dos servicios, `caddy` (imagen con el `dist/` de la SPA + `Caddyfile`) y `api`, ambos con `restart: unless-stopped` y healthcheck. La BD es Supabase (externa).
 - **Migraciones:** se aplican en el entrypoint de la API antes de arrancar. Es válido porque hay una única instancia; las migraciones deben ser *forward-only* y compatibles hacia atrás.
 - **Backups:** además de los de Supabase, un `pg_dump` diario comprimido a almacenamiento externo (el plan gratuito de Supabase no ofrece restauración a un punto en el tiempo).

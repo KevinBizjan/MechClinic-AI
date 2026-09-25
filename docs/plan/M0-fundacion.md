@@ -45,12 +45,12 @@ Cada workspace tiene scripts typecheck (tsc --noEmit) y test (vitest run), con V
 Creá docker-compose.yml en la raíz para desarrollo (docs/02 §13, docs/01 §4):
 - postgres:17 con volumen nombrado, healthcheck (pg_isready) y un script de init que cree dos bases: taller (desarrollo) y taller_test (tests).
 - mailpit (SMTP 1025, UI 8025).
-- minio (API 9000, consola 9001) y un servicio one-shot que cree el bucket "adjuntos".
+- rustfs (API 9000, consola 9001; reemplaza a MinIO, ADR-021) y un servicio one-shot con amazon/aws-cli que cree el bucket "adjuntos".
 Creá .env.example con TODAS las variables de docs/01-stack-tecnologico.md §4, con valores de desarrollo que funcionen con este compose (sin secretos reales).
 README.md corto en la raíz: cómo levantar el entorno en 4 comandos.
 ```
 
-✔ `cp .env.example .env && docker compose up -d && docker compose ps` → servicios `healthy` · `docker compose exec postgres psql -U postgres -c '\l'` lista `taller` y `taller_test` · http://localhost:8025 (Mailpit) y http://localhost:9001 (MinIO) abren.
+✔ `cp .env.example .env && docker compose up -d && docker compose ps` → servicios `healthy` · `docker compose exec postgres psql -U postgres -c '\l'` lista `taller` y `taller_test` · http://localhost:8025 (Mailpit) y http://localhost:9001/rustfs/console/ (consola de RustFS) abren.
 
 ---
 

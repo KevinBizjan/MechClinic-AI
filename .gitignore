@@ -25,6 +25,7 @@ pnpm-debug.log*
 
 # Testing / herramientas
 coverage/
+.vitest/
 playwright-report/
 test-results/
 .vite/

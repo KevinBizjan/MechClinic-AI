@@ -24,6 +24,7 @@ Formato breve: **Contexto → Decisión → Consecuencias**. Estados posibles: *
 | 018 | Agente de consulta de historial y sugerencias, de sólo lectura y separado del triaje | Extiende RF5 (Fase 3) |
 | 019 | Adjuntos (fotos) en almacenamiento de objetos externo, no en la BD | Complementa RF3 (Fase 3) |
 | 020 | Estado del motor como inspección de ingreso opcional de la OT | Extiende RF2 (Fase 5) |
+| 021 | RustFS en lugar de MinIO como almacenamiento S3 de desarrollo y CI | — |
 
 ---
 
@@ -148,3 +149,9 @@ Formato breve: **Contexto → Decisión → Consecuencias**. Estados posibles: *
 **Contexto:** El diseño del detalle de la OT (Fase 5, `docs/wireframes/`) muestra el "Estado del motor": temperatura del refrigerante, presión de aceite, tensión de batería y códigos OBD-II. Ni el TFI ni la Fase 3 lo pedían; el equipo decidió incluirlo como dato de apoyo para el mecánico, sin que altere el ciclo de la OT.
 **Decisión:** Se agrega `ot_inspecciones_ingreso`: una fila opcional por OT (`UNIQUE (ot_id)`), con `CHECK` de rango físico y de formato OBD-II, que se crea o se reemplaza con `PUT /ordenes-trabajo/:id/estado-motor` mientras la OT esté abierta. Es informativa: no participa de la máquina de estados, del presupuesto, de los PDF ni del historial clínico; el cliente no la ve y el asistente de IA no la recibe. "Dentro de rango" y "Fuera de rango" se **derivan** (ADR-009) de rangos de referencia constantes en `packages/shared`; no se guardan ni se configuran por taller. Detalle en `docs/requisitos/02 OT-7`.
 **Consecuencias:** (+) Aporta contexto técnico al mecánico sin tocar el flujo ni el modelo existente. (−) Una tabla y un endpoint más (27 tablas en total). Los rangos fijos están pensados para vehículos livianos de 12 V; si el taller atendiera otros (por ejemplo, de 24 V), se pasarían a `configuracion_taller` sin cambiar el modelo.
+
+## ADR-021 — RustFS en lugar de MinIO como almacenamiento S3 de desarrollo y CI
+**Estado:** Aceptada. Ajusta el entorno de desarrollo de ADR-019 (surgió al implementar M0).
+**Contexto:** El plan usaba MinIO como S3 local (`docs/01`, `docs/02 §13`, `docs/plan/M0-fundacion.md`). Al implementar M0-P3 (2026-09-25) se comprobó que ya no se puede descargar: los repositorios `minio/minio` y `minio/mc` responden 404 en Docker Hub (incluso con tags viejos) y `quay.io/minio/minio:latest` no existe. Sin imagen, `docker compose up` no puede levantar el almacenamiento.
+**Decisión:** Se usa **RustFS** (Apache-2.0, API compatible con S3), fijado en `rustfs/rustfs:1.0.0`, con la consola en el puerto 9001 y el bucket `adjuntos` creado por un servicio *one-shot* con `amazon/aws-cli`. El código no cambia: sigue hablando S3 estándar con `@aws-sdk/client-s3` y `S3_ENDPOINT` (ADR-019), y producción sigue siendo Supabase Storage.
+**Consecuencias:** (+) Se mantiene la paridad de entorno —un S3 real en desarrollo, CI y producción— con los mismos puertos y variables `S3_*`. (−) RustFS publicó su 1.0.0 el 2026-09-16, después de 12 betas y 6 candidatas a versión, así que se fija la versión exacta en vez de `latest`. La compatibilidad con URLs prefirmadas y con los checksums por defecto del SDK se valida en M6-P1; si diera problemas, SeaweedFS o Garage lo reemplazan sin tocar la aplicación, porque sólo se usa la API S3.

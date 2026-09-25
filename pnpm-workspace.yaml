@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+
+# `pnpm install` falla si el Node o el pnpm no cumplen `engines` (evita el "en mi máquina anda").
+engineStrict: true
