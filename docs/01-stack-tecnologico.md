@@ -24,7 +24,7 @@ Se toma como base el stack del TFI (Node/Express, React/Tailwind, PostgreSQL/Sup
 | Dinero | **big.js** | última | Aritmética decimal en TS cuando no la resuelve SQL |
 | Logs | **pino** + **pino-http** | última | Logs JSON con `requestId` y redacción de datos sensibles |
 | Seguridad HTTP | **helmet**, **express-rate-limit** | última | Headers seguros; límites en `/auth` y `/triaje` |
-| Almacenamiento de objetos ✨ | **Supabase Storage** (prod) / **MinIO** (dev) vía **@aws-sdk/client-s3** | — | Fotos del historial clínico (`ot_item_adjuntos`). Un solo adaptador S3 para ambos entornos; se sirven con URLs prefirmadas de corta vida (Fase 3, ADR-019) |
+| Almacenamiento de objetos ✨ | **Supabase Storage** (prod) / **RustFS** (dev y CI, ADR-021) vía **@aws-sdk/client-s3** | — | Fotos del historial clínico (`ot_item_adjuntos`). Un solo adaptador S3 para ambos entornos; se sirven con URLs prefirmadas de corta vida (Fase 3, ADR-019) |
 | Carga de archivos ✨ | **multer** (memoria, sin disco) | última | Valida tipo/tamaño en el borde antes de subir al bucket |
 | Frontend | **React** + **Vite** | 19 / última | SPA |
 | Estilos / UI | **Tailwind CSS** + **shadcn/ui** (Radix) + **lucide-react** | 4 / — | Diseño responsive y componentes accesibles |
@@ -106,7 +106,7 @@ Validadas con Zod al arrancar: si falta o es inválida alguna, el proceso **no i
 | `GEMINI_API_KEY` | — | Clave de la API de Gemini |
 | `GEMINI_MODEL` | modelo Flash GA vigente | Modelo usado por el triaje |
 | `LLM_PROVIDER` | `gemini` \| `fake` | `fake` usa `FakeLlmClient` (tests, E2E y desarrollo sin clave) |
-| `S3_ENDPOINT` / `S3_REGION` / `S3_BUCKET` | `http://localhost:9000` / `us-east-1` / `adjuntos` | Almacenamiento de adjuntos (MinIO en dev, Supabase Storage en prod) |
+| `S3_ENDPOINT` / `S3_REGION` / `S3_BUCKET` | `http://localhost:9000` / `us-east-1` / `adjuntos` | Almacenamiento de adjuntos (RustFS en dev y CI, Supabase Storage en prod) |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | — | Credenciales del bucket |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | — | Administrador inicial que crea el seed (sólo si no existe) |
 | `SMTP_URL` | `smtp://mailpit:1025` | Servidor de correo |
