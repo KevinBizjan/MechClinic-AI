@@ -60,7 +60,7 @@ flowchart LR
 
 ### Ramas y PRs
 - Rama por grupo de prompts: `feat/m4-disponibilidad`, `feat/m5-presupuestos`. PR contra `main` con CI verde y 1 aprobación.
-- `main` protegida: sin push directo.
+- `main` sin push directo. **No está protegida en GitHub** (el plan gratuito no ofrece protección de ramas en repos privados), así que es una regla de convención: nadie mergea un PR con el CI en rojo ni sin la aprobación de otro integrante.
 
 ### Protocolo de migraciones (crítico con 3 personas en paralelo)
 - **M1 crea el schema completo** del `docs/03`, así que los hitos siguientes casi no necesitan migraciones nuevas. Es a propósito: los journals de Drizzle de ramas paralelas generan conflictos.
@@ -92,7 +92,7 @@ Estas preguntas siguen abiertas: las de `docs/05 §6` y las que surgieron despu�
 
 | Cuándo | Quién | Paso |
 |---|---|---|
-| Antes de M0-P5 | Kevin | Crear el repo privado en GitHub, invitar a Sebastian y Valentino, proteger `main` (PR + CI + 1 review). |
+| Antes de M0-P5 | Kevin | Crear el repo privado en GitHub e invitar a Sebastian y Valentino. La protección de `main` no está disponible en repos privados del plan gratuito (ver §4). |
 | Antes de M2-P8 | Kevin | Crear el proyecto en Supabase (verificar `citext` y `btree_gist`), contratar VPS y dominio, crear el bucket en Supabase Storage. |
 | Antes de M7-P1 | Kevin | Obtener la clave de la API de Gemini (una de desarrollo y otra de producción). |
 | Durante M7-P8 | Equipo | Validar con el mecánico del taller las etiquetas del dataset de evaluación. |

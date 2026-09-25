@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  # Nombre del check obligatorio para proteger `main` (Settings > Branches).
+  # Nombre del check que tiene que estar en verde antes de mergear un PR.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
