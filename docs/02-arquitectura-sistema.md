@@ -212,6 +212,12 @@ Formato único de error:
 
 Los errores inesperados devuelven 500 con un mensaje genérico y el `requestId`; el stack trace sólo va al log.
 
+Otros códigos fijos:
+- `VALIDACION` (400) lleva en `details` un error por campo: `[{ "campo": "body.email", "mensaje": "…" }]`.
+- `JSON_INVALIDO` (400) y `CUERPO_DEMASIADO_GRANDE` (413, más de 100 kb) los produce `express.json`.
+- `BD_NO_DISPONIBLE` (503) lo devuelve `/api/ready`.
+- Cada subclase tiene un `code` por defecto (`VALIDACION`, `NO_AUTENTICADO`, `PROHIBIDO`, `NO_ENCONTRADO`, `CONFLICTO`, `REGLA_NEGOCIO`), y un servicio puede reemplazarlo por uno más específico.
+
 ### 7.4 Transacciones y concurrencia
 
 - **El servicio define el límite transaccional** con `db.transaction(async (tx) => …)` y pasa `tx` a cada repositorio. Todo método de repositorio acepta un `DbExecutor` (`db` o `tx`).

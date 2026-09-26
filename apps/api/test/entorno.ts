@@ -40,6 +40,7 @@ export function envDeTests(): Record<string, string> {
     JWT_ACCESS_SECRET: randomBytes(32).toString('hex'),
     JWT_ACCESS_TTL: '15m',
     REFRESH_TTL_DAYS: '7',
+    LOG_LEVEL: 'silent',
     LLM_PROVIDER: 'fake',
     SMTP_URL: 'smtp://localhost:1025',
   };

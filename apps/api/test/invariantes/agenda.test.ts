@@ -2,7 +2,8 @@ import type { EstadoTurno } from '@taller/shared';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { db } from '../../src/db/client';
-import { detalleSql, errorSql, SQLSTATE } from '../db';
+import { datosErrorPostgres } from '../../src/shared/errors/postgres';
+import { errorSql, SQLSTATE } from '../db';
 import {
   crearCliente,
   crearPuesto,
@@ -91,7 +92,7 @@ describe('I1: un puesto no tiene dos turnos activos superpuestos', () => {
       const rechazados = resultados.filter((r) => r.status === 'rejected');
       expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
       expect(rechazados).toHaveLength(1);
-      expect(detalleSql(rechazados[0]?.reason)).toEqual(SOBRETURNO);
+      expect(datosErrorPostgres(rechazados[0]?.reason)).toEqual(SOBRETURNO);
     }
   });
 });
