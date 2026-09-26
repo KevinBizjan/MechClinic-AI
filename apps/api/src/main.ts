@@ -6,7 +6,7 @@ import { crearLogger } from './shared/logger';
 
 const env = getEnv();
 const logger = crearLogger(env.LOG_LEVEL);
-const app = crearApp(crearContenedor(logger));
+const app = crearApp(crearContenedor({ env, logger }));
 
 const servidor = app.listen(env.PORT, () => {
   logger.info({ puerto: env.PORT, entorno: env.NODE_ENV }, 'API escuchando');

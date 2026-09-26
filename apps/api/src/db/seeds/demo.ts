@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { hashClave } from '../../shared/claves';
 import type { Tx } from '../../shared/types';
 import {
   clientes,
@@ -13,7 +14,6 @@ import {
   vehiculos,
 } from '../schema';
 import { idsDeSubsistemas, requerir } from './catalogo';
-import { hashClave } from './clave';
 
 // Datos ficticios solo para desarrollo: documentos, teléfonos y patentes no corresponden a personas ni autos reales.
 

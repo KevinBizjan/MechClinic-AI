@@ -13,6 +13,13 @@
 
 ### M3-P1 · Schemas compartidos
 
+> **Ya existe desde M2-P2:**
+> - `packages/shared/src/schemas/clientes.ts` con `dniSchema`, `telefonoSchema` y `nombrePersonaSchema`, que usa el registro web.
+> - `schemas/comun.ts` con `emailSchema`.
+> - El esqueleto de `modules/clientes-vehiculos` (`ClientesVehiculosService` y `ClientesRepository`).
+>
+> Acá se completan (CUIT, pasaporte, documento según tipo y DTOs); no se crean de cero.
+
 ```text
 En packages/shared/src/schemas/ creá clientes.ts y vehiculos.ts según docs/requisitos/01-vehicular-clientes.md: normalización y validación de patente (V-1, formato viejo y Mercosur), año (V-7, hasta el año actual + 1), documento según tipo (DNI 7-8 dígitos, CUIT 11 dígitos con dígito verificador, pasaporte alfanumérico), teléfono y email. DTOs de request y de response, incluida la ficha técnica.
 Tests unitarios de la normalización y de cada caso límite.
