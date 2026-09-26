@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Registro, RolUsuario } from '@taller/shared';
 import type { Logger } from 'pino';
-import { ConflictError, UnauthorizedError } from '../../shared/errors/app-error';
+import { ConflictError, UnauthorizedError, ValidationError } from '../../shared/errors/app-error';
 import { datosErrorPostgres } from '../../shared/errors/postgres';
 import type { Actor, Db, DbExecutor } from '../../shared/types';
 import type { ClientesVehiculosService } from '../clientes-vehiculos/clientes-vehiculos.service';
@@ -35,6 +35,15 @@ const credencialesInvalidas = () =>
 
 const sesionInvalida = () =>
   new UnauthorizedError('La sesión venció. Volvé a ingresar.', { code: 'SESION_INVALIDA' });
+
+// 400 y no 401: el cliente HTTP de la web toma un 401 como sesión vencida y reintentaría con un refresh.
+const passwordActualIncorrecta = () => {
+  const mensaje = 'La contraseña actual no es correcta.';
+  return new ValidationError(mensaje, {
+    code: 'PASSWORD_ACTUAL_INCORRECTA',
+    details: [{ campo: 'body.passwordActual', mensaje }],
+  });
+};
 
 // Decisión #3 de docs/plan/README.md §5: el mismo mensaje si ya existe el email o el documento.
 const registroRechazado = () =>
@@ -135,52 +144,72 @@ export class AuthService {
     }
   }
 
+  /** Datos frescos de la sesión: el rol o el perfil pudieron cambiar desde que se firmó el token. */
+  async me(actor: Actor): Promise<UsuarioSesion> {
+    const cuenta = await this.usuarios.buscarActiva(actor.usuarioId);
+    if (!cuenta) throw sesionInvalida();
+    return (await this.perfil(cuenta, this.db)).usuario;
+  }
+
+  /** Cambia la contraseña y cierra las demás sesiones del usuario; la sesión desde la que se pide sigue. */
+  async cambiarPassword(
+    actor: Actor,
+    actual: string,
+    nueva: string,
+    refreshActual: string | null,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      if (!(await this.usuarios.cambiarPassword(actor.usuarioId, actual, nueva, tx))) {
+        throw passwordActualIncorrecta();
+      }
+      const sesionActual = refreshActual
+        ? await this.refreshTokens.buscarIdVigentePorHash(hashRefreshToken(refreshActual), tx)
+        : null;
+      await this.refreshTokens.revocarTodasDelUsuario(actor.usuarioId, sesionActual, tx);
+    });
+  }
+
   private async emitirSesion(
     cuenta: Cuenta,
     ex: DbExecutor,
   ): Promise<SesionEmitida & { refreshTokenId: number }> {
-    const { actor, nombre, apellido } = await this.perfil(cuenta, ex);
+    const { actor, usuario } = await this.perfil(cuenta, ex);
     const refreshToken = generarRefreshToken();
     const refreshTokenId = await this.refreshTokens.crear(
       { usuarioId: cuenta.id, tokenHash: hashRefreshToken(refreshToken), dias: this.diasRefresh },
       ex,
     );
-    return {
-      accessToken: await this.accessTokens.firmar(actor),
-      refreshToken,
-      refreshTokenId,
-      usuario: {
-        id: cuenta.id,
-        email: cuenta.email,
-        rol: cuenta.rol,
-        nombre,
-        apellido,
-        clienteId: actor.rol === 'CLIENTE' ? actor.clienteId : null,
-        empleadoId: actor.rol === 'CLIENTE' ? null : actor.empleadoId,
-      },
-    };
+    return { accessToken: await this.accessTokens.firmar(actor), refreshToken, refreshTokenId, usuario };
   }
 
   /** Arma el actor con el perfil de su rol. Si falta, se violó S7 (docs/03 §5.2): es un error interno. */
-  private async perfil(
-    cuenta: Cuenta,
-    ex: DbExecutor,
-  ): Promise<{ actor: Actor; nombre: string; apellido: string | null }> {
+  private async perfil(cuenta: Cuenta, ex: DbExecutor): Promise<{ actor: Actor; usuario: UsuarioSesion }> {
+    const base = { id: cuenta.id, email: cuenta.email, rol: cuenta.rol };
     if (cuenta.rol === 'CLIENTE') {
       const cliente = await this.clientesVehiculos.perfilPorUsuario(cuenta.id, ex);
       if (!cliente) throw new Error(`S7: el usuario ${cuenta.id} es CLIENTE y no tiene cliente.`);
       return {
         actor: { usuarioId: cuenta.id, rol: 'CLIENTE', clienteId: cliente.clienteId },
-        nombre: cliente.nombre,
-        apellido: cliente.apellido,
+        usuario: {
+          ...base,
+          nombre: cliente.nombre,
+          apellido: cliente.apellido,
+          clienteId: cliente.clienteId,
+          empleadoId: null,
+        },
       };
     }
     const empleado = await this.usuarios.perfilEmpleado(cuenta.id, ex);
     if (!empleado) throw new Error(`S7: el usuario ${cuenta.id} es ${cuenta.rol} y no tiene empleado.`);
     return {
       actor: { usuarioId: cuenta.id, rol: cuenta.rol, empleadoId: empleado.empleadoId },
-      nombre: empleado.nombre,
-      apellido: empleado.apellido,
+      usuario: {
+        ...base,
+        nombre: empleado.nombre,
+        apellido: empleado.apellido,
+        clienteId: null,
+        empleadoId: empleado.empleadoId,
+      },
     };
   }
 }

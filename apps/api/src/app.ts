@@ -21,7 +21,7 @@ export function crearApp(contenedor: Contenedor): Express {
   app.use(express.json({ limit: '100kb' }));
 
   const v1 = Router();
-  v1.use('/auth', crearRutasAuth(contenedor.authController));
+  v1.use('/auth', crearRutasAuth(contenedor.authController, contenedor.authenticate));
   app.use('/api/v1', v1);
 
   app.use(rutaNoEncontrada);

@@ -1,7 +1,8 @@
-import type { loginSchema, registroSchema } from '@taller/shared';
+import type { cambiarPasswordSchema, loginSchema, registroSchema } from '@taller/shared';
 import type { Request, Response } from 'express';
+import { actorDe } from '../../shared/http/autenticacion';
 import type { RequestValidado } from '../../shared/http/validate';
-import { aSesionDTO } from './auth.mapper';
+import { aSesionDTO, aUsuarioSesionDTO } from './auth.mapper';
 import type { AuthService, SesionEmitida } from './auth.service';
 import { COOKIE_REFRESH, leerCookieRefresh, opcionesCookieRefresh } from './refresh-cookie';
 
@@ -36,6 +37,17 @@ export class AuthController {
   registro = async (req: RequestValidado<{ body: typeof registroSchema }>, res: Response) => {
     const sesion = await this.auth.registro(req.body);
     this.enviarSesion(res, 201, sesion);
+  };
+
+  me = async (req: Request, res: Response) => {
+    res.json(aUsuarioSesionDTO(await this.auth.me(actorDe(req))));
+  };
+
+  cambiarPassword = async (req: RequestValidado<{ body: typeof cambiarPasswordSchema }>, res: Response) => {
+    const { passwordActual, passwordNueva } = req.body;
+    // La cookie llega porque la ruta está bajo /api/v1/auth: identifica la sesión que no se cierra.
+    await this.auth.cambiarPassword(actorDe(req), passwordActual, passwordNueva, leerCookieRefresh(req));
+    res.status(204).end();
   };
 
   private opcionesCookie() {

@@ -9,6 +9,7 @@ import { ClientesRepository } from './modules/clientes-vehiculos/clientes.reposi
 import { ClientesVehiculosService } from './modules/clientes-vehiculos/clientes-vehiculos.service';
 import { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import { UsuariosService } from './modules/usuarios/usuarios.service';
+import { crearAuthenticate } from './shared/http/autenticacion';
 
 /**
  * Composition root (docs/02 §6): instancia a mano repositorios y servicios y los inyecta por constructor.
@@ -37,6 +38,7 @@ export function crearContenedor({ env, logger }: { env: Env; logger: Logger }) {
     logger,
     verificarBase,
     accessTokens,
+    authenticate: crearAuthenticate(accessTokens),
     usuariosService,
     clientesVehiculosService,
     authService,
