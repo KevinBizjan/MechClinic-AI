@@ -80,6 +80,7 @@ Tablas de configuración sin relaciones: `CONFIGURACION_TALLER` (una sola fila) 
 ## 3. DDL de referencia
 
 ```sql
+-- Convención (§1): toda FK sin cláusula ON DELETE se crea con ON DELETE RESTRICT.
 -- ============================================================
 -- 0. Extensiones y utilidades
 -- ============================================================
@@ -140,6 +141,7 @@ CREATE TABLE refresh_tokens (
   creado_en       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_refresh_tokens_usuario ON refresh_tokens (usuario_id);
+CREATE INDEX ix_refresh_tokens_reemplazado ON refresh_tokens (reemplazado_por);
 
 CREATE TABLE empleados (
   id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -271,6 +273,7 @@ CREATE TABLE bloqueos_agenda (
 );
 CREATE INDEX ix_bloqueos_rango  ON bloqueos_agenda USING gist (rango);
 CREATE INDEX ix_bloqueos_puesto ON bloqueos_agenda (puesto_id);
+CREATE INDEX ix_bloqueos_creado_por ON bloqueos_agenda (creado_por);
 
 -- ============================================================
 -- 6. Inteligencia artificial y triaje
@@ -346,6 +349,8 @@ CREATE TABLE turnos (
 CREATE INDEX ix_turnos_rango    ON turnos USING gist (rango);
 CREATE INDEX ix_turnos_cliente  ON turnos (cliente_id);
 CREATE INDEX ix_turnos_vehiculo ON turnos (vehiculo_id);
+CREATE INDEX ix_turnos_subsistema ON turnos (subsistema_id);
+CREATE INDEX ix_turnos_creado_por ON turnos (creado_por);
 CREATE INDEX ix_turnos_prereserva_vence ON turnos (expira_en) WHERE estado = 'PRE_RESERVADO';
 
 -- ============================================================
@@ -380,6 +385,7 @@ CREATE UNIQUE INDEX ux_ot_vehiculo_abierta ON ordenes_trabajo (vehiculo_id)
 CREATE INDEX ix_ot_vehiculo_fecha ON ordenes_trabajo (vehiculo_id, ingresado_en DESC);  -- historial clínico
 CREATE INDEX ix_ot_cliente        ON ordenes_trabajo (cliente_id);
 CREATE INDEX ix_ot_mecanico       ON ordenes_trabajo (mecanico_id);
+CREATE INDEX ix_ot_creado_por     ON ordenes_trabajo (creado_por);
 CREATE INDEX ix_ot_estado         ON ordenes_trabajo (estado)
   WHERE estado IN ('PENDIENTE', 'EN_REPARACION', 'ESPERA_REPUESTOS', 'FINALIZADO');       -- tablero del taller
 
@@ -393,6 +399,7 @@ CREATE TABLE ot_historial_estados (
   creado_en       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_ot_historial_ot ON ot_historial_estados (ot_id, creado_en);
+CREATE INDEX ix_ot_historial_usuario ON ot_historial_estados (usuario_id);
 
 -- Estado del motor al ingreso (Fase 5; ver docs/requisitos/02 OT-7 y ADR-020). Una fila opcional por OT:
 -- se crea o se reemplaza con PUT mientras la OT esté abierta. Las lecturas son informativas.
@@ -439,6 +446,7 @@ CREATE TABLE presupuestos (
 CREATE UNIQUE INDEX ux_presupuesto_en_curso ON presupuestos (ot_id) WHERE estado IN ('BORRADOR', 'EMITIDO');
 CREATE INDEX ix_presupuestos_ot       ON presupuestos (ot_id);
 CREATE INDEX ix_presupuestos_mecanico ON presupuestos (mecanico_id);
+CREATE INDEX ix_presupuestos_respondido_por ON presupuestos (respondido_por);
 CREATE INDEX ix_presupuestos_vence    ON presupuestos (valido_hasta) WHERE estado = 'EMITIDO';
 
 CREATE TABLE presupuesto_renglones (
@@ -489,6 +497,7 @@ CREATE TABLE ot_items (
 CREATE INDEX ix_ot_items_ot         ON ot_items (ot_id);
 CREATE INDEX ix_ot_items_subsistema ON ot_items (subsistema_id);
 CREATE INDEX ix_ot_items_repuesto   ON ot_items (repuesto_id);
+CREATE INDEX ix_ot_items_registrado_por ON ot_items (registrado_por);
 
 -- ============================================================
 -- 9. Historial clínico extendido (Fase 3 — ver docs/requisitos/03 y ADR-018/019)
@@ -508,6 +517,7 @@ CREATE TABLE ot_item_adjuntos (
   creado_en       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_ot_item_adjuntos_item ON ot_item_adjuntos (ot_item_id);
+CREATE INDEX ix_ot_item_adjuntos_subido_por ON ot_item_adjuntos (subido_por);
 
 -- Correcciones post-entrega: se agregan, nunca se sobrescribe el registro original (requisitos/03 H-3).
 CREATE TABLE ot_notas_correccion (
@@ -518,6 +528,7 @@ CREATE TABLE ot_notas_correccion (
   creado_en       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_ot_notas_correccion_item ON ot_notas_correccion (ot_item_id);
+CREATE INDEX ix_ot_notas_correccion_creado_por ON ot_notas_correccion (creado_por);
 
 -- Catálogo de servicios recurrentes por km/tiempo (correa de distribución, service de aceite, etc.).
 -- Alimenta /vehiculos/:id/proximos-servicios y el modo "sugerencia" del agente de consulta.

@@ -79,8 +79,22 @@ Implementá db:seed en src/db/seeds/ con inserciones idempotentes (CLAUDE.md §4
 
 ## Verificación del hito M1
 
-- [ ] `db:reset && db:seed` sobre una base vacía, sin errores.
-- [ ] **Sebastian** compara el SQL de las migraciones con `docs/03 §3`, tabla por tabla, y aprueba el PR.
-- [ ] Tests de invariantes verdes en CI.
-- [ ] Prueba manual en `psql`: insertar dos turnos activos superpuestos en el mismo puesto →
-      `ERROR: conflicting key value violates exclusion constraint "ex_turno_sin_superposicion"`.
+- [x] `db:reset && db:seed` sobre una base vacía, sin errores. _Verificado el 2026-09-26; el seed corrido dos veces no duplica nada._
+- [ ] **Sebastian** compara el SQL de las migraciones con `docs/03 §3`, tabla por tabla, y aprueba el PR. _Pendiente (PR #8). `pnpm --filter api db:verify-ddl` automatiza la comparación (480 objetos, sin diferencias); a ojo quedan las desviaciones de las notas de abajo._
+- [x] Tests de invariantes verdes en CI. _Job `verify` del PR #8._
+- [x] Prueba manual en `psql`: insertar dos turnos activos superpuestos en el mismo puesto →
+      `ERROR: conflicting key value violates exclusion constraint "ex_turno_sin_superposicion"`. _Verificada el 2026-09-26; ahora también la cubre `apps/api/test/invariantes/agenda.test.ts`._
+
+> **Estado del hito: implementado** (P1 a P5, PR #8). Falta la aprobación de Sebastian y la demo interna de 10 minutos; después se marca cerrado, como M0.
+
+### Notas de implementación
+
+Lo que difiere del texto de los prompts, y por qué:
+
+- **Migraciones:** son 5, no una por prompt. `0000` (extensiones y `set_actualizado_en`) va antes de las tablas porque `usuarios.email` es `citext`; `0002` y `0004` (custom) agregan los `EXCLUDE`, las vistas y los triggers que Drizzle no expresa.
+- **Nombres de constraints:** los `UNIQUE` y `CHECK` sin nombre en el DDL se nombran como lo haría Postgres (`usuarios_email_key`, `clientes_nro_documento_check`), porque el 409 de la API devuelve ese nombre.
+- **`docs/03` corregido en el mismo PR** (`CLAUDE.md §4`): FK sin cláusula `ON DELETE` son `RESTRICT` (convención de §1) y 10 índices de FK que el DDL omitía (`ix_turnos_creado_por`, `ix_ot_items_registrado_por`, etc.).
+- **Índices descendentes** con `NULLS FIRST` (el `DESC` de Postgres): Drizzle emite `NULLS LAST`, con el que un `ORDER BY … DESC` no usaría el índice.
+- **`db:verify-ddl`** (no estaba en el plan): aplica el DDL de `docs/03` y las migraciones a dos bases descartables y compara sus catálogos. Desde P4 también corre como test, así que el documento y el schema no pueden divergir sin romper el CI.
+- **Tests (P4):** dos proyectos de Vitest, `unit` (sin BD) e `integration` (contra `taller_test`, que se recrea en cada corrida). Requieren `docker compose up -d`.
+- **Seeds (P5):** `DO NOTHING` y no `DO UPDATE`, para no pisar los ajustes del taller. `SEED_ADMIN_*` son opcionales en `env.ts` (el seed las exige solo si hay que crear el admin) para poder retirarlas de producción. Los datos demo solo se cargan con `NODE_ENV=development` y una base local, y sus usuarios comparten la clave del admin.

@@ -26,6 +26,8 @@ corepack enable pnpm       # solo si `pnpm -v` no se reconoce
 pnpm install               # dependencias de los tres paquetes, según pnpm-lock.yaml
 cp .env.example .env       # tu archivo de variables de entorno (ver más abajo)
 docker compose up -d       # PostgreSQL, Mailpit y RustFS
+pnpm --filter api db:reset # crea el schema (migraciones) en la base `taller`
+pnpm --filter api db:seed  # catálogo base, administrador y datos demo
 ```
 
 La primera vez que corras `pnpm`, Corepack puede pedir confirmar la descarga de la versión fijada: respondé `Y`. `docker compose up -d` baja las imágenes (varios minutos); las veces siguientes arranca en segundos y los datos quedan en volúmenes de Docker.
@@ -39,7 +41,9 @@ pnpm test
 docker compose ps -a
 ```
 
-Los tres comandos de `pnpm` tienen que terminar sin errores. `docker compose ps -a` tiene que mostrar `postgres`, `mailpit` y `rustfs` en `healthy`, y `rustfs-init` en `Exited (0)` (crea el bucket y termina). La API y la web llegan en el hito M2; hasta entonces, esto verifica la base del monorepo.
+Los tres comandos de `pnpm` tienen que terminar sin errores. `docker compose ps -a` tiene que mostrar `postgres`, `mailpit` y `rustfs` en `healthy`, y `rustfs-init` en `Exited (0)` (crea el bucket y termina). La API y la web llegan en el hito M2; hasta entonces, esto verifica la base del monorepo y la base de datos.
+
+`pnpm test` **necesita `docker compose up -d`**: los tests de integración de la API corren contra Postgres (siempre la base `taller_test`, que recrean en cada corrida; nunca tocan `taller`).
 
 ### El archivo `.env`
 
@@ -47,7 +51,7 @@ Los tres comandos de `pnpm` tienen que terminar sin errores. `docker compose ps 
 
 - **`.env` no se commitea** (está en `.gitignore`). Las claves reales, como la de Gemini o las de Supabase, van solo ahí: nunca en `.env.example`, en un commit ni en un PR.
 - Copialo **una sola vez**: si ya tenés un `.env` y volvés a copiar, pisás tus cambios.
-- Docker Compose lee de este archivo los puertos; la API leerá el resto (`DATABASE_URL`, `JWT_ACCESS_SECRET`, etc.) desde M1.
+- Docker Compose lee de este archivo los puertos, y la API el resto (`DATABASE_URL`, `JWT_ACCESS_SECRET`, etc.): si falta una variable o es inválida, el comando termina diciendo cuál. `db:seed` usa `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` para crear el administrador inicial.
 - Si un PR agrega una variable a `.env.example`, sumala a mano a tu `.env`.
 
 ## Servicios
@@ -64,7 +68,11 @@ Los tres comandos de `pnpm` tienen que terminar sin errores. `docker compose ps 
 |---|---|
 | `pnpm lint` / `pnpm lint:fix` | Biome: revisa (o arregla) lint y formato |
 | `pnpm typecheck` | `tsc --noEmit` en todos los paquetes |
-| `pnpm test` | Vitest en todos los paquetes |
+| `pnpm test` | Vitest en todos los paquetes (la API, además, con tests de integración: requiere Docker) |
+| `pnpm --filter api db:reset` | Borra el schema de `taller` y aplica todas las migraciones (nunca en producción ni contra un host remoto) |
+| `pnpm --filter api db:migrate` / `db:seed` | Aplica las migraciones pendientes / carga los datos base (y los demo, solo en desarrollo) |
+| `pnpm --filter api db:generate` | Genera una migración a partir de los cambios en `src/db/schema` |
+| `pnpm --filter api db:verify-ddl` | Compara las migraciones con el DDL de `docs/03` en bases descartables |
 | `pnpm dev` / `pnpm build` | API y web en paralelo / build de todo (disponibles desde M2) |
 | `docker compose up -d` / `docker compose down` | Levanta / detiene el entorno; los datos se conservan |
 | `docker compose down -v` | Detiene y **borra** los datos locales (bases y bucket) |

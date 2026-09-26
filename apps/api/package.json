@@ -5,13 +5,29 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:studio": "drizzle-kit studio",
+    "db:reset": "tsx src/db/reset.ts",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:verify-ddl": "tsx src/db/verify-ddl.ts"
   },
   "dependencies": {
-    "@taller/shared": "workspace:*"
+    "@taller/shared": "workspace:*",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.4",
+    "drizzle-orm": "0.45.3",
+    "pg": "^8.23.0",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/node": "^24.13.6",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "0.31.11",
+    "tsx": "^4.23.15",
     "vitest": "^5.0.2"
   }
 }

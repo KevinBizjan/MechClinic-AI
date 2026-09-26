@@ -21,12 +21,14 @@ pnpm dev                          # API (tsx watch, :3000) + Web (Vite, proxy /a
 # Base de datos (Drizzle, ejecutar desde apps/api o con --filter)
 pnpm --filter api db:generate     # genera migración a partir del schema TS
 pnpm --filter api db:migrate      # aplica migraciones pendientes
+pnpm --filter api db:reset        # borra los schemas public y drizzle y vuelve a migrar (nunca en production ni contra un host remoto)
+pnpm --filter api db:verify-ddl   # compara las migraciones con el DDL de docs/03 (base descartable); --hasta=N limita a las secciones 0..N
 pnpm --filter api db:seed         # carga catálogo base + admin (y demo en dev)
 pnpm --filter api db:studio       # explorar la BD (drizzle-kit studio)
 
 # Testing
 pnpm test                         # unitarios + integración (todos los workspaces)
-pnpm --filter api test            # sólo backend (Vitest + Supertest contra Postgres real)
+pnpm --filter api test            # sólo backend: unitarios + integración contra `taller_test` (requiere docker compose up -d; la recrea en cada corrida)
 pnpm --filter api test:watch
 pnpm e2e                          # Playwright, requiere stack levantado
 pnpm --filter api eval:triaje     # evaluación offline del prompt del agente IA (docs/04 §11)
@@ -59,7 +61,7 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 - **DTOs de salida:** los controladores devuelven objetos construidos por un `*.mapper.ts`, nunca filas crudas de la BD (evita filtrar `password_hash` u otras columnas internas).
 - **Dinero:** `numeric` en BD, `string` decimal en JSON, `big.js` si hay que operar en TS. Prohibido `number`/`float` para montos.
 - **Tiempo:** todo instante es `timestamptz`/UTC en BD y en la API. Usar únicamente los helpers de `shared/time`; prohibido `new Date(string)` sin zona para lógica de negocio.
-- **Comentarios:** explican el *por qué* de una decisión no obvia, no el *qué* (el código ya lo dice). Si una regla viene de `docs/`, referenciarlo (`// ver docs/06 ADR-007`).
+- **Comentarios:** explican el *por qué* de una decisión no obvia, no el *qué* (el código ya lo dice). Justos y necesarios: una línea, dos como máximo. Nunca párrafos ni comentarios que repitan el nombre, el commit o el plan. Si una regla viene de `docs/`, referenciarlo (`// ver docs/06 ADR-007`).
 
 ## 4. Database & Migrations Rules
 
@@ -116,7 +118,7 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 | Capas, módulos, patrones, API, seguridad | `docs/02-arquitectura-sistema.md` |
 | Schema, invariantes, máquinas de estado | `docs/03-modelo-datos.md` |
 | Diseño y contrato del agente IA | `docs/04-agente-ia.md` |
-| Sprint 0, hitos, riesgos | `docs/05-planificacion-inicial.md` |
+| Riesgos, Definition of Done y decisiones de negocio (los hitos vigentes están en `docs/plan/`) | `docs/05-planificacion-inicial.md` |
 | Por qué el sistema difiere del TFI en algún punto | `docs/06-decisiones-arquitectura.md` |
 | Requisitos por módulo y reglas de negocio (Fase 3) | `docs/requisitos/` |
 | Plan de implementación por hitos (Fase 4) | `docs/plan/` — abrí sólo el archivo del hito en curso |
