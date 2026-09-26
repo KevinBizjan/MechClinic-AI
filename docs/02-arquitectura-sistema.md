@@ -447,6 +447,32 @@ sequenceDiagram
 - **Componentes de dominio reutilizables:** `<Semaforo criticidad />`, `<EstadoBadge estado />`, `<Money value />`, `<PatenteInput />`, `<ChatAgente />` (burbujas + botones de respuesta rápida para elegir vehículo y horario).
 - **Totales del presupuesto** en el editor: vista previa local; el valor autoritativo es el que devuelve la API.
 
+### 12.1 Mapa de rutas
+
+Un único marco parametrizado por el rol de la sesión (design-tokens §6): un ADMIN ve su menú también en `/taller/*`. Hasta que llega su hito, cada ruta muestra un placeholder (`apps/web/src/app/router.tsx`).
+
+| Ruta | Pantalla | Roles | Hito |
+|---|---|---|---|
+| `/login` · `/registro` | Ingreso y registro de cliente | público | M2-P5 |
+| `/admin` | Panel del taller | ADMIN | M4 en adelante |
+| `/admin/agenda` | Agenda y horarios (puestos, horarios, bloqueos) | ADMIN | M4-P6 |
+| `/admin/usuarios` | Usuarios | ADMIN | M2-P7 |
+| `/admin/catalogo/intervalos` | Intervalos de servicio | ADMIN | M6-P7 |
+| `/taller` | Panel del taller | MECANICO, ADMIN | M4 en adelante |
+| `/taller/agenda` | Agenda y puestos (grilla del día) | MECANICO, ADMIN | M4-P7 |
+| `/taller/ordenes` · `/taller/ordenes/:id` | Tablero y detalle de órdenes | MECANICO, ADMIN | M5-P6 |
+| `/taller/presupuestos` | Editor de presupuestos | MECANICO, ADMIN | M5-P7 |
+| `/taller/clientes` · `/taller/vehiculos/:id` | Clientes y vehículos (el menú lo muestra sólo al ADMIN) | ADMIN; MECANICO lectura | M3-P4 y M3-P5 |
+| `/taller/historial` | Historial clínico | MECANICO, ADMIN | M6-P6 |
+| `/taller/asistente` | Asistente IA del taller | MECANICO, ADMIN | **Sin hito asignado** |
+| `/cliente` | Mi panel (en móvil redirige a `/cliente/vehiculos`) | CLIENTE | M3-P6 y M5-P8 |
+| `/cliente/vehiculos` | Mis vehículos | CLIENTE | M3-P6 |
+| `/cliente/turnos` · `/cliente/presupuestos` · `/cliente/historial` | Turnos, presupuestos e historial propios | CLIENTE | M4-P8 · M5-P8 · M6-P6 |
+| `/cliente/asistente` | Asistente IA (triaje y consulta) | CLIENTE | M7-P7 y M8-P3 |
+| `/cliente/cuenta` | Mi cuenta (cambio de contraseña) | CLIENTE | M3-P6 |
+
+`/taller/asistente` figura en el menú de las imágenes, pero ningún prompt del plan la implementa: M7-P7 y M8-P3 sólo cubren `/cliente/asistente`. Hay que decidir qué muestra (o quitarla del menú) antes de M7.
+
 ## 13. Despliegue
 
 ```mermaid

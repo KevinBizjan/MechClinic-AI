@@ -1,0 +1,221 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * Tokens de docs/wireframes/design-tokens.md, definidos una única vez (CLAUDE.md §7).
+ * Cada variable genera su utilidad (bg-canvas, text-ink-2, rounded-card…); los componentes nunca usan hex.
+ */
+@theme {
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  /* §1 Superficies y texto */
+  --color-canvas: #f3f2ee;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7f6f2;
+  --color-column: #eae8e0;
+  --color-line: #e4e2da;
+  --color-line-soft: #efede6;
+  --color-line-input: #dad8cf;
+  --color-ink: #1a1c20;
+  --color-ink-2: #5e6169;
+  --color-ink-3: #8b8f98;
+  --color-hover-fantasma: #eceae3;
+  --color-segmentado: #e7e5dd;
+
+  /* §1 Marca y acción */
+  --color-brand: #2b59d9;
+  --color-brand-hover: #2249b8;
+  --color-brand-soft: #e7edfb;
+  --color-brand-soft-2: #e0e8fc;
+  --color-brand-ink: #1f3f99;
+
+  /* §1 Barra lateral (oscura) */
+  --color-lateral: #14161a;
+  --color-lateral-texto: #b9bdc6;
+  --color-lateral-hover: #1e2127;
+  --color-lateral-activo: #252932;
+  --color-lateral-anillo: #313642;
+  --color-lateral-icono: #8fb0ff;
+  --color-lateral-seccion: #6b707b;
+  --color-lateral-tarjeta: #1b1e24;
+  --color-lateral-borde: #262a32;
+
+  /* §1 IA (violeta) */
+  --color-ai: #6d3fd9;
+  --color-ai-hover: #5b31bf;
+  --color-ai-soft: #f0eafd;
+  --color-ai-soft-2: #ede6fb;
+  --color-ai-soft-3: #f6f1ff;
+  --color-ai-border: #d9cdf6;
+  --color-ai-ink: #4c2ba6;
+  --color-ai-titulo: #3b2085;
+  --color-ai-burbuja: #2a1665;
+  --color-ai-glint: #22b8cf;
+
+  /* §1 Semáforo de criticidad: uso exclusivo del componente Semaforo */
+  --color-semaforo-rojo: #c62828;
+  --color-semaforo-rojo-texto: #ffffff;
+  --color-semaforo-rojo-suave: #fbe9e9;
+  --color-semaforo-rojo-tinta: #8e1b1b;
+  --color-semaforo-amarillo: #f0a80d;
+  --color-semaforo-amarillo-texto: #3a2a00;
+  --color-semaforo-amarillo-suave: #fdf3da;
+  --color-semaforo-amarillo-tinta: #6e4a00;
+  --color-semaforo-verde: #1e8e4e;
+  --color-semaforo-verde-texto: #ffffff;
+  --color-semaforo-verde-suave: #e2f4ea;
+  --color-semaforo-verde-tinta: #14683a;
+
+  /* §1 Estados de orden de trabajo (EstadoBadge): fondo, texto y punto */
+  --color-ot-borrador: #eceae3;
+  --color-ot-borrador-texto: #4a4d55;
+  --color-ot-borrador-punto: #8b8f98;
+  --color-ot-presupuestado: #ddeff7;
+  --color-ot-presupuestado-texto: #0b5f85;
+  --color-ot-presupuestado-punto: #1b8fbf;
+  --color-ot-reparacion: #e0e8fc;
+  --color-ot-reparacion-texto: #2249b8;
+  --color-ot-reparacion-punto: #2b59d9;
+  --color-ot-repuestos: #efe6db;
+  --color-ot-repuestos-texto: #6b4e2f;
+  --color-ot-repuestos-punto: #9a7448;
+  --color-ot-finalizado: #d8f0f1;
+  --color-ot-finalizado-texto: #0a6169;
+  --color-ot-finalizado-punto: #12909a;
+  --color-ot-entregado: #14161a;
+  --color-ot-entregado-texto: #ffffff;
+  --color-ot-entregado-punto: #14161a;
+
+  /* §1 Estados de turno (agenda): fondo, texto y borde */
+  --color-turno-prereservado: #f0eafd;
+  --color-turno-prereservado-texto: #4c2ba6;
+  --color-turno-prereservado-borde: #6d3fd9;
+  --color-turno-confirmado: #e0e8fc;
+  --color-turno-confirmado-texto: #1f3f99;
+  --color-turno-confirmado-borde: #b9c9f5;
+  --color-turno-ingresado: #2b59d9;
+  --color-turno-ingresado-texto: #ffffff;
+  --color-turno-ingresado-borde: #2249b8;
+  --color-turno-completado: #e9e7df;
+  --color-turno-completado-texto: #4a4d55;
+  --color-turno-completado-borde: #d5d2c6;
+  --color-turno-expirado: #f3f2ee;
+  --color-turno-expirado-texto: #5e6169;
+  --color-turno-expirado-borde: #b5b2a6;
+  --color-turno-bloqueo: #d9d6cb;
+  --color-turno-bloqueo-texto: #3a3d45;
+  --color-turno-bloqueo-borde: #c2beb0;
+
+  /* §1 Otros: severidad del triaje, avisos del sistema (nunca en rojo) y garantía */
+  --color-severidad-llena: #6d3fd9;
+  --color-severidad-vacia: #e6e1f1;
+  --color-severidad-critica: #3b2085;
+  --color-aviso: #14161a;
+  --color-garantia-vigente: #d8f0f1;
+  --color-garantia-vigente-texto: #0a6169;
+  --color-garantia-vencida: #eceae3;
+  --color-garantia-vencida-texto: #4a4d55;
+
+  /* §3 Forma y sombra */
+  --radius-card: 1rem;
+  --radius-panel: 1.25rem;
+  --radius-modal: 1.375rem;
+  --radius-control: 0.75rem;
+  --radius-compacto: 0.625rem;
+  --radius-patente: 7px;
+  --shadow-card: 0 1px 2px rgb(20 22 26 / 0.04);
+  --shadow-elevada: 0 14px 28px -12px rgb(20 22 26 / 0.3);
+  --shadow-primario: 0 6px 16px -6px rgb(43 89 217 / 0.6);
+  --shadow-modal: 0 30px 80px -20px rgb(0 0 0 / 0.6);
+  --shadow-toast: 0 18px 40px -12px rgb(0 0 0 / 0.5);
+
+  /* §4 Cargando: bloques con destello de 1,4 s */
+  --animate-destello: destello 1.4s ease-in-out infinite;
+  @keyframes destello {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: -100% 0;
+    }
+  }
+}
+
+/* Variables de shadcn/ui mapeadas a los tokens (design-tokens §7). `destructive` es tinta oscura: sin rojo. */
+:root {
+  --radius: 0.75rem;
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-brand);
+  --primary-foreground: var(--color-surface);
+  --secondary: var(--color-surface-2);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-surface-2);
+  --muted-foreground: var(--color-ink-2);
+  --accent: var(--color-hover-fantasma);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-aviso);
+  --border: var(--color-line);
+  --input: var(--color-line-input);
+  --ring: var(--color-brand);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+  }
+
+  /* Foco visible (§4 Interacción): contorno de 2 px en brand con 2 px de separación. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Campos de 16 px en móvil para que el teléfono no haga zoom (§8). */
+  @media (max-width: 1023px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
