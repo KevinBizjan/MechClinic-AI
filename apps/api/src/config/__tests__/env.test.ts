@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EnvError, parseEnv } from '../env';
 
-// Los valores del .env.example: es lo que un desarrollador tiene después de `cp .env.example .env`.
+// Valores del .env.example.
 const desarrollo = {
   NODE_ENV: 'development',
   PORT: '3000',

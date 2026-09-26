@@ -12,8 +12,7 @@ export async function aplicarMigraciones(): Promise<void> {
   // El migrator no distingue "sin conexión" de otros fallos: probar antes da un error de conexión limpio.
   await pool.query('select 1');
 
-  // Drizzle exige el journal, que `drizzle-kit generate` crea con la primera migración. Sin él no hay nada
-  // que aplicar, salvo en production: ahí una carpeta ausente es una imagen mal armada, no un repo nuevo.
+  // Sin journal todavía no hay migraciones; en production es una imagen mal armada.
   if (!existsSync(JOURNAL)) {
     if (getEnv().NODE_ENV === 'production') {
       throw new Error(`No se encontró ${JOURNAL}: la imagen no incluye las migraciones.`);

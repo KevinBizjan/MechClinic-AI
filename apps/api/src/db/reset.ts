@@ -18,9 +18,8 @@ async function resetearBase(): Promise<void> {
     throw new Error(`db:reset sólo corre contra una base local: el host "${hostname}" no está permitido.`);
   }
 
-  // El migrator lleva su registro en el schema `drizzle`, aparte de `public`: si sobreviviera, Drizzle creería
-  // aplicadas migraciones que ya no existen y dejaría la base vacía. Todo en una transacción (el DDL de
-  // Postgres es transaccional): o se resetea completo o no se toca nada.
+  // El schema `drizzle` guarda el registro de migraciones: si sobrevive, se darían por aplicadas migraciones inexistentes.
+  // En una transacción: o se resetea completo o no se toca nada.
   await db.transaction(async (tx) => {
     await tx.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
     await tx.execute(sql`DROP SCHEMA IF EXISTS public CASCADE`);

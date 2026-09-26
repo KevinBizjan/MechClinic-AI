@@ -60,7 +60,7 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 - **DTOs de salida:** los controladores devuelven objetos construidos por un `*.mapper.ts`, nunca filas crudas de la BD (evita filtrar `password_hash` u otras columnas internas).
 - **Dinero:** `numeric` en BD, `string` decimal en JSON, `big.js` si hay que operar en TS. Prohibido `number`/`float` para montos.
 - **Tiempo:** todo instante es `timestamptz`/UTC en BD y en la API. Usar únicamente los helpers de `shared/time`; prohibido `new Date(string)` sin zona para lógica de negocio.
-- **Comentarios:** explican el *por qué* de una decisión no obvia, no el *qué* (el código ya lo dice). Si una regla viene de `docs/`, referenciarlo (`// ver docs/06 ADR-007`).
+- **Comentarios:** explican el *por qué* de una decisión no obvia, no el *qué* (el código ya lo dice). Justos y necesarios: una línea, dos como máximo. Nunca párrafos ni comentarios que repitan el nombre, el commit o el plan. Si una regla viene de `docs/`, referenciarlo (`// ver docs/06 ADR-007`).
 
 ## 4. Database & Migrations Rules
 
