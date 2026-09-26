@@ -22,6 +22,20 @@
       "when": 1790387784964,
       "tag": "0002_restricciones_y_triggers_parte_1",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790390593644,
+      "tag": "0003_schema_parte_2",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790390603370,
+      "tag": "0004_restricciones_vistas_y_triggers_parte_2",
+      "breakpoints": true
     }
   ]
 }
