@@ -21,6 +21,7 @@ pnpm dev                          # API (tsx watch, :3000) + Web (Vite, proxy /a
 # Base de datos (Drizzle, ejecutar desde apps/api o con --filter)
 pnpm --filter api db:generate     # genera migración a partir del schema TS
 pnpm --filter api db:migrate      # aplica migraciones pendientes
+pnpm --filter api db:reset        # borra los schemas public y drizzle y vuelve a migrar (nunca en production ni contra un host remoto)
 pnpm --filter api db:seed         # carga catálogo base + admin (y demo en dev)
 pnpm --filter api db:studio       # explorar la BD (drizzle-kit studio)
 
