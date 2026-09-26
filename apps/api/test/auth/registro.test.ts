@@ -106,7 +106,9 @@ describe('POST /api/v1/auth/registro', () => {
   });
 
   it('es atómico: si falla el alta del cliente no queda el usuario', async () => {
-    const usuariosService = new UsuariosService(db, new UsuariosRepository(db));
+    const usuariosService = new UsuariosService(db, new UsuariosRepository(db), {
+      cerrarSesionesDe: async () => undefined,
+    });
     const clientesQueFallan = new ClientesVehiculosService(db, new ClientesRepository(db));
     clientesQueFallan.crearCliente = () => Promise.reject(new Error('falla simulada al crear el cliente'));
     const auth = new AuthService(
