@@ -1,5 +1,9 @@
 # 05 — Planificación Inicial
 
+> **Documento histórico (Fases 1–2).** El plan de implementación vigente, con hitos M0–M9, prompts y responsables, está en [`plan/README.md`](plan/README.md); la numeración de hitos de este documento (M0–M7) **no** es la de `plan/`.
+> - **Siguen vigentes:** §4.2 (*Definition of Done*), §5 (riesgos) y §6 (decisiones de negocio abiertas, origen de la numeración de [`plan/README.md §5`](plan/README.md#5-decisiones-de-negocio-pendientes-gates)).
+> - **Reemplazados por `plan/`:** §2 (Sprint 0) y §3 (hitos). Se conservan como referencia.
+
 Este documento define **cómo arrancar** el proyecto y el orden macro de construcción. El plan detallado de trabajo, con estimaciones y calendario, se hará en la **Fase 4**.
 
 ## 1. Estrategia de construcción

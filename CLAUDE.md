@@ -118,7 +118,7 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 | Capas, módulos, patrones, API, seguridad | `docs/02-arquitectura-sistema.md` |
 | Schema, invariantes, máquinas de estado | `docs/03-modelo-datos.md` |
 | Diseño y contrato del agente IA | `docs/04-agente-ia.md` |
-| Sprint 0, hitos, riesgos | `docs/05-planificacion-inicial.md` |
+| Riesgos, Definition of Done y decisiones de negocio (los hitos vigentes están en `docs/plan/`) | `docs/05-planificacion-inicial.md` |
 | Por qué el sistema difiere del TFI en algún punto | `docs/06-decisiones-arquitectura.md` |
 | Requisitos por módulo y reglas de negocio (Fase 3) | `docs/requisitos/` |
 | Plan de implementación por hitos (Fase 4) | `docs/plan/` — abrí sólo el archivo del hito en curso |
