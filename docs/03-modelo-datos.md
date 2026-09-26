@@ -80,6 +80,7 @@ Tablas de configuración sin relaciones: `CONFIGURACION_TALLER` (una sola fila) 
 ## 3. DDL de referencia
 
 ```sql
+-- Convención (§1): toda FK sin cláusula ON DELETE se crea con ON DELETE RESTRICT.
 -- ============================================================
 -- 0. Extensiones y utilidades
 -- ============================================================
@@ -140,6 +141,7 @@ CREATE TABLE refresh_tokens (
   creado_en       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_refresh_tokens_usuario ON refresh_tokens (usuario_id);
+CREATE INDEX ix_refresh_tokens_reemplazado ON refresh_tokens (reemplazado_por);
 
 CREATE TABLE empleados (
   id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -271,6 +273,7 @@ CREATE TABLE bloqueos_agenda (
 );
 CREATE INDEX ix_bloqueos_rango  ON bloqueos_agenda USING gist (rango);
 CREATE INDEX ix_bloqueos_puesto ON bloqueos_agenda (puesto_id);
+CREATE INDEX ix_bloqueos_creado_por ON bloqueos_agenda (creado_por);
 
 -- ============================================================
 -- 6. Inteligencia artificial y triaje

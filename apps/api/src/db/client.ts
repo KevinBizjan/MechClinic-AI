@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { getEnv } from '../config/env';
+import * as schema from './schema';
 
 export const pool = new Pool({ connectionString: getEnv().DATABASE_URL });
 
@@ -10,6 +11,6 @@ pool.on('error', (error) => {
 });
 
 // camelCase en TS, snake_case en SQL (docs/03 §1).
-export const db = drizzle({ client: pool, casing: 'snake_case' });
+export const db = drizzle({ client: pool, casing: 'snake_case', schema });
 
 export const closeDb = (): Promise<void> => pool.end();
