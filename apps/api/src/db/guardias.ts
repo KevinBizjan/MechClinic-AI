@@ -1,7 +1,5 @@
 import { getEnv } from '../config/env';
-
-// `postgres` es el servicio dentro de la red de Docker Compose.
-const HOSTS_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]', 'postgres']);
+import { HOSTS_LOCALES } from './hosts';
 
 /** Frena los comandos destructivos: nunca con NODE_ENV=production ni contra un host que no sea local. */
 export function exigirBaseLocal(comando: string): void {

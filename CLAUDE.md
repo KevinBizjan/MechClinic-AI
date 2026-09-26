@@ -28,7 +28,7 @@ pnpm --filter api db:studio       # explorar la BD (drizzle-kit studio)
 
 # Testing
 pnpm test                         # unitarios + integración (todos los workspaces)
-pnpm --filter api test            # sólo backend (Vitest + Supertest contra Postgres real)
+pnpm --filter api test            # sólo backend: unitarios + integración contra `taller_test` (requiere docker compose up -d; la recrea en cada corrida)
 pnpm --filter api test:watch
 pnpm e2e                          # Playwright, requiere stack levantado
 pnpm --filter api eval:triaje     # evaluación offline del prompt del agente IA (docs/04 §11)

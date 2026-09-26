@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { getEnv } from '../config/env';
 import { db, pool } from './client';
+import { MIGRATIONS_FOLDER } from './rutas';
 
-export const MIGRATIONS_FOLDER = fileURLToPath(new URL('./migrations', import.meta.url));
 const JOURNAL = fileURLToPath(new URL('./migrations/meta/_journal.json', import.meta.url));
 
 /** Aplica las migraciones pendientes con el migrator de Drizzle (nunca `drizzle-kit push`, docs/06 ADR-003). */
