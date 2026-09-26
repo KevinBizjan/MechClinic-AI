@@ -22,6 +22,13 @@ window.matchMedia = vi.fn((consulta: string) => ({
   dispatchEvent: vi.fn(),
 }));
 
+// jsdom tampoco implementa ResizeObserver, que Radix usa para medir radios y toggles.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 afterEach(() => {
   cleanup();
   esMovil = false;

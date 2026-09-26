@@ -33,6 +33,16 @@
       "preset": "recommended",
       "correctness": {
         "useExhaustiveDependencies": "error"
+      },
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "cn": "Importá cn de '@/lib/utils'. El CLI de shadcn no resuelve el alias (TypeScript 7 no tiene baseUrl) e instala este paquete ajeno de npm: sacalo con pnpm remove cn."
+            }
+          }
+        }
       }
     }
   },

@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
+import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
 import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
 import { MarcoApp } from './layouts/MarcoApp';
 import type { HandleRuta } from './layouts/titulo-de-ruta';
@@ -62,9 +63,9 @@ export const rutas: RouteObject[] = [
     ['ADMIN'],
     [
       panelTaller,
+      { path: 'usuarios', element: <PaginaUsuarios />, handle: { titulo: 'Usuarios' } satisfies HandleRuta },
       ...secciones([
         { path: 'agenda', titulo: 'Agenda y horarios', hito: 'M4-P6' },
-        { path: 'usuarios', titulo: 'Usuarios', hito: 'M2-P7' },
         { path: 'catalogo/intervalos', titulo: 'Intervalos de servicio', hito: 'M6-P7' },
       ]),
     ],

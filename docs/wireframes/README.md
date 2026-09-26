@@ -113,6 +113,12 @@ Las imágenes incluyen controles que existían sólo para recorrer el mockup. No
 - **Inicio del cliente en móvil (M2-P4):** en el celular es "Mis vehículos" (`/cliente/vehiculos`), la primera pestaña de la barra inferior; en escritorio, "Mi panel" (`/cliente`), que por debajo de 1024 px redirige a Mis vehículos.
 - El menú móvil de taller y admin sigue `movil/m-menu.png`: sin "Panel" (el logo lleva al inicio) y sin el título de la primera sección.
 - **Mi cuenta del cliente (M2-P5):** se adelantó una versión mínima de `movil/m-cuenta.png` (nombre, email, cambio de contraseña y "Cerrar sesión") para que en el celular se pueda cerrar sesión antes de M3-P6. Hasta entonces se llega desde el placeholder de Mis vehículos; M3-P6 suma el DNI y el acceso desde la lista de vehículos.
+- **Usuarios (M2-P7):**
+  - La contraseña temporal se muestra en un diálogo propio: mono de 20 px, botón "Copiar", aviso de que se ve una sola vez y "Listo".
+  - "Restablecer contraseña" va al pie del diálogo de edición, con confirmación, y no aparece en la propia cuenta, igual que el cambio de rol.
+  - Reactivar también pide confirmación.
+  - Si una búsqueda no encuentra nada, la tabla lo dice en una fila: el vacío de `estados/usuarios-vacio.png` es sólo para cuando no hay otros empleados.
+  - A 390 px la tabla se desplaza dentro de su tarjeta.
 - **Menú de usuario (M2-P5, sin imagen):** la tarjeta del pie del menú abre un menú con "Cambiar contraseña" (diálogo con el formulario de `movil/m-cuenta.png`) y "Cerrar sesión"; el del cliente suma "Mi cuenta".
 - `app/config.png`, `usuarios.png` e `intervalos.png` cuelgan de un grupo "Administración" del menú; el plan las ubica en `/admin/agenda`, `/admin/usuarios` y `/admin/catalogo/intervalos`.
 - Los textos de error de acceso son siempre genéricos: no revelan si falla el email o la contraseña, ni si un documento ya existe.
