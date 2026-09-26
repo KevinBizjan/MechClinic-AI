@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | **Objetivo** | Un usuario de cualquiera de los 3 roles (ADMIN, MECANICO, CLIENTE) inicia sesión en una URL pública con HTTPS y ve sólo su sección. Recorre todas las capas: SPA → Caddy → API → PostgreSQL. |
-| **Responsables** | Sebastian (API: P1–P3, P6) · Valentino (web: P4, P5, P7) · Kevin (deploy: P8) |
+| **Responsable** | Sebastian (P1–P8; Kevin aporta los pasos manuales de P8) |
 | **Depende de** | M1 |
 | **Cierra en el TFI** | **RF7** (control de acceso y roles) · parte de RNF3 y RNF4 · arquitectura en capas |
 | **Decisiones previas** | #3 y #11 de [README §5](README.md#5-decisiones-de-negocio-pendientes-gates) |
 | **Etapa** | A |
 
-> Sebastian y Valentino pueden trabajar en paralelo desde el primer día: la web arranca con páginas placeholder y se conecta a la API cuando P2 esté mergeado.
+> Lo hace una sola persona, en orden de P1 a P8. M3 arranca cuando M2 esté mergeado (ver [README §2](README.md#2-etapas-y-trabajo-en-paralelo)).
 
 ---
 
@@ -51,7 +51,7 @@ Tests de integración: login correcto e incorrecto, usuario inactivo, refresh co
 
 ---
 
-### M2-P4 · Base de la web · 🧭 · Valentino
+### M2-P4 · Base de la web · 🧭 · Sebastian
 
 ```text
 Construí apps/web según docs/02 §12 y docs/01 §1: Vite + React 19 + TypeScript + Tailwind 4 + shadcn/ui (init y componentes button, input, label, card, form, dialog, dropdown-menu, sonner) + React Router 7 en modo librería + TanStack Query 5 + lucide-react.
@@ -65,7 +65,7 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 
 ---
 
-### M2-P5 · Sesión en el frontend · 🧭 · Valentino
+### M2-P5 · Sesión en el frontend · 🧭 · Sebastian
 
 ```text
 Implementá la sesión en apps/web (docs/02 §8 y §12):
@@ -92,7 +92,7 @@ Tests de integración, incluido el 403 para MECANICO y CLIENTE, que el login fun
 
 ---
 
-### M2-P7 · Gestión de usuarios (web) · Valentino
+### M2-P7 · Gestión de usuarios (web) · Sebastian
 
 ```text
 Pantalla /admin/usuarios: tabla (shadcn Data Table) con búsqueda y paginación, alta de empleado en un diálogo (rol ADMIN o MECANICO), edición, y activar/desactivar con confirmación. Hooks de TanStack Query en features/usuarios/api.ts, con invalidación después de cada mutación.
@@ -104,7 +104,7 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 
 ---
 
-### M2-P8 · Contenedores y deploy del esqueleto · 🧭 · Kevin
+### M2-P8 · Contenedores y deploy del esqueleto · 🧭 · Sebastian
 
 > Pasos manuales previos: proyecto en Supabase (verificar `citext` y `btree_gist`), VPS y dominio.
 
