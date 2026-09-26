@@ -7,13 +7,13 @@ import { z } from 'zod';
 export const dniSchema = z
   .string()
   .transform((valor) => valor.replace(/[.\s]/g, ''))
-  .pipe(z.string().regex(/^\d{7,8}$/, 'El DNI tiene 7 u 8 dígitos.'));
+  .pipe(z.string().regex(/^\d{7,8}$/, 'Ingresá 7 u 8 números, sin puntos.'));
 
 /** Teléfono: se quitan espacios, guiones y paréntesis; admite un + inicial y de 8 a 15 dígitos. */
 export const telefonoSchema = z
   .string()
   .transform((valor) => valor.replace(/[\s()-]/g, ''))
-  .pipe(z.string().regex(/^\+?\d{8,15}$/, 'Ingresá un teléfono válido, con código de área.'));
+  .pipe(z.string().regex(/^\+?\d{8,15}$/, 'Ingresá un teléfono válido.'));
 
 /** Nombre o apellido de una persona: sin espacios alrededor y no vacío. */
 export const nombrePersonaSchema = (campo: string) =>

@@ -1,8 +1,9 @@
 import type { RolUsuario } from '@taller/shared';
 import { NavLink } from 'react-router';
 import { Logo } from '@/components/Logo';
+import { MenuUsuario } from '@/features/auth/components/MenuUsuario';
 import { cn } from '@/lib/utils';
-import { DESCRIPCION_ROL, type EntradaMenu, INICIO_POR_ROL, MENU_POR_ROL } from '../navegacion';
+import { type EntradaMenu, INICIO_POR_ROL, MENU_POR_ROL } from '../navegacion';
 
 export function ChipIa() {
   return (
@@ -38,19 +39,6 @@ export function EnlaceMenu({ entrada, onNavegar }: { entrada: EntradaMenu; onNav
         </>
       )}
     </NavLink>
-  );
-}
-
-/** Tarjeta del pie del menú. Hasta M2-P5 no hay sesión: muestra sólo el rol. */
-export function TarjetaUsuario({ rol }: { rol: RolUsuario }) {
-  const descripcion = DESCRIPCION_ROL[rol];
-  return (
-    <div className="flex items-center gap-3 px-2 py-1">
-      <span className="grid size-[34px] place-items-center rounded-full bg-lateral-activo text-[13px] font-bold text-white">
-        {descripcion.charAt(0)}
-      </span>
-      <span className="text-sm font-semibold text-white">{descripcion}</span>
-    </div>
   );
 }
 
@@ -101,8 +89,8 @@ export function MenuLateral({ rol }: { rol: RolUsuario }) {
       <nav aria-label="Menú principal" className="mt-6 flex-1 overflow-y-auto">
         <SeccionesMenu rol={rol} />
       </nav>
-      <div className="mt-4 border-t border-lateral-borde pt-4">
-        <TarjetaUsuario rol={rol} />
+      <div className="mt-4 border-t border-lateral-borde pt-3">
+        <MenuUsuario />
       </div>
     </aside>
   );

@@ -1,16 +1,19 @@
 import type { RolUsuario } from '@taller/shared';
-import { Menu, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useLogout } from '@/features/auth/api';
+import { MenuUsuario } from '@/features/auth/components/MenuUsuario';
 import { INICIO_POR_ROL } from '../navegacion';
-import { SeccionesMenu, TarjetaUsuario } from './MenuLateral';
+import { SeccionesMenu } from './MenuLateral';
 
 /** Menú del taller y del admin en móvil (movil/m-menu.png): panel oscuro de 316 px sobre fondo atenuado. */
 export function MenuMovil({ rol }: { rol: RolUsuario }) {
   const [abierto, setAbierto] = useState(false);
+  const logout = useLogout();
   const cerrar = () => setAbierto(false);
 
   return (
@@ -47,12 +50,20 @@ export function MenuMovil({ rol }: { rol: RolUsuario }) {
             </Button>
           </SheetClose>
         </div>
-        <div className="mt-5 rounded-card border border-lateral-borde bg-lateral-tarjeta p-2">
-          <TarjetaUsuario rol={rol} />
+        <div className="mt-5 rounded-card border border-lateral-borde bg-lateral-tarjeta p-1.5">
+          <MenuUsuario />
         </div>
         <nav aria-label="Menú principal" className="mt-5 flex-1 overflow-y-auto">
           <SeccionesMenu rol={rol} onNavegar={cerrar} sinInicio />
         </nav>
+        <Button
+          variant="ghost"
+          onClick={() => logout.mutate()}
+          className="mt-4 h-12 w-full justify-start gap-3 border border-lateral-borde px-4 text-[15px] font-normal text-lateral-texto hover:bg-lateral-hover hover:text-white"
+        >
+          <LogOut className="size-[18px]" aria-hidden="true" />
+          Cerrar sesión
+        </Button>
       </SheetContent>
     </Sheet>
   );

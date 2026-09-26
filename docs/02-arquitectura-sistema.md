@@ -469,7 +469,7 @@ Un único marco parametrizado por el rol de la sesión (design-tokens §6): un A
 | `/cliente/vehiculos` | Mis vehículos | CLIENTE | M3-P6 |
 | `/cliente/turnos` · `/cliente/presupuestos` · `/cliente/historial` | Turnos, presupuestos e historial propios | CLIENTE | M4-P8 · M5-P8 · M6-P6 |
 | `/cliente/asistente` | Asistente IA (triaje y consulta) | CLIENTE | M7-P7 y M8-P3 |
-| `/cliente/cuenta` | Mi cuenta (cambio de contraseña) | CLIENTE | M3-P6 |
+| `/cliente/cuenta` | Mi cuenta: datos, cambio de contraseña y cierre de sesión | CLIENTE | M2-P5 (mínima) y M3-P6 (DNI) |
 
 `/taller/asistente` figura en el menú de las imágenes, pero ningún prompt del plan la implementa: M7-P7 y M8-P3 sólo cubren `/cliente/asistente`. Hay que decidir qué muestra (o quitarla del menú) antes de M7.
 

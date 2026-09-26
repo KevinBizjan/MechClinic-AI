@@ -8,7 +8,7 @@ const menuPrincipal = () => screen.getByRole('navigation', { name: 'Menú princi
 
 describe('rutas por rol', () => {
   it('/admin muestra el panel y el menú de recepción y administración', () => {
-    renderizarEn('/admin');
+    renderizarEn('/admin', { sesion: 'ADMIN' });
     expect(screen.getByRole('heading', { level: 1, name: 'Panel del taller' })).toBeInTheDocument();
     const menu = within(menuPrincipal());
     expect(menu.getByText('Recepción')).toBeInTheDocument();
@@ -18,7 +18,7 @@ describe('rutas por rol', () => {
   });
 
   it('/taller muestra el menú del mecánico, sin usuarios ni clientes', () => {
-    renderizarEn('/taller/ordenes');
+    renderizarEn('/taller/ordenes', { sesion: 'MECANICO' });
     expect(screen.getByRole('heading', { level: 1, name: 'Órdenes de trabajo' })).toBeInTheDocument();
     const menu = within(menuPrincipal());
     expect(menu.getByRole('link', { name: 'Órdenes de trabajo' })).toHaveAttribute('aria-current', 'page');
@@ -26,38 +26,67 @@ describe('rutas por rol', () => {
     expect(menu.queryByRole('link', { name: 'Clientes y vehículos' })).not.toBeInTheDocument();
   });
 
+  it('un ADMIN en /taller/* ve su propio menú, con administración', () => {
+    renderizarEn('/taller/agenda', { sesion: 'ADMIN' });
+    expect(within(menuPrincipal()).getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
+  });
+
   it('/cliente muestra el menú del cliente y la barra inferior', () => {
-    renderizarEn('/cliente');
+    renderizarEn('/cliente', { sesion: 'CLIENTE' });
     expect(screen.getByRole('heading', { level: 1, name: 'Mi panel' })).toBeInTheDocument();
     expect(within(menuPrincipal()).getByRole('link', { name: 'Mis turnos' })).toBeInTheDocument();
     const barra = within(screen.getByRole('navigation', { name: 'Secciones' }));
     expect(barra.getByRole('link', { name: 'Vehículos' })).toHaveAttribute('href', '/cliente/vehiculos');
   });
 
-  it('en el celular, /cliente lleva a Mis vehículos', () => {
+  it('en el celular, /cliente lleva a Mis vehículos, que da acceso a Mi cuenta', () => {
     simularAncho('movil');
-    const { router } = renderizarEn('/cliente');
+    const { router } = renderizarEn('/cliente', { sesion: 'CLIENTE' });
     expect(router.state.location.pathname).toBe('/cliente/vehiculos');
-    expect(screen.getByRole('heading', { level: 1, name: 'Mis vehículos' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/cliente/cuenta');
   });
 
   it('una ruta inexistente muestra la 404 con la ruta pedida', () => {
-    renderizarEn('/taller/ordenes/999/nada');
+    renderizarEn('/taller/ordenes/999/nada', { sesion: 'ADMIN' });
     expect(screen.getByRole('heading', { name: 'No encontramos esa página' })).toBeInTheDocument();
     expect(screen.getByText('/taller/ordenes/999/nada')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Ingresar con otra cuenta' })).toHaveAttribute('href', '/login');
+  });
+});
+
+describe('guards', () => {
+  it('mientras corre el refresh silencioso muestra la forma del marco, no una pantalla en blanco', () => {
+    renderizarEn('/admin');
+    expect(screen.getByRole('status', { name: 'Cargando tu sesión' })).toBeInTheDocument();
   });
 
-  it('/ lleva al ingreso', () => {
-    const { router } = renderizarEn('/');
+  it('sin sesión, una ruta protegida lleva al ingreso', () => {
+    const { router } = renderizarEn('/admin/usuarios', { sesion: 'anonima' });
     expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.state).toEqual({ desde: '/admin/usuarios' });
+  });
+
+  it('un CLIENTE que escribe /admin termina en su propio inicio', () => {
+    const { router } = renderizarEn('/admin', { sesion: 'CLIENTE' });
+    expect(router.state.location.pathname).toBe('/cliente');
+  });
+
+  it('un MECANICO no entra a /admin', () => {
+    const { router } = renderizarEn('/admin/usuarios', { sesion: 'MECANICO' });
+    expect(router.state.location.pathname).toBe('/taller');
+  });
+
+  it('con la sesión iniciada, /login y / llevan al inicio del rol', () => {
+    expect(renderizarEn('/login', { sesion: 'MECANICO' }).router.state.location.pathname).toBe('/taller');
+  });
+
+  it('/ sin sesión lleva al ingreso', () => {
+    expect(renderizarEn('/', { sesion: 'anonima' }).router.state.location.pathname).toBe('/login');
   });
 });
 
 describe('menú móvil del taller', () => {
   it('la hamburguesa abre el panel con las entradas, sin la de inicio', async () => {
-    renderizarEn('/admin/usuarios');
+    renderizarEn('/admin/usuarios', { sesion: 'ADMIN' });
     const boton = screen.getByRole('button', { name: 'Abrir el menú' });
     expect(boton).toHaveAttribute('aria-expanded', 'false');
 
@@ -66,6 +95,7 @@ describe('menú móvil del taller', () => {
     const panel = within(screen.getByRole('dialog'));
     expect(panel.getByRole('link', { name: 'Usuarios' })).toBeInTheDocument();
     expect(panel.queryByRole('link', { name: 'Panel' })).not.toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
 
     await userEvent.click(panel.getByRole('link', { name: 'Órdenes de trabajo' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

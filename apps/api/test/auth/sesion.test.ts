@@ -94,6 +94,15 @@ describe('POST /api/v1/auth/cambiar-password', () => {
     expect(res.body.details[0].campo).toBe('body.passwordNueva');
   });
 
+  it('rechaza una contraseña nueva igual a la actual', async () => {
+    const { app, accessToken } = await sesionIniciada();
+    const res = await cambiarPassword(app, accessToken, { passwordActual: CLAVE, passwordNueva: CLAVE });
+    expect(res.status).toBe(400);
+    expect(res.body.details).toEqual([
+      { campo: 'body.passwordNueva', mensaje: 'Tiene que ser distinta de la actual.' },
+    ]);
+  });
+
   it('sin token responde 401', async () => {
     const res = await request(appDeTest())
       .post('/api/v1/auth/cambiar-password')

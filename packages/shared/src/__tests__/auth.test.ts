@@ -102,6 +102,16 @@ describe('registroSchema', () => {
 });
 
 describe('cambiarPasswordSchema', () => {
+  it('exige que la nueva sea distinta de la actual', () => {
+    const resultado = cambiarPasswordSchema.safeParse({
+      passwordActual: 'misma-clave',
+      passwordNueva: 'misma-clave',
+    });
+    expect(resultado.error?.issues).toEqual([
+      expect.objectContaining({ path: ['passwordNueva'], message: 'Tiene que ser distinta de la actual.' }),
+    ]);
+  });
+
   it('aplica la política de contraseñas sólo a la nueva', () => {
     expect(cambiarPasswordSchema.safeParse({ passwordActual: 'x', passwordNueva: '12345678' }).success).toBe(
       true,
