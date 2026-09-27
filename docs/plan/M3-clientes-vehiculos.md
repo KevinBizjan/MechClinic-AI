@@ -11,14 +11,76 @@
 
 ---
 
+## Antes de empezar M3
+
+M2 está en `main` (ver sus notas de implementación en [M2-api-auth-web.md](M2-api-auth-web.md)). Esta sección dice qué dejó para reutilizar y qué hay que crear o decidir antes de cada prompt, para no duplicar piezas ni pisar el registro web, que ya usa este módulo.
+
+### Puesta en marcha
+
+- Node **24** y pnpm **10.34.5** (`engineStrict`: con otra versión `pnpm install` falla). Con nvm-windows: `nvm install 24`, `nvm use 24` y `corepack enable pnpm`.
+- `pnpm install`, `docker compose up -d`, `pnpm --filter api db:reset` y `pnpm --filter api db:seed`.
+- `pnpm dev` levanta la API y la web.
+- **Usuarios demo:** todos con la clave de `SEED_ADMIN_PASSWORD`.
+  - El admin de `SEED_ADMIN_EMAIL`.
+  - Los mecánicos `mecanico1@taller.local` y `mecanico2@taller.local`.
+  - La cliente con cuenta web `lucia.fernandez@example.com`.
+- `pnpm test` necesita Docker levantado: los tests de integración corren contra `taller_test`.
+
+### Lo que ya existe y se reutiliza
+
+| Pieza | Dónde | Para qué prompt |
+|---|---|---|
+| `dniSchema`, `telefonoSchema`, `nombrePersonaSchema` | `packages/shared/src/schemas/clientes.ts` | P1 los completa. El registro web usa `dniSchema`: no cambiar su comportamiento |
+| `emailSchema`, `idParamsSchema`, `paginacionQuerySchema`, `paginado(item)` | `packages/shared/src/schemas/comun.ts` | P1 a P3 (búsquedas paginadas `{ data, meta }`, docs/02 §10.1) |
+| `ClientesVehiculosService` (`existeClienteConDocumento`, `crearCliente`, `perfilPorUsuario`) y `ClientesRepository` | `apps/api/src/modules/clientes-vehiculos/` | P2 y P3 los extienden. `AuthService.registro` llama a `crearCliente` dentro de su transacción: si cambia la firma, actualizar el registro |
+| `generarPasswordTemporal()` | `apps/api/src/shared/claves.ts` | P2: "Habilitar acceso web" |
+| `UsuariosService.crearCuenta({ email, password, rol }, tx)` y `existeEmail` | `apps/api/src/modules/usuarios/usuarios.service.ts` | P2: crear el usuario CLIENTE sin tocar el repositorio de usuarios (docs/02 §4) |
+| `authenticate`, `requireRole`, `actorDe`, `validate`, `RequestValidado` | `apps/api/src/shared/http/` | P2 y P3. Modelo: `modules/usuarios/usuarios.routes.ts` y `usuarios.controller.ts` |
+| `Actor` con `clienteId` | `apps/api/src/shared/types.ts` | Autorización por propiedad: un CLIENTE sólo ve lo suyo; lo ajeno es 404 (CLAUDE.md §6) |
+| `datosErrorPostgres` | `apps/api/src/shared/errors/postgres.ts` | Convertir un `23505` en un 409 propio del dominio, sin exponer el constraint (modelo: `REGISTRO_RECHAZADO`, `EMAIL_EN_USO`) |
+| `appDeTest`, `crearCuentaEmpleado`, `crearCuentaCliente`, `login` y las factories | `apps/api/test/` | Tests de integración por regla |
+| `http(ruta, { schema })`, `ErrorApi`, `aplicarErroresDeCampo` | `apps/web/src/lib/` | Hooks de P4 a P6. Modelo: `features/usuarios/api.ts` |
+| `Confirmacion`, `EstadoCargando`/`Vacio`/`Error`, `CampoTexto`, `AvisoSistema` | `apps/web/src/components/` | Confirmaciones y los tres estados de datos de cada pantalla |
+| `TablaEmpleados`, `PaginaUsuarios` | `apps/web/src/features/usuarios/` | Modelo de Data Table con búsqueda y paginación en la URL (P4) |
+| `DialogoPasswordTemporal` | `apps/web/src/features/usuarios/components/` | P4: la temporal de "Habilitar acceso web". Moverlo a `components/` al reutilizarlo |
+| `PaginaMiCuenta` (`/cliente/cuenta`) y `FormularioCambiarPassword` | `apps/web/src/features/auth/` | P6: sumar el DNI a la tarjeta de datos |
+| `formatearUltimoAcceso` | `apps/web/src/lib/fechas.ts` | Fechas en la hora del taller |
+
+### Lo que hay que crear o decidir antes de cada prompt
+
+1. **P1:**
+   - Completar el documento según el tipo en `clientes.ts`: CUIT con dígito verificador y pasaporte, con un schema discriminado por `tipoDocumento`.
+   - Crear `vehiculos.ts`: patente V-1 (una sola normalización para la API, la web y el asistente) y año V-7.
+2. **P2:**
+   - `POST /clientes/:id/acceso-web` vive en `clientes-vehiculos`. En una transacción crea la cuenta con `usuariosService.crearCuenta(…, tx)` y guarda `clientes.usuario_id` con su propio repositorio.
+   - Si el email ya tiene usuario, responde 409 `EMAIL_EN_USO`.
+   - La temporal se devuelve una sola vez, con `Cache-Control: no-store`, como en `usuarios.controller.ts`.
+3. **P2 y V-5, "desactivar cliente":** `clientes` **no tiene** columna `activo`. docs/requisitos/01 la plantea sólo "si se necesitara". Si se decide sumarla, es una migración nueva: seguir el protocolo del README §4 (avisar al equipo) y actualizar docs/03 en el mismo PR.
+4. **Rutas que faltan definir** en `apps/web/src/app/router.tsx` y en la tabla de docs/02 §12.1:
+   - `/taller/clientes/:id`: la ficha del cliente de P4.
+   - `/cliente/vehiculos/:id`: la ficha que abre el cliente en P6.
+   - `/taller/vehiculos/:id` ya está en la tabla y falta crearla en el router (P5).
+   - Hoy `/taller/clientes` y `/cliente/vehiculos` son placeholders: `MisVehiculosPendiente` conserva el acceso a "Mi cuenta", que la pantalla real de P6 tiene que mantener (`movil/m-vehiculos.png`).
+5. **Menú y permisos:** "Clientes y vehículos" sólo aparece en el menú del ADMIN (design-tokens §6). El MECANICO tiene lectura por la API (`requireRole('ADMIN', 'MECANICO')` en los GET) pero no esa entrada del menú.
+6. **P5, componentes nuevos** en `apps/web/src/components/`:
+   - `PatenteInput`: normaliza mientras se escribe con el schema de P1.
+   - `PatenteBadge`: el estilo de patente de design-tokens §4.
+7. **P5, buscador global por patente:** va en el espacio reservado a la derecha de la barra superior de `apps/web/src/app/layouts/MarcoApp.tsx`, sólo para ADMIN y MECANICO.
+8. **P6:** para el DNI en Mi cuenta hace falta que el CLIENTE pueda leer su propio registro (`GET /clientes/:id` con su `clienteId`, docs/requisitos/01 §2).
+
+### Cuidados
+
+- **shadcn:** al agregar componentes con el CLI, el CLI reescribe `cn` desde el paquete npm `cn` y lo instala, porque TypeScript 7 no tiene `baseUrl` para resolver `@/lib/utils`. `pnpm lint` lo rechaza (`noRestrictedImports`). Hay que correr `pnpm remove cn` y cambiar el import a `@/lib/utils`. Si el CLI pregunta si pisa `button.tsx`, responder que no: está adaptado a los tokens.
+- **Tests de la web:** Radix necesita el polyfill de `ResizeObserver` y `matchMedia`, que ya está en `apps/web/src/test/setup.ts`. `renderizarEn(ruta, { sesion })` y `simularApi` (`apps/web/src/test/`) arman la sesión y la API falsa.
+- **Textos:** los de error y de validación salen de las imágenes. Rojo, amarillo y verde sólo para la criticidad (CLAUDE.md §7).
+- **Migraciones:** no hacen falta para M3, salvo la decisión del punto 3.
+- **Pendiente fuera de M3:** `/taller/asistente` está en el menú pero sin hito (docs/02 §12.1). Se decide antes de M7.
+
+---
+
 ### M3-P1 · Schemas compartidos
 
-> **Ya existe desde M2-P2:**
-> - `packages/shared/src/schemas/clientes.ts` con `dniSchema`, `telefonoSchema` y `nombrePersonaSchema`, que usa el registro web.
-> - `schemas/comun.ts` con `emailSchema`.
-> - El esqueleto de `modules/clientes-vehiculos` (`ClientesVehiculosService` y `ClientesRepository`).
->
-> Acá se completan (CUIT, pasaporte, documento según tipo y DTOs); no se crean de cero.
+> Lo que ya existe de este prompt está en "Antes de empezar M3": acá se **completa**, no se crea de cero.
 
 ```text
 En packages/shared/src/schemas/ creá clientes.ts y vehiculos.ts según docs/requisitos/01-vehicular-clientes.md: normalización y validación de patente (V-1, formato viejo y Mercosur), año (V-7, hasta el año actual + 1), documento según tipo (DNI 7-8 dígitos, CUIT 11 dígitos con dígito verificador, pasaporte alfanumérico), teléfono y email. DTOs de request y de response, incluida la ficha técnica.
