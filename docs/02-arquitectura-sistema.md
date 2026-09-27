@@ -487,7 +487,7 @@ flowchart LR
 - **Prod:** `infra/docker-compose.prod.yml` con dos servicios, `caddy` (imagen con el `dist/` de la SPA + `Caddyfile`) y `api`, ambos con `restart: unless-stopped` y healthcheck. La BD es Supabase (externa).
 - **Migraciones:** se aplican en el entrypoint de la API antes de arrancar. Es válido porque hay una única instancia; las migraciones deben ser *forward-only* y compatibles hacia atrás.
 - **Backups:** además de los de Supabase, un `pg_dump` diario comprimido a almacenamiento externo (el plan gratuito de Supabase no ofrece restauración a un punto en el tiempo).
-- **Imagen de la API:** multi-stage sobre `node:24-slim` (Debian, para que `bcrypt` use binarios precompilados), usuario no root, sólo dependencias de producción.
+- **Imagen de la API:** multi-stage sobre `node:24-slim` (Debian, para que `bcrypt` use binarios precompilados), usuario no root, sólo dependencias de producción. El código es un bundle de esbuild (`apps/api/scripts/build.ts`) porque `tsc` no puede emitirlo: imports sin extensión y `@taller/shared` exporta TypeScript fuente, así que se empaqueta y el resto de las dependencias queda externo. Archivos y pasos manuales del deploy: [`infra/README.md`](../infra/README.md).
 
 ## 14. Estrategia de pruebas
 

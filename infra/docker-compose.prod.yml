@@ -1,0 +1,53 @@
+# Producción (docs/02 §13): Caddy (SPA + proxy de /api) y la API. La base es Supabase, externa.
+# En el servidor:   docker compose -f infra/docker-compose.prod.yml pull && docker compose -f infra/docker-compose.prod.yml up -d
+# Para probar local: docker compose -f infra/docker-compose.prod.yml up --build   (ver infra/README.md)
+name: mechclinic-prod
+
+services:
+  api:
+    image: ${IMAGEN_API:-ghcr.io/kevinbizjan/mechclinic-ai-api:latest}
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    # Variables del servidor (plantilla: infra/.env.example). Nunca se commitea.
+    env_file: .env
+    volumes:
+      # Certificado CA de Supabase para verificar el TLS de la base (infra/README.md, paso 2).
+      - ./certs:/app/certs:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  caddy:
+    image: ${IMAGEN_WEB:-ghcr.io/kevinbizjan/mechclinic-ai-web:latest}
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      SITIO: ${SITIO:-http://localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      # Certificados de Let's Encrypt: sin este volumen se pedirían de nuevo en cada reinicio.
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      # La API de administración de Caddy responde igual con HTTP o HTTPS en el sitio.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  caddy_data:
+  caddy_config:

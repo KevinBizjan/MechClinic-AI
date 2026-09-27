@@ -8,6 +8,11 @@ export default defineConfig({
     // '/src' es relativo a la raíz del proyecto: evita depender de los tipos de Node en el tsconfig del navegador.
     alias: { '@': '/src' },
   },
+  build: {
+    // Las fuentes nunca en línea: la CSP de producción sólo permite font-src 'self' (infra/Caddyfile), y
+    // Vite convertiría en data: los subconjuntos de menos de 4 KB.
+    assetsInlineLimit: (archivo) => (/\.woff2?$/.test(archivo) ? false : undefined),
+  },
   server: {
     port: 5173,
     strictPort: true,

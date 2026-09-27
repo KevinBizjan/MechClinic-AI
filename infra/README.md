@@ -1,0 +1,87 @@
+# Deploy de producción
+
+Dos contenedores en un VPS (docs/02 §13): **Caddy** sirve la SPA, hace de proxy de `/api/*` y saca el certificado HTTPS; la **API** migra la base, siembra lo básico y arranca. La base es **Supabase**, externa. Las imágenes las publica el CI en GHCR con cada push a `main`.
+
+```
+Internet ──443──▶ caddy (SPA + /api/*) ──▶ api:3000 ──TLS──▶ Supabase (Postgres 17)
+```
+
+| Archivo | Qué es |
+|---|---|
+| `docker-compose.prod.yml` | Los dos servicios, con healthcheck y `restart: unless-stopped` |
+| `Caddyfile` | Sitio, proxy, fallback de la SPA, headers de seguridad (HSTS, CSP, `frame-ancestors 'none'`) y cache |
+| `.env.example` | Plantilla de las variables del servidor: se copia a `infra/.env` |
+| `../apps/api/Dockerfile` | API: bundle de esbuild sobre `node:24-slim`, usuario sin privilegios, sólo dependencias de producción |
+| `../apps/web/Dockerfile` | Build de Vite copiado a una imagen `caddy:2` |
+
+## Pasos manuales (una sola vez)
+
+Los hace quien tiene las cuentas (Kevin, `docs/plan/README.md` §6).
+
+### 1. Proyecto en Supabase
+
+1. Crear el proyecto (PostgreSQL 17), en la región más cercana al VPS.
+2. En *Database → Extensions*, habilitar **`citext`** y **`btree_gist`**. Las migraciones las crean con `CREATE EXTENSION IF NOT EXISTS`, pero en Supabase conviene confirmar que están disponibles antes del primer deploy.
+3. No usar Supabase Auth, Storage policies, PostgREST ni RLS: la API es el único acceso a los datos (docs/01 §2).
+
+### 2. Cadena de conexión
+
+- Usar el **session pooler, puerto 5432** (*Connect → Session pooler*). Nunca el *transaction pooler* (6543): no soporta prepared statements ni sesiones (docs/01 §2).
+- **SSL:** el driver `pg` 8 toma `sslmode=require` como `verify-full`, así que necesita el certificado de la CA de Supabase:
+  1. Descargarlo desde *Database → Settings → SSL Configuration*.
+  2. Guardarlo en el VPS como `infra/certs/supabase-ca.crt` (la carpeta se monta en `/app/certs` y está en `.gitignore`).
+  3. `DATABASE_URL=postgres://postgres.<proyecto>:<clave>@<host-del-pooler>:5432/postgres?sslmode=verify-full&sslrootcert=/app/certs/supabase-ca.crt`
+- **A validar en el primer deploy**: si la verificación falla, la alternativa (conexión cifrada sin verificar el certificado) es `?sslmode=require&uselibpqcompat=true`. Dejarlo anotado en este README si hay que usarla.
+
+### 3. VPS
+
+1. Docker Engine con Compose v2.
+2. Firewall: abiertos sólo **80** y **443** (TCP, y 443/UDP para HTTP/3). El puerto 3000 de la API **no** se publica: sólo Caddy la ve, por la red interna.
+3. Clonar el repo (sólo se usa `infra/`) y crear `infra/.env` desde `infra/.env.example`:
+   - `SITIO` y `APP_URL` con el dominio.
+   - `JWT_ACCESS_SECRET` con `openssl rand -hex 32`.
+   - `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` para crear el primer administrador.
+   - `GEMINI_*` y `S3_*`: `env.ts` las exige en production; hasta M6 y M7 pueden quedar con los valores provisorios de la plantilla.
+4. Si el repo de GHCR es privado: `docker login ghcr.io` con un token con permiso `read:packages`.
+
+### 4. DNS
+
+Un registro **A** (y **AAAA** si el VPS tiene IPv6) del dominio a la IP del VPS. Caddy pide el certificado de Let's Encrypt en el primer arranque; necesita que el DNS ya apunte y que el puerto 80 esté abierto.
+
+### 5. Primer deploy
+
+```bash
+docker compose -f infra/docker-compose.prod.yml pull
+docker compose -f infra/docker-compose.prod.yml up -d
+docker compose -f infra/docker-compose.prod.yml ps        # api y caddy en "healthy"
+docker compose -f infra/docker-compose.prod.yml logs api  # "Migraciones al día", "Administrador: creado", "API escuchando"
+curl -I https://<dominio>                                  # 200, con Strict-Transport-Security
+```
+
+Después: ingresar con el admin, **cambiarle la contraseña** desde el menú de usuario, borrar `SEED_ADMIN_*` de `infra/.env` y reiniciar la API (`up -d`).
+
+## Actualizar
+
+Cada push a `main` publica `:latest` y `:<sha>` de las dos imágenes. En el VPS:
+
+```bash
+docker compose -f infra/docker-compose.prod.yml pull && docker compose -f infra/docker-compose.prod.yml up -d
+```
+
+Las migraciones corren solas al arrancar la API (son forward-only, CLAUDE.md §4). Para volver a una versión anterior, fijar `IMAGEN_API` e `IMAGEN_WEB` en `infra/.env` con el tag `:<sha>`.
+
+## Probar la producción en local
+
+Mismas imágenes, contra la base de desarrollo, en `http://localhost` (sin TLS). Con `docker compose up -d` (Postgres de desarrollo) andando:
+
+```bash
+cp infra/.env.example infra/.env
+# En infra/.env:
+#   SITIO=http://localhost
+#   APP_URL=http://localhost
+#   DATABASE_URL=postgres://postgres:postgres@host.docker.internal:5432/taller
+#   JWT_ACCESS_SECRET=<32+ caracteres>
+docker compose -f infra/docker-compose.prod.yml up --build -d
+```
+
+Abrir `http://localhost` e ingresar con el admin del seed. La cookie de refresh es `Secure` en production, pero los navegadores la aceptan en `localhost`. Para bajar todo: `docker compose -f infra/docker-compose.prod.yml down` (no toca los volúmenes de desarrollo).

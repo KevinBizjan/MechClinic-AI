@@ -1,0 +1,19 @@
+# Contexto de build de las imágenes (apps/api/Dockerfile y apps/web/Dockerfile, contexto en la raíz).
+# Nada de secretos ni de artefactos locales: las dependencias se instalan adentro, desde el lockfile.
+**/node_modules
+**/dist
+**/coverage
+**/.vitest
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.vs
+.vscode
+.idea
+.claude
+docs
+infra/docker-compose*.yml
+infra/*.md
+**/*.log

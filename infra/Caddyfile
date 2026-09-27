@@ -1,0 +1,38 @@
+# Borde de producción (docs/02 §13, ADR-005): SPA y API bajo el mismo origen, así no hace falta CORS y la
+# cookie de refresh puede ser SameSite=Strict. SITIO es el dominio (Caddy obtiene el certificado de
+# Let's Encrypt solo); para probar local sin TLS, SITIO=http://localhost.
+
+{$SITIO:http://localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Scripts sólo propios; 'unsafe-inline' sólo en estilos porque Radix y sonner usan atributos style.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# La cámara queda habilitada sólo para el propio sitio: las fotos del historial (M6).
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /api/* {
+		# La API toma la IP real de X-Forwarded-For porque confía en la red privada de Docker (trust proxy).
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+
+		# Los assets de Vite llevan hash en el nombre: se pueden cachear para siempre. El resto (index.html y
+		# las rutas de la SPA) se revalida siempre, para que un deploy se vea enseguida. `header` corre antes
+		# que try_files, por eso el matcher es por lo que no es asset y no por /index.html.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@spa not path /assets/*
+		header @spa Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
+}
