@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { count, eq } from 'drizzle-orm';
 import pino from 'pino';
 import request from 'supertest';
@@ -116,7 +117,7 @@ describe('POST /api/v1/auth/registro', () => {
       usuariosService,
       clientesQueFallan,
       new RefreshTokensRepository(db),
-      new AccessTokens('secreto-de-prueba-de-al-menos-32-caracteres', '15m'),
+      new AccessTokens(randomBytes(32).toString('hex'), '15m'),
       7,
       pino({ level: 'silent' }),
     );

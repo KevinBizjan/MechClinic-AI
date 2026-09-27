@@ -1,8 +1,10 @@
+import { randomBytes } from 'node:crypto';
 import { SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
 import { AccessTokens } from '../access-tokens';
 
-const SECRETO = 'secreto-de-prueba-de-al-menos-32-caracteres';
+// Secretos generados al correr: ninguna credencial queda escrita en el repo (CLAUDE.md §6).
+const SECRETO = randomBytes(32).toString('hex');
 const tokens = new AccessTokens(SECRETO, '15m');
 
 async function error401(promesa: Promise<unknown>) {
@@ -48,7 +50,7 @@ describe('AccessTokens', () => {
   });
 
   it('rechaza un token firmado con otro secreto', async () => {
-    const ajeno = new AccessTokens('otro-secreto-de-al-menos-32-caracteres-xx', '15m');
+    const ajeno = new AccessTokens(randomBytes(32).toString('hex'), '15m');
     await error401(tokens.verificar(await ajeno.firmar({ usuarioId: 1, rol: 'ADMIN', empleadoId: 1 })));
   });
 

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import pino from 'pino';
 import request from 'supertest';
@@ -8,7 +9,7 @@ import type { Actor } from '../../types';
 import { actorDe, crearAuthenticate, requireRole } from '../autenticacion';
 import { errorHandler } from '../error-handler';
 
-const SECRETO = 'secreto-de-prueba-de-al-menos-32-caracteres';
+const SECRETO = randomBytes(32).toString('hex');
 const tokens = new AccessTokens(SECRETO, '15m');
 
 const ADMIN: Actor = { usuarioId: 1, rol: 'ADMIN', empleadoId: 1 };

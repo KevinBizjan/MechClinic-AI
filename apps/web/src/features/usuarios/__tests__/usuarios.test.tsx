@@ -44,6 +44,11 @@ const pagina = (data: EmpleadoDTO[]) => ({
 });
 const LISTA = 'GET /api/v1/usuarios?page=1&pageSize=20';
 
+// Contraseñas temporales generadas al correr: ninguna credencial queda escrita en el repo (CLAUDE.md §6).
+const temporalDePrueba = () => crypto.randomUUID().replaceAll('-', '').slice(0, 12);
+const TEMPORAL_ALTA = temporalDePrueba();
+const TEMPORAL_RESTABLECIDA = temporalDePrueba();
+
 const fila = (nombre: string) =>
   within(screen.getByRole('table')).getByText(nombre).closest('tr') as HTMLElement;
 
@@ -86,7 +91,7 @@ describe('Usuarios (/admin/usuarios)', () => {
         status: 201,
         body: {
           empleado: empleado({ id: 12, nombre: 'Martín', apellido: 'Gómez' }),
-          passwordTemporal: 'Kd7pQx3mZr9T',
+          passwordTemporal: TEMPORAL_ALTA,
         },
       },
     });
@@ -107,7 +112,7 @@ describe('Usuarios (/admin/usuarios)', () => {
     await userEvent.click(dialogo.getByRole('button', { name: 'Crear empleado' }));
 
     const temporal = await screen.findByRole('dialog', { name: 'Contraseña temporal de Martín Gómez' });
-    expect(within(temporal).getByLabelText('Contraseña temporal')).toHaveTextContent('Kd7pQx3mZr9T');
+    expect(within(temporal).getByLabelText('Contraseña temporal')).toHaveTextContent(TEMPORAL_ALTA);
     expect(within(temporal).getByText(/Se muestra una sola vez/)).toBeInTheDocument();
     expect(bodyEnviado(fetchFalso, 'POST /api/v1/usuarios')).toEqual({
       nombre: 'Martín',
@@ -117,7 +122,7 @@ describe('Usuarios (/admin/usuarios)', () => {
     });
 
     await userEvent.click(within(temporal).getByRole('button', { name: 'Listo' }));
-    expect(screen.queryByText('Kd7pQx3mZr9T')).not.toBeInTheDocument();
+    expect(screen.queryByText(TEMPORAL_ALTA)).not.toBeInTheDocument();
   });
 
   it('un email en uso se marca en el campo', async () => {
@@ -164,7 +169,7 @@ describe('Usuarios (/admin/usuarios)', () => {
       [LISTA]: pagina([YO, DIEGO]),
       'POST /api/v1/usuarios/10/restablecer-password': {
         status: 200,
-        body: { passwordTemporal: 'Nw8hTq2vLp4X' },
+        body: { passwordTemporal: TEMPORAL_RESTABLECIDA },
       },
     });
     renderizarEn('/admin/usuarios', { sesion: 'ADMIN' });
@@ -182,7 +187,7 @@ describe('Usuarios (/admin/usuarios)', () => {
     await userEvent.click(confirmacion.getByRole('button', { name: 'Restablecer' }));
 
     const temporal = await screen.findByRole('dialog', { name: 'Contraseña temporal de Diego Paz' });
-    expect(within(temporal).getByLabelText('Contraseña temporal')).toHaveTextContent('Nw8hTq2vLp4X');
+    expect(within(temporal).getByLabelText('Contraseña temporal')).toHaveTextContent(TEMPORAL_RESTABLECIDA);
   });
 });
 
