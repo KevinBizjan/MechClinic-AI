@@ -128,14 +128,15 @@ Primero dejalo andando localmente con `docker compose -f infra/docker-compose.pr
 - [x] Los 3 roles inician sesión y cada uno ve sólo su layout; un CLIENTE que escribe `/admin` en la barra es redirigido. _Verificado el 2026-09-27 en el navegador, contra la API real, y cubierto por los tests de guards de `apps/web`._
 - [x] `curl -H "Authorization: Bearer <token de cliente>" …/api/v1/usuarios` → 403. _Verificado el 2026-09-27 contra las imágenes de producción en `http://localhost`, a través de Caddy. En el dominio real queda para el primer deploy._
 - [ ] Esqueleto en producción con HTTPS y migraciones aplicadas en Supabase. _Pendiente: necesita los pasos manuales de Kevin (Supabase, VPS y dominio, `infra/README.md`). En local, las imágenes de producción migran, siembran y quedan `healthy`._
-- [ ] El CI construye las dos imágenes. _El job `imagenes` está en `ci.yml` y las dos imágenes construyen local con los mismos Dockerfiles; falta su primera corrida en GitHub, en el PR de M2._
+- [x] El CI construye las dos imágenes. _Las construyó en el PR #9 y, con el merge a `main` (2026-09-27), publicó `ghcr.io/kevinbizjan/mechclinic-ai-api` y `-web` con los tags `latest` y el sha._
 - [x] Todo usable a 390 px. _Verificado con capturas a 390 × 844: menú móvil, barra inferior del cliente, Mi cuenta y usuarios (la tabla se desplaza dentro de su tarjeta)._
 
-> **Estado del hito: implementado** (P1 a P8 en la rama `Sebas`; M2 lo hizo completo Sebastian, ver README §2). Para cerrarlo falta:
-> - El PR a `main` con el CI en verde, que además corre el job de imágenes por primera vez.
-> - El primer deploy en el VPS.
+> **Estado del hito: implementado y en `main`** (PR #9, P1 a P8; M2 lo hizo completo Sebastian, ver README §2). Para cerrarlo falta:
+> - El primer deploy en el VPS con Supabase (pasos manuales de Kevin, `infra/README.md`).
 > - La demo interna de 10 minutos.
 > - RF7 queda 🟡 en la trazabilidad hasta que se demuestre en producción.
+>
+> **GitGuardian** marcó en el PR #9 cuatro literales de fixtures de test: dos secretos JWT y dos contraseñas temporales de ejemplo. Son valores inventados, así que no hay nada real que rotar, y desde el commit `0c6f5f0` se generan al correr. Quien tenga acceso al panel de GitGuardian tiene que marcarlos como *false positive / test credential*.
 
 ### Notas de implementación
 
