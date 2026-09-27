@@ -108,7 +108,18 @@ Las imágenes incluyen controles que existían sólo para recorrer el mockup. No
 - Las imágenes usan un solo marco con menú según rol; el plan define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). Se implementa un único componente de marco parametrizado por rol (ver `design-tokens.md` §6).
 - `app/historial.png` agrupa los trabajos por orden; M6-P6 pide además agruparlos por subsistema. Su panel "Preguntale al historial" es de M8-P3, no de M6-P6.
 - El alta de empleado (`app/usuarios-nuevo.png`) genera una contraseña temporal que se muestra una sola vez (decisión #11 de docs/plan/README.md §5). La imagen dice que el empleado la cambia "en su primer ingreso", pero no hay cambio obligatorio: el texto pasa a "El empleado puede cambiarla desde su menú de usuario." **Gana el plan.**
-- Rutas que los docs no definen y las imágenes dan por supuestas: `/cliente/cuenta` (Mi cuenta), `/taller/ordenes/:id` (detalle) y `/taller/clientes`. Hay que definirlas antes de implementarlas.
+- Rutas que los docs no definían y las imágenes daban por supuestas (`/cliente/cuenta`, `/taller/ordenes/:id` y `/taller/clientes`): quedaron definidas en el mapa de rutas de docs/02 §12.1 (M2-P4).
+- **Barra superior (M2-P4):** sólo título y subtítulo. El buscador de patente (M3-P5), "Preguntale a MechClinic" (M7) y la campana (M4-P8) se agregan en su hito; hasta entonces no se muestran controles que no funcionan. Por lo mismo, la tarjeta "Puestos en piso" del pie del menú y los contadores del menú esperan a los datos de M4.
+- **Inicio del cliente en móvil (M2-P4):** en el celular es "Mis vehículos" (`/cliente/vehiculos`), la primera pestaña de la barra inferior; en escritorio, "Mi panel" (`/cliente`), que por debajo de 1024 px redirige a Mis vehículos.
+- El menú móvil de taller y admin sigue `movil/m-menu.png`: sin "Panel" (el logo lleva al inicio) y sin el título de la primera sección.
+- **Mi cuenta del cliente (M2-P5):** se adelantó una versión mínima de `movil/m-cuenta.png` (nombre, email, cambio de contraseña y "Cerrar sesión") para que en el celular se pueda cerrar sesión antes de M3-P6. Hasta entonces se llega desde el placeholder de Mis vehículos; M3-P6 suma el DNI y el acceso desde la lista de vehículos.
+- **Usuarios (M2-P7):**
+  - La contraseña temporal se muestra en un diálogo propio: mono de 20 px, botón "Copiar", aviso de que se ve una sola vez y "Listo".
+  - "Restablecer contraseña" va al pie del diálogo de edición, con confirmación, y no aparece en la propia cuenta, igual que el cambio de rol.
+  - Reactivar también pide confirmación.
+  - Si una búsqueda no encuentra nada, la tabla lo dice en una fila: el vacío de `estados/usuarios-vacio.png` es sólo para cuando no hay otros empleados.
+  - A 390 px la tabla se desplaza dentro de su tarjeta.
+- **Menú de usuario (M2-P5, sin imagen):** la tarjeta del pie del menú abre un menú con "Cambiar contraseña" (diálogo con el formulario de `movil/m-cuenta.png`) y "Cerrar sesión"; el del cliente suma "Mi cuenta".
 - `app/config.png`, `usuarios.png` e `intervalos.png` cuelgan de un grupo "Administración" del menú; el plan las ubica en `/admin/agenda`, `/admin/usuarios` y `/admin/catalogo/intervalos`.
 - Los textos de error de acceso son siempre genéricos: no revelan si falla el email o la contraseña, ni si un documento ya existe.
 - En la agenda, los turnos angostos truncan el texto con puntos suspensivos; el detalle completo está en el panel del turno (`app/agenda-turno-detalle.png`).

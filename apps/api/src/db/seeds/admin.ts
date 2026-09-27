@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { hashClave } from '../../shared/claves';
 import type { Tx } from '../../shared/types';
 import { empleados, usuarios } from '../schema';
-import { hashClave } from './clave';
 
 const LARGO_MINIMO_CLAVE = 8;
 

@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | **Objetivo** | Un usuario de cualquiera de los 3 roles (ADMIN, MECANICO, CLIENTE) inicia sesión en una URL pública con HTTPS y ve sólo su sección. Recorre todas las capas: SPA → Caddy → API → PostgreSQL. |
-| **Responsables** | Sebastian (API: P1–P3, P6) · Valentino (web: P4, P5, P7) · Kevin (deploy: P8) |
+| **Responsable** | Sebastian (P1–P8; Kevin aporta los pasos manuales de P8) |
 | **Depende de** | M1 |
 | **Cierra en el TFI** | **RF7** (control de acceso y roles) · parte de RNF3 y RNF4 · arquitectura en capas |
 | **Decisiones previas** | #3 y #11 de [README §5](README.md#5-decisiones-de-negocio-pendientes-gates) |
 | **Etapa** | A |
 
-> Sebastian y Valentino pueden trabajar en paralelo desde el primer día: la web arranca con páginas placeholder y se conecta a la API cuando P2 esté mergeado.
+> Lo hace una sola persona, en orden de P1 a P8. M3 arranca cuando M2 esté mergeado (ver [README §2](README.md#2-etapas-y-trabajo-en-paralelo)).
 
 ---
 
@@ -51,7 +51,7 @@ Tests de integración: login correcto e incorrecto, usuario inactivo, refresh co
 
 ---
 
-### M2-P4 · Base de la web · 🧭 · Valentino
+### M2-P4 · Base de la web · 🧭 · Sebastian
 
 ```text
 Construí apps/web según docs/02 §12 y docs/01 §1: Vite + React 19 + TypeScript + Tailwind 4 + shadcn/ui (init y componentes button, input, label, card, form, dialog, dropdown-menu, sonner) + React Router 7 en modo librería + TanStack Query 5 + lucide-react.
@@ -65,7 +65,7 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 
 ---
 
-### M2-P5 · Sesión en el frontend · 🧭 · Valentino
+### M2-P5 · Sesión en el frontend · 🧭 · Sebastian
 
 ```text
 Implementá la sesión en apps/web (docs/02 §8 y §12):
@@ -92,7 +92,7 @@ Tests de integración, incluido el 403 para MECANICO y CLIENTE, que el login fun
 
 ---
 
-### M2-P7 · Gestión de usuarios (web) · Valentino
+### M2-P7 · Gestión de usuarios (web) · Sebastian
 
 ```text
 Pantalla /admin/usuarios: tabla (shadcn Data Table) con búsqueda y paginación, alta de empleado en un diálogo (rol ADMIN o MECANICO), edición, y activar/desactivar con confirmación. Hooks de TanStack Query en features/usuarios/api.ts, con invalidación después de cada mutación.
@@ -104,7 +104,7 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 
 ---
 
-### M2-P8 · Contenedores y deploy del esqueleto · 🧭 · Kevin
+### M2-P8 · Contenedores y deploy del esqueleto · 🧭 · Sebastian
 
 > Pasos manuales previos: proyecto en Supabase (verificar `citext` y `btree_gist`), VPS y dominio.
 
@@ -125,8 +125,33 @@ Primero dejalo andando localmente con `docker compose -f infra/docker-compose.pr
 
 ## Verificación del hito M2
 
-- [ ] Los 3 roles inician sesión y cada uno ve sólo su layout; un CLIENTE que escribe `/admin` en la barra es redirigido.
-- [ ] `curl -H "Authorization: Bearer <token de cliente>" https://<dominio>/api/v1/usuarios` → 403.
-- [ ] Esqueleto en producción con HTTPS y migraciones aplicadas en Supabase.
-- [ ] El CI construye las dos imágenes.
-- [ ] Todo usable a 390 px.
+- [x] Los 3 roles inician sesión y cada uno ve sólo su layout; un CLIENTE que escribe `/admin` en la barra es redirigido. _Verificado el 2026-09-27 en el navegador, contra la API real, y cubierto por los tests de guards de `apps/web`._
+- [x] `curl -H "Authorization: Bearer <token de cliente>" …/api/v1/usuarios` → 403. _Verificado el 2026-09-27 contra las imágenes de producción en `http://localhost`, a través de Caddy. En el dominio real queda para el primer deploy._
+- [ ] Esqueleto en producción con HTTPS y migraciones aplicadas en Supabase. _Pendiente: necesita los pasos manuales de Kevin (Supabase, VPS y dominio, `infra/README.md`). En local, las imágenes de producción migran, siembran y quedan `healthy`._
+- [ ] El CI construye las dos imágenes. _El job `imagenes` está en `ci.yml` y las dos imágenes construyen local con los mismos Dockerfiles; falta su primera corrida en GitHub, en el PR de M2._
+- [x] Todo usable a 390 px. _Verificado con capturas a 390 × 844: menú móvil, barra inferior del cliente, Mi cuenta y usuarios (la tabla se desplaza dentro de su tarjeta)._
+
+> **Estado del hito: implementado** (P1 a P8 en la rama `Sebas`; M2 lo hizo completo Sebastian, ver README §2). Para cerrarlo falta:
+> - El PR a `main` con el CI en verde, que además corre el job de imágenes por primera vez.
+> - El primer deploy en el VPS.
+> - La demo interna de 10 minutos.
+> - RF7 queda 🟡 en la trazabilidad hasta que se demuestre en producción.
+
+### Notas de implementación
+
+Lo que difiere del texto de los prompts, y por qué:
+
+- **P2 y P3 en dos commits del mismo diseño:** P2 son los endpoints públicos con sus tests y P3 los guards, `me` y `cambiar-password`, porque CLAUDE.md §5 pide código y test juntos.
+- **Módulos que dependen de usuarios, sin ciclos:**
+  - El registro necesitó un esqueleto de `clientes-vehiculos` (`ClientesVehiculosService.crearCliente`), que M3 extiende; M3-P1 lo aclara.
+  - Desactivar un usuario o restablecer su contraseña cierra sus sesiones a través de la interfaz `CierreDeSesiones`, que implementa `SesionesService` de auth. Así la dependencia sigue siendo `auth → usuarios`.
+- **Reglas agregadas a la API:**
+  - La contraseña nueva tiene que ser distinta de la actual (el checklist de `movil/m-cuenta-validacion.png`); la exigen la web y la API.
+  - Un ADMIN no puede cambiar su propio rol ni restablecer su propia contraseña; ya no podía desactivarse a sí mismo.
+- **Rate limit general** de 300 req/min por IP (docs/02 §8), además del de login.
+- **Mi cuenta del cliente adelantada** (`/cliente/cuenta`), mínima, para que en el celular se pueda cerrar sesión antes de M3-P6. M3-P6 suma el DNI.
+- **Cierre de sesión:** no recuerda la página. Quien ingresa después en el mismo equipo empieza en su inicio y no en la última pantalla del anterior.
+- **Rutas:** `docs/02 §12.1` define el mapa completo de rutas por rol. `/taller/asistente` figura en el menú de las imágenes pero **no tiene hito asignado**: hay que decidir qué muestra antes de M7.
+- **UI:** los controles de la barra superior (buscador, asistente, campana) y los contadores del menú se agregan en su hito, no antes. Las decisiones de UX que las imágenes no cubrían están en `docs/wireframes/README.md`.
+- **shadcn/ui:** el CLI no resuelve el alias `@/lib/utils` porque TypeScript 7 eliminó `baseUrl`, e instala el paquete ajeno `cn`. `biome.json` prohíbe importarlo (`noRestrictedImports`). Al agregar componentes con el CLI: `pnpm remove cn` y revisar los imports.
+- **Build de la API:** es un bundle de esbuild en lugar de `tsc` (docs/02 §13). Las fuentes de la web no se incrustan como `data:`, para respetar `font-src 'self'` de la CSP.

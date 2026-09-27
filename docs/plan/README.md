@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | M0 | [M0-fundacion.md](M0-fundacion.md) | Monorepo, tooling, Docker de desarrollo, CI | Kevin | — (habilita todo) |
 | M1 | [M1-base-de-datos.md](M1-base-de-datos.md) | Schema completo, migraciones, seeds, tests de invariantes | Kevin | Base de datos (PostgreSQL) |
-| M2 | [M2-api-auth-web.md](M2-api-auth-web.md) | Esqueleto de API y web, autenticación, roles, deploy | Sebastian · Valentino · Kevin | **RF7** |
-| M3 | [M3-clientes-vehiculos.md](M3-clientes-vehiculos.md) | Clientes, vehículos, titularidades | Valentino | **RF1** |
+| M2 | [M2-api-auth-web.md](M2-api-auth-web.md) | Esqueleto de API y web, autenticación, roles, deploy | Sebastian (Kevin: pasos manuales de P8) | **RF7** |
+| M3 | [M3-clientes-vehiculos.md](M3-clientes-vehiculos.md) | Clientes, vehículos, titularidades | Valentino (al cerrar M2) | **RF1** |
 | M4 | [M4-agenda.md](M4-agenda.md) | Capacidad, disponibilidad, turnos, notificaciones | Sebastian | **RF4** · Observer |
 | M5 | [M5-ordenes-presupuestos.md](M5-ordenes-presupuestos.md) | OT, presupuesto con semáforo, aprobación, PDF | Valentino (+ Sebastian en PDF) | **RF2 · RF6** · Factory |
 | M6 | [M6-historial.md](M6-historial.md) | Historial clínico, fotos, próximos servicios, PDF | Sebastian | **RF3** |
@@ -21,9 +21,11 @@
 
 Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajustarlas tras cerrar M2 con la velocidad real.
 
+> **Reparto vigente (2026-09-26):** Sebastian hace M2 completo, incluido P8 (Kevin aporta los pasos manuales de §6), y Valentino arranca M3 cuando M2 esté mergeado. Con una sola persona en M2, la etapa A se alarga.
+
 | Etapa | Semanas | Kevin | Sebastian | Valentino |
 |---|---|---|---|---|
-| **A · Fundación** | 1–3 | M0 → M1 → M2-P8 (deploy) | M2-P1…P3, P6 (API, auth, usuarios) | M2-P4, P5, P7 (web, sesión, usuarios) |
+| **A · Fundación** | 1–3 | M0 → M1 → pasos manuales de M2-P8 (Supabase, VPS, dominio) | M2 completo (P1…P8: API, auth, web, sesión, usuarios, deploy) | — (arranca M3 al cerrar M2) |
 | **B · Dominio base** | 4–5 | M7-P1…P4 (spike, adaptador LLM, dominio, prompt: no dependen de otros módulos) | M4-P1…P5 (agenda backend + eventos) | M3 completo |
 | **C · Operación** | 6–8 | M7-P5…P8 | M4-P6…P8 (UI agenda) → M5-P9 (PDF) → M6-P1, P4 | M5-P1…P8 |
 | **D · Historial y consulta** | 9–10 | M8 | M6 (resto) | Cierre de M5 → M9-P1 (E2E) |

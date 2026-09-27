@@ -212,6 +212,12 @@ Formato único de error:
 
 Los errores inesperados devuelven 500 con un mensaje genérico y el `requestId`; el stack trace sólo va al log.
 
+Otros códigos fijos:
+- `VALIDACION` (400) lleva en `details` un error por campo: `[{ "campo": "body.email", "mensaje": "…" }]`.
+- `JSON_INVALIDO` (400) y `CUERPO_DEMASIADO_GRANDE` (413, más de 100 kb) los produce `express.json`.
+- `BD_NO_DISPONIBLE` (503) lo devuelve `/api/ready`.
+- Cada subclase tiene un `code` por defecto (`VALIDACION`, `NO_AUTENTICADO`, `PROHIBIDO`, `NO_ENCONTRADO`, `CONFLICTO`, `REGLA_NEGOCIO`), y un servicio puede reemplazarlo por uno más específico.
+
 ### 7.4 Transacciones y concurrencia
 
 - **El servicio define el límite transaccional** con `db.transaction(async (tx) => …)` y pasa `tx` a cada repositorio. Todo método de repositorio acepta un `DbExecutor` (`db` o `tx`).
@@ -441,6 +447,32 @@ sequenceDiagram
 - **Componentes de dominio reutilizables:** `<Semaforo criticidad />`, `<EstadoBadge estado />`, `<Money value />`, `<PatenteInput />`, `<ChatAgente />` (burbujas + botones de respuesta rápida para elegir vehículo y horario).
 - **Totales del presupuesto** en el editor: vista previa local; el valor autoritativo es el que devuelve la API.
 
+### 12.1 Mapa de rutas
+
+Un único marco parametrizado por el rol de la sesión (design-tokens §6): un ADMIN ve su menú también en `/taller/*`. Hasta que llega su hito, cada ruta muestra un placeholder (`apps/web/src/app/router.tsx`).
+
+| Ruta | Pantalla | Roles | Hito |
+|---|---|---|---|
+| `/login` · `/registro` | Ingreso y registro de cliente | público | M2-P5 |
+| `/admin` | Panel del taller | ADMIN | M4 en adelante |
+| `/admin/agenda` | Agenda y horarios (puestos, horarios, bloqueos) | ADMIN | M4-P6 |
+| `/admin/usuarios` | Usuarios | ADMIN | M2-P7 |
+| `/admin/catalogo/intervalos` | Intervalos de servicio | ADMIN | M6-P7 |
+| `/taller` | Panel del taller | MECANICO, ADMIN | M4 en adelante |
+| `/taller/agenda` | Agenda y puestos (grilla del día) | MECANICO, ADMIN | M4-P7 |
+| `/taller/ordenes` · `/taller/ordenes/:id` | Tablero y detalle de órdenes | MECANICO, ADMIN | M5-P6 |
+| `/taller/presupuestos` | Editor de presupuestos | MECANICO, ADMIN | M5-P7 |
+| `/taller/clientes` · `/taller/vehiculos/:id` | Clientes y vehículos (el menú lo muestra sólo al ADMIN) | ADMIN; MECANICO lectura | M3-P4 y M3-P5 |
+| `/taller/historial` | Historial clínico | MECANICO, ADMIN | M6-P6 |
+| `/taller/asistente` | Asistente IA del taller | MECANICO, ADMIN | **Sin hito asignado** |
+| `/cliente` | Mi panel (en móvil redirige a `/cliente/vehiculos`) | CLIENTE | M3-P6 y M5-P8 |
+| `/cliente/vehiculos` | Mis vehículos | CLIENTE | M3-P6 |
+| `/cliente/turnos` · `/cliente/presupuestos` · `/cliente/historial` | Turnos, presupuestos e historial propios | CLIENTE | M4-P8 · M5-P8 · M6-P6 |
+| `/cliente/asistente` | Asistente IA (triaje y consulta) | CLIENTE | M7-P7 y M8-P3 |
+| `/cliente/cuenta` | Mi cuenta: datos, cambio de contraseña y cierre de sesión | CLIENTE | M2-P5 (mínima) y M3-P6 (DNI) |
+
+`/taller/asistente` figura en el menú de las imágenes, pero ningún prompt del plan la implementa: M7-P7 y M8-P3 sólo cubren `/cliente/asistente`. Hay que decidir qué muestra (o quitarla del menú) antes de M7.
+
 ## 13. Despliegue
 
 ```mermaid
@@ -455,7 +487,7 @@ flowchart LR
 - **Prod:** `infra/docker-compose.prod.yml` con dos servicios, `caddy` (imagen con el `dist/` de la SPA + `Caddyfile`) y `api`, ambos con `restart: unless-stopped` y healthcheck. La BD es Supabase (externa).
 - **Migraciones:** se aplican en el entrypoint de la API antes de arrancar. Es válido porque hay una única instancia; las migraciones deben ser *forward-only* y compatibles hacia atrás.
 - **Backups:** además de los de Supabase, un `pg_dump` diario comprimido a almacenamiento externo (el plan gratuito de Supabase no ofrece restauración a un punto en el tiempo).
-- **Imagen de la API:** multi-stage sobre `node:24-slim` (Debian, para que `bcrypt` use binarios precompilados), usuario no root, sólo dependencias de producción.
+- **Imagen de la API:** multi-stage sobre `node:24-slim` (Debian, para que `bcrypt` use binarios precompilados), usuario no root, sólo dependencias de producción. El código es un bundle de esbuild (`apps/api/scripts/build.ts`) porque `tsc` no puede emitirlo: imports sin extensión y `@taller/shared` exporta TypeScript fuente, así que se empaqueta y el resto de las dependencias queda externo. Archivos y pasos manuales del deploy: [`infra/README.md`](../infra/README.md).
 
 ## 14. Estrategia de pruebas
 

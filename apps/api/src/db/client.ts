@@ -14,3 +14,8 @@ pool.on('error', (error) => {
 export const db = drizzle({ client: pool, casing: 'snake_case', schema });
 
 export const closeDb = (): Promise<void> => pool.end();
+
+/** `SELECT 1` del readiness check (GET /api/ready). */
+export async function verificarBase(): Promise<void> {
+  await pool.query('select 1');
+}

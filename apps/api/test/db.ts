@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { db } from '../src/db/client';
+import { type DatosErrorPostgres, datosErrorPostgres } from '../src/shared/errors/postgres';
 
 export const SQLSTATE = {
   UNIQUE: '23505',
@@ -20,23 +21,12 @@ export async function limpiarTablas(): Promise<void> {
   );
 }
 
-export interface ErrorSql {
-  code?: string;
-  constraint?: string;
-}
-
-/** SQLSTATE y constraint de un error de Postgres. Drizzle envuelve el error de `pg` en `cause`. */
-export function detalleSql(error: unknown): ErrorSql {
-  const origen = (error as { cause?: ErrorSql }).cause ?? (error as ErrorSql);
-  return { code: origen.code, constraint: origen.constraint };
-}
-
 /** Espera que la operación falle y devuelve el SQLSTATE y la constraint; si termina bien, el test falla. */
-export async function errorSql(operacion: PromiseLike<unknown>): Promise<ErrorSql> {
+export async function errorSql(operacion: PromiseLike<unknown>): Promise<DatosErrorPostgres> {
   try {
     await operacion;
   } catch (error) {
-    return detalleSql(error);
+    return datosErrorPostgres(error);
   }
   throw new Error('La operación debía fallar y terminó bien.');
 }

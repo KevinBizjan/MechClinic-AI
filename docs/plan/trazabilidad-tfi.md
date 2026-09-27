@@ -16,16 +16,16 @@
 | **RF4** | Gestión de Turnos y Capacidad | M4 | El taller configura sus puestos y horarios; el sistema sólo ofrece horarios con capacidad real y rechaza sobreturnos. | ⬜ |
 | **RF5** | Agente Inteligente de Triaje y Agendamiento | M7 | El cliente describe la falla en lenguaje natural; el agente clasifica el subsistema, pre-reserva un turno y el mecánico recibe un informe preliminar. | ⬜ |
 | **RF6** | Presupuestación Asistida y Semáforo de Criticidad | M5 | El mecánico carga repuestos y mano de obra con criticidad 🔴🟡🟢; el sistema calcula los totales, genera la vista web y el PDF, y el cliente aprueba ítem por ítem. | ⬜ |
-| **RF7** | Control de Acceso y Roles | M2 | Administrador, Mecánico y Cliente inician sesión y cada uno accede sólo a sus funciones. | ⬜ |
+| **RF7** | Control de Acceso y Roles | M2 | Administrador, Mecánico y Cliente inician sesión y cada uno accede sólo a sus funciones. | 🟡 Implementado en M2 y verificado en local con las imágenes de producción; falta demostrarlo en producción. |
 
 ### No funcionales
 
 | Req. TFI | Nombre | Se completa con | Evidencia para mostrar | Estado |
 |---|---|---|---|---|
-| **RNF1** | Usabilidad y Responsividad | M2 → M9-P1 | E2E en 390 px y 1280 px; demo en el celular. | ⬜ |
+| **RNF1** | Usabilidad y Responsividad | M2 → M9-P1 | E2E en 390 px y 1280 px; demo en el celular. | 🟡 Marcos responsive verificados a 390 px en M2; faltan los E2E en 390 y 1280 px (M9-P1). |
 | **RNF2** | Rendimiento (< 2 s) | M9-P2 | Informe `docs/plan/notas/rendimiento.md` con p95 por ruta. | ⬜ |
-| **RNF3** | Seguridad (bcrypt, HTTPS, JWT) | M2 → M9-P3 | Candado HTTPS, matriz de autorización y contraseñas hasheadas en la BD. | ⬜ |
-| **RNF4** | Disponibilidad (Docker) | M2-P8 → M9-P4 | Contenedores con healthcheck, monitoreo de uptime y backup restaurado. | ⬜ |
+| **RNF3** | Seguridad (bcrypt, HTTPS, JWT) | M2 → M9-P3 | Candado HTTPS, matriz de autorización y contraseñas hasheadas en la BD. | 🟡 bcrypt 12, JWT de 15 min con refresh rotativo, RBAC y headers de Caddy (HSTS, CSP) listos; faltan el candado en producción y M9-P3. |
+| **RNF4** | Disponibilidad (Docker) | M2-P8 → M9-P4 | Contenedores con healthcheck, monitoreo de uptime y backup restaurado. | 🟡 Contenedores con healthcheck y restart listos (M2-P8); faltan el deploy, el monitoreo de uptime y el backup (M9-P4). |
 
 ## 2. Componentes de la solución, patrones y tecnologías del TFI
 

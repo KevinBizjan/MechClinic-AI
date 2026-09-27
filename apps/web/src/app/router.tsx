@@ -1,0 +1,113 @@
+import type { RolUsuario } from '@taller/shared';
+import type { RouteObject } from 'react-router';
+import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
+import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
+import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
+import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
+import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
+import { MarcoApp } from './layouts/MarcoApp';
+import type { HandleRuta } from './layouts/titulo-de-ruta';
+import { InicioCliente } from './rutas/InicioCliente';
+import { MisVehiculosPendiente, PaginaEnConstruccion, PanelTaller } from './rutas/PaginaEnConstruccion';
+import { PaginaNoEncontrada } from './rutas/PaginaNoEncontrada';
+
+// Mapa de rutas por rol de docs/02 §12.1. Cada sección es un placeholder hasta el hito que la implementa.
+
+interface Seccion {
+  path: string;
+  titulo: string;
+  hito: string | null;
+}
+
+const secciones = (lista: Seccion[]): RouteObject[] =>
+  lista.map(({ path, titulo, hito }) => ({
+    path,
+    element: <PaginaEnConstruccion hito={hito} />,
+    handle: { titulo } satisfies HandleRuta,
+  }));
+
+const panelTaller: RouteObject = {
+  index: true,
+  element: <PanelTaller />,
+  handle: { titulo: 'Panel del taller' } satisfies HandleRuta,
+};
+
+/** Rutas de un rol: el guard de sesión y rol envuelve al marco. */
+const areaDe = (path: string, roles: readonly RolUsuario[], hijos: RouteObject[]): RouteObject => ({
+  path,
+  element: <RequiereSesion roles={roles} />,
+  children: [{ element: <MarcoApp />, children: hijos }],
+});
+
+// Sólo en desarrollo: Vite reemplaza import.meta.env.DEV por false en el build y descarta esta ruta.
+const rutasDeDesarrollo: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: '/dev/estados',
+        lazy: async () => ({ Component: (await import('../dev/EstadosDemo')).EstadosDemo }),
+      },
+    ]
+  : [];
+
+export const rutas: RouteObject[] = [
+  { path: '/', element: <RedirigirAlInicio /> },
+  {
+    element: <SoloAnonimo />,
+    children: [
+      { path: '/login', element: <PaginaIngreso /> },
+      { path: '/registro', element: <PaginaRegistro /> },
+    ],
+  },
+  areaDe(
+    '/admin',
+    ['ADMIN'],
+    [
+      panelTaller,
+      { path: 'usuarios', element: <PaginaUsuarios />, handle: { titulo: 'Usuarios' } satisfies HandleRuta },
+      ...secciones([
+        { path: 'agenda', titulo: 'Agenda y horarios', hito: 'M4-P6' },
+        { path: 'catalogo/intervalos', titulo: 'Intervalos de servicio', hito: 'M6-P7' },
+      ]),
+    ],
+  ),
+  areaDe(
+    '/taller',
+    ['MECANICO', 'ADMIN'],
+    [
+      panelTaller,
+      ...secciones([
+        { path: 'agenda', titulo: 'Agenda y puestos', hito: 'M4-P7' },
+        { path: 'ordenes', titulo: 'Órdenes de trabajo', hito: 'M5-P6' },
+        { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
+        { path: 'clientes', titulo: 'Clientes y vehículos', hito: 'M3-P4' },
+        { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
+        { path: 'asistente', titulo: 'Asistente IA', hito: null },
+      ]),
+    ],
+  ),
+  areaDe(
+    '/cliente',
+    ['CLIENTE'],
+    [
+      { index: true, element: <InicioCliente />, handle: { titulo: 'Mi panel' } satisfies HandleRuta },
+      {
+        path: 'vehiculos',
+        element: <MisVehiculosPendiente />,
+        handle: { titulo: 'Mis vehículos' } satisfies HandleRuta,
+      },
+      {
+        path: 'cuenta',
+        element: <PaginaMiCuenta />,
+        handle: { titulo: 'Mi cuenta', volver: '/cliente/vehiculos' } satisfies HandleRuta,
+      },
+      ...secciones([
+        { path: 'turnos', titulo: 'Mis turnos', hito: 'M4-P8' },
+        { path: 'presupuestos', titulo: 'Mis presupuestos', hito: 'M5-P8' },
+        { path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' },
+        { path: 'asistente', titulo: 'Asistente IA', hito: 'M7-P7' },
+      ]),
+    ],
+  ),
+  ...rutasDeDesarrollo,
+  { path: '*', element: <PaginaNoEncontrada /> },
+];

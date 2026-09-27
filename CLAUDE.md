@@ -84,7 +84,7 @@ docker compose -f infra/docker-compose.prod.yml up -d --build
 - **Nunca commitear secretos.** `.env`, `.env.*` (salvo `.env.example`), llaves, tokens o dumps de BD están en `.gitignore` — verificarlo antes de cada commit, no asumirlo. Si algo sensible se filtró: no lo "arregles" con un commit nuevo que lo borre, avisá — el historial ya lo tiene.
 - Antes de un `git add` amplio (`.` o `-A`), revisar `git status`/`git diff --stat` y confirmar que no entran artefactos de build, `node_modules`, ni archivos con datos de clientes reales.
 - Ramas cortas (`feat/…`, `fix/…`, `docs/…`) contra `main`; `main` siempre debe quedar en estado desplegable.
-- PRs chicos (idealmente < 400 líneas), con la migración revisada si el modelo cambió, y tests incluidos. No mergear con CI en rojo.
+- Los PRs incluyen tests y, si el modelo cambió, la migración revisada. No mergear con CI en rojo.
 
 ## 6. Agent & Security Boundaries
 

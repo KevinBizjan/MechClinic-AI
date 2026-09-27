@@ -1,0 +1,32 @@
+import express, { type Express, Router } from 'express';
+import helmet from 'helmet';
+import type { Contenedor } from './container';
+import { crearRutasAuth } from './modules/auth/auth.routes';
+import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes';
+import { errorHandler, rutaNoEncontrada } from './shared/http/error-handler';
+import { limiteGeneral } from './shared/http/rate-limit';
+import { crearRutasSalud } from './shared/http/salud';
+import { crearLoggerHttp } from './shared/logger';
+
+/** Arma Express en el orden de docs/02 §7.1. No importa `db/client`: todo llega por el contenedor. */
+export function crearApp(contenedor: Contenedor): Express {
+  const app = express();
+  // Detrás de Caddy, en la red privada de Docker: así req.ip es la IP real del cliente (rate limit, logs).
+  app.set('trust proxy', 'loopback, uniquelocal');
+
+  app.use(helmet());
+  app.use(crearLoggerHttp(contenedor.logger));
+  // Antes del límite general: los healthchecks de Docker no consumen cupo.
+  app.use('/api', crearRutasSalud(contenedor.verificarBase));
+  app.use(limiteGeneral());
+  app.use(express.json({ limit: '100kb' }));
+
+  const v1 = Router();
+  v1.use('/auth', crearRutasAuth(contenedor.authController, contenedor.authenticate));
+  v1.use('/usuarios', crearRutasUsuarios(contenedor.usuariosController, contenedor.authenticate));
+  app.use('/api/v1', v1);
+
+  app.use(rutaNoEncontrada);
+  app.use(errorHandler);
+  return app;
+}
