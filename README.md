@@ -41,7 +41,15 @@ pnpm test
 docker compose ps -a
 ```
 
-Los tres comandos de `pnpm` tienen que terminar sin errores. `docker compose ps -a` tiene que mostrar `postgres`, `mailpit` y `rustfs` en `healthy`, y `rustfs-init` en `Exited (0)` (crea el bucket y termina). La API y la web llegan en el hito M2; hasta entonces, esto verifica la base del monorepo y la base de datos.
+Los tres comandos de `pnpm` tienen que terminar sin errores. `docker compose ps -a` tiene que mostrar `postgres`, `mailpit` y `rustfs` en `healthy`, y `rustfs-init` en `Exited (0)` (crea el bucket y termina).
+
+### Levantar la app
+
+```bash
+pnpm dev   # API en http://localhost:3000 y web en http://localhost:5173 (Vite hace de proxy de /api)
+```
+
+Abrí http://localhost:5173 e ingresá con el administrador del seed: `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` de tu `.env`. Los datos demo suman mecánicos y un cliente con la misma contraseña. Desde el menú de usuario se cambia la contraseña; desde `/registro`, un cliente crea su cuenta.
 
 `pnpm test` **necesita `docker compose up -d`**: los tests de integración de la API corren contra Postgres (siempre la base `taller_test`, que recrean en cada corrida; nunca tocan `taller`).
 
@@ -73,7 +81,8 @@ Los tres comandos de `pnpm` tienen que terminar sin errores. `docker compose ps 
 | `pnpm --filter api db:migrate` / `db:seed` | Aplica las migraciones pendientes / carga los datos base (y los demo, solo en desarrollo) |
 | `pnpm --filter api db:generate` | Genera una migración a partir de los cambios en `src/db/schema` |
 | `pnpm --filter api db:verify-ddl` | Compara las migraciones con el DDL de `docs/03` en bases descartables |
-| `pnpm dev` / `pnpm build` | API y web en paralelo / build de todo (disponibles desde M2) |
+| `pnpm dev` / `pnpm build` | API y web en paralelo / build de producción (bundle de la API y SPA) |
+| `docker compose -f infra/docker-compose.prod.yml up --build` | Las imágenes de producción en local, en http://localhost. El deploy y sus pasos manuales están en [`infra/README.md`](infra/README.md) |
 | `docker compose up -d` / `docker compose down` | Levanta / detiene el entorno; los datos se conservan |
 | `docker compose down -v` | Detiene y **borra** los datos locales (bases y bucket) |
 | `docker compose ps -a` | Estado de los servicios |
