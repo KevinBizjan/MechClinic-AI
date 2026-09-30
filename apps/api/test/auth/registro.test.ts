@@ -110,7 +110,7 @@ describe('POST /api/v1/auth/registro', () => {
     const usuariosService = new UsuariosService(db, new UsuariosRepository(db), {
       cerrarSesionesDe: async () => undefined,
     });
-    const clientesQueFallan = new ClientesVehiculosService(db, new ClientesRepository(db));
+    const clientesQueFallan = new ClientesVehiculosService(db, new ClientesRepository(db), usuariosService);
     clientesQueFallan.crearCliente = () => Promise.reject(new Error('falla simulada al crear el cliente'));
     const auth = new AuthService(
       db,
