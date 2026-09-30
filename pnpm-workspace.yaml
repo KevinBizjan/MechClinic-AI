@@ -4,3 +4,10 @@ packages:
 
 # `pnpm install` falla si el Node o el pnpm no cumplen `engines` (evita el "en mi máquina anda").
 engineStrict: true
+
+# pnpm 10 no corre build scripts de dependencias por defecto (supply-chain). bcrypt necesita compilar su
+# binding nativo y esbuild necesita bajar su binario de plataforma: sin esto, `pnpm install` pide aprobación
+# interactiva (`pnpm approve-builds`) y bcrypt queda sin compilar.
+onlyBuiltDependencies:
+  - bcrypt
+  - esbuild
