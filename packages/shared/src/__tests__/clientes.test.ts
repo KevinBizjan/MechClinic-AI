@@ -109,6 +109,19 @@ describe('clienteAltaSchema', () => {
     expect(cliente.nroDocumento).toBe('20123456786');
   });
 
+  it('un apellido o email vacíos (como manda un formulario sin tocar) valen igual que ausentes', () => {
+    const cliente = clienteAltaSchema.parse({
+      nombre: 'Taller SRL',
+      apellido: '',
+      tipoDocumento: 'CUIT',
+      nroDocumento: '20-12345678-6',
+      telefono: '1155551234',
+      email: '  ',
+    });
+    expect(cliente.apellido).toBeUndefined();
+    expect(cliente.email).toBeUndefined();
+  });
+
   it('rechaza un documento que no corresponde al tipo', () => {
     const resultado = clienteAltaSchema.safeParse({
       nombre: 'Ana',
@@ -143,12 +156,11 @@ describe('clienteEdicionSchema', () => {
 });
 
 describe('listarClientesQuerySchema', () => {
-  it('pagina de a 20 por defecto y recorta documento/q', () => {
-    expect(listarClientesQuerySchema.parse({ documento: ' 30123456 ', q: ' gómez ' })).toEqual({
+  it('pagina de a 20 por defecto y recorta q', () => {
+    expect(listarClientesQuerySchema.parse({ q: ' 30123456 ' })).toEqual({
       page: 1,
       pageSize: 20,
-      documento: '30123456',
-      q: 'gómez',
+      q: '30123456',
     });
   });
 });

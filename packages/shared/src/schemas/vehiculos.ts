@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { siVacioAusente } from './comun';
 
 // Contrato del módulo clientes-vehiculos, parte vehículos (docs/requisitos/01-vehicular-clientes.md).
 
@@ -37,8 +38,10 @@ export const anioSchema = z
 
 const datosVehiculoSchema = z.object({
   patente: patenteSchema,
-  vin: vinSchema.nullable().optional(),
-  nroMotor: z.string().trim().min(1, 'Ingresá el número de motor.').max(50).nullable().optional(),
+  vin: siVacioAusente(vinSchema.nullable().optional()),
+  nroMotor: siVacioAusente(
+    z.string().trim().min(1, 'Ingresá el número de motor.').max(50).nullable().optional(),
+  ),
   marca: z.string().trim().min(1, 'Ingresá la marca.').max(100),
   modelo: z.string().trim().min(1, 'Ingresá el modelo.').max(100),
   anio: anioSchema,

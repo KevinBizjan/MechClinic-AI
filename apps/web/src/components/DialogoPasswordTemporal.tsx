@@ -14,6 +14,8 @@ import {
 export interface PasswordTemporal {
   nombre: string;
   password: string;
+  /** Quién la cambia y desde dónde; difiere entre un empleado y un cliente recién habilitado. */
+  detalle?: string;
 }
 
 interface DialogoPasswordTemporalProps {
@@ -22,8 +24,9 @@ interface DialogoPasswordTemporalProps {
 }
 
 /**
- * Contraseña temporal de un alta o restablecimiento (decisión #11, sin imagen: docs/wireframes "Sin dibujar").
- * Se muestra una sola vez: al cerrar, quien la usa la descarta y no hay forma de volver a pedirla.
+ * Contraseña temporal de un alta, un restablecimiento o "Habilitar acceso web" (decisiones #3 y #11, sin
+ * imagen: docs/wireframes "Sin dibujar"). Se muestra una sola vez: al cerrar, quien la usa la descarta y no
+ * hay forma de volver a pedirla. Compartido entre usuarios (M2-P6) y clientes (M3-P2/P4).
  */
 export function DialogoPasswordTemporal({ temporal, onCerrar }: DialogoPasswordTemporalProps) {
   const [copiada, setCopiada] = useState(false);
@@ -70,7 +73,9 @@ export function DialogoPasswordTemporal({ temporal, onCerrar }: DialogoPasswordT
             {copiada ? 'Copiada' : 'Copiar'}
           </Button>
         </div>
-        <p className="text-[13px] text-ink-2">El empleado puede cambiarla desde su menú de usuario.</p>
+        <p className="text-[13px] text-ink-2">
+          {temporal?.detalle ?? 'El empleado puede cambiarla desde su menú de usuario.'}
+        </p>
         <DialogFooter>
           <Button onClick={onCerrar}>Listo</Button>
         </DialogFooter>

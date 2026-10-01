@@ -72,6 +72,20 @@ describe('vehiculoAltaSchema', () => {
     });
     expect(vehiculo.clienteId).toBeUndefined();
   });
+
+  it('un VIN o número de motor vacíos (como manda un formulario sin tocar) valen igual que ausentes', () => {
+    const vehiculo = vehiculoAltaSchema.parse({
+      clienteId: 7,
+      patente: 'ABC123',
+      vin: '',
+      nroMotor: '  ',
+      marca: 'Ford',
+      modelo: 'Fiesta',
+      anio: 2020,
+    });
+    expect(vehiculo.vin).toBeUndefined();
+    expect(vehiculo.nroMotor).toBeUndefined();
+  });
 });
 
 describe('vehiculoEdicionSchema', () => {

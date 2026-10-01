@@ -1,5 +1,5 @@
 import type { TipoDocumento } from '@taller/shared';
-import { and, asc, count, eq, ilike, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
 import { clientes } from '../../db/schema';
 import type { Db, DbExecutor } from '../../shared/types';
 
@@ -7,9 +7,7 @@ export type FilaCliente = typeof clientes.$inferSelect;
 export type NuevoCliente = typeof clientes.$inferInsert;
 
 export interface FiltrosClientes {
-  /** V-4: la UI busca por documento primero. */
-  documento?: string | undefined;
-  /** Nombre, apellido o email. */
+  /** Documento, nombre, apellido o email (un solo buscador, V-4: alcanza para encontrar un documento). */
   q?: string | undefined;
   page: number;
   pageSize: number;
@@ -70,21 +68,17 @@ export class ClientesRepository {
   }
 
   async buscar(
-    { documento, q, page, pageSize }: FiltrosClientes,
+    { q, page, pageSize }: FiltrosClientes,
     ex: DbExecutor = this.db,
   ): Promise<{ filas: FilaCliente[]; total: number }> {
-    const condiciones: (SQL | undefined)[] = [];
-    if (documento) condiciones.push(ilike(clientes.nroDocumento, patronDeBusqueda(documento)));
-    if (q) {
-      const patron = patronDeBusqueda(q);
-      condiciones.push(
-        or(
+    const patron = q ? patronDeBusqueda(q) : null;
+    const filtro = patron
+      ? or(
+          ilike(clientes.nroDocumento, patron),
           ilike(sql`${clientes.nombre} || ' ' || coalesce(${clientes.apellido}, '')`, patron),
           ilike(clientes.email, patron),
-        ),
-      );
-    }
-    const filtro = and(...condiciones);
+        )
+      : undefined;
 
     const [filas, totales] = await Promise.all([
       ex

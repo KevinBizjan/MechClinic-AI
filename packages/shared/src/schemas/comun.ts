@@ -21,3 +21,11 @@ export const paginado = <T extends z.ZodType>(item: T) =>
     data: z.array(item),
     meta: z.object({ page: z.number().int(), pageSize: z.number().int(), total: z.number().int() }),
   });
+
+/**
+ * Un campo opcional que viene de un formulario web deja `''`, no `undefined`: un `CampoTexto` sin tocar manda
+ * cadena vacía (`value={field.value ?? ''}`). `.optional()` sólo trata `undefined` como ausente, así que sin
+ * esto un campo "opcional" vacío fallaría la validación del schema que envuelve.
+ */
+export const siVacioAusente = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((valor) => (typeof valor === 'string' && valor.trim() === '' ? undefined : valor), schema);

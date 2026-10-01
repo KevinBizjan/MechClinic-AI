@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { type TipoDocumento, tipoDocumentoSchema } from '../enums';
-import { emailSchema, paginacionQuerySchema, paginado } from './comun';
+import { emailSchema, paginacionQuerySchema, paginado, siVacioAusente } from './comun';
 
 // Base que necesita el registro web (M2-P2). M3-P1 completa CUIT, pasaporte y los DTOs del módulo
 // (docs/requisitos/01-vehicular-clientes.md).
@@ -76,11 +76,11 @@ function validarDocumento(tipoDocumento: TipoDocumento, nroDocumento: string, ct
 const datosClienteSchema = z.object({
   nombre: nombrePersonaSchema('el nombre o la razón social'),
   // NULL para persona jurídica (docs/03 §2).
-  apellido: nombrePersonaSchema('el apellido').nullable().optional(),
+  apellido: siVacioAusente(nombrePersonaSchema('el apellido').nullable().optional()),
   tipoDocumento: tipoDocumentoSchema,
   nroDocumento: z.string(),
   telefono: telefonoSchema,
-  email: emailSchema.nullable().optional(),
+  email: siVacioAusente(emailSchema.nullable().optional()),
 });
 
 /** Alta en mostrador (V-4, V-7). El registro web (`registroSchema` en `auth.ts`) es sólo con DNI. */
@@ -111,9 +111,8 @@ export type ClienteEdicionInput = z.input<typeof clienteEdicionSchema>;
 export type ClienteEdicion = z.output<typeof clienteEdicionSchema>;
 
 export const listarClientesQuerySchema = paginacionQuerySchema.extend({
-  // V-4: la UI busca por documento primero. Documento exacto (ya normalizado por el llamador) o texto libre.
-  documento: z.string().trim().min(1).max(20).optional(),
-  /** Busca en nombre, apellido o email. */
+  // Un solo buscador (app/clientes.png): busca en documento, nombre, apellido o email (V-4: alcanza para
+  // encontrar un documento existente antes de dar de alta uno nuevo).
   q: z.string().trim().max(100).optional(),
 });
 export type ListarClientesQuery = z.output<typeof listarClientesQuerySchema>;

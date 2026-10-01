@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AvisoSistema } from '@/components/AvisoSistema';
 import { Confirmacion } from '@/components/Confirmacion';
+import type { PasswordTemporal } from '@/components/DialogoPasswordTemporal';
 import { CampoTexto } from '@/components/formularios/CampoTexto';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -20,7 +21,6 @@ import { aplicarErroresDeCampo, mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import { useCrearEmpleado, useEditarEmpleado, useRestablecerPassword } from '../api';
-import type { PasswordTemporal } from './DialogoPasswordTemporal';
 
 const ROLES: { valor: RolEmpleado; titulo: string; detalle: string }[] = [
   { valor: 'MECANICO', titulo: 'Mecánico', detalle: 'Órdenes y presupuestos' },

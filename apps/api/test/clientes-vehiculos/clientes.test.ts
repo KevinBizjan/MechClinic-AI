@@ -87,11 +87,11 @@ describe('alta en mostrador', () => {
 });
 
 describe('búsqueda y listado', () => {
-  it('pagina y busca por documento primero (V-4) o por texto', async () => {
+  it('un solo buscador encuentra por documento (V-4) o por texto', async () => {
     await darDeAlta();
     await darDeAlta({ ...ALTA_DNI, nombre: 'Carolina', apellido: 'Vega', nroDocumento: '30999888' });
 
-    const porDocumento = await comoAdmin().get('?documento=30123456');
+    const porDocumento = await comoAdmin().get('?q=30123456');
     expect(porDocumento.body.meta.total).toBe(1);
     expect(porDocumento.body.data[0].nombre).toBe('Julieta');
 

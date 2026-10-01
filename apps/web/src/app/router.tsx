@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
+import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
 import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
 import { MarcoApp } from './layouts/MarcoApp';
@@ -75,11 +76,20 @@ export const rutas: RouteObject[] = [
     ['MECANICO', 'ADMIN'],
     [
       panelTaller,
+      {
+        path: 'clientes',
+        element: <PaginaClientes />,
+        handle: { titulo: 'Clientes y vehículos' } satisfies HandleRuta,
+      },
+      {
+        path: 'clientes/:id',
+        element: <PaginaClientes />,
+        handle: { titulo: 'Clientes y vehículos', volver: '/taller/clientes' } satisfies HandleRuta,
+      },
       ...secciones([
         { path: 'agenda', titulo: 'Agenda y puestos', hito: 'M4-P7' },
         { path: 'ordenes', titulo: 'Órdenes de trabajo', hito: 'M5-P6' },
         { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
-        { path: 'clientes', titulo: 'Clientes y vehículos', hito: 'M3-P4' },
         { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: null },
       ]),
