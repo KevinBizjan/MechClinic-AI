@@ -10,6 +10,8 @@ import { AuthService } from '../../src/modules/auth/auth.service';
 import { RefreshTokensRepository } from '../../src/modules/auth/refresh-tokens.repository';
 import { ClientesRepository } from '../../src/modules/clientes-vehiculos/clientes.repository';
 import { ClientesVehiculosService } from '../../src/modules/clientes-vehiculos/clientes-vehiculos.service';
+import { TitularidadesRepository } from '../../src/modules/clientes-vehiculos/titularidades.repository';
+import { VehiculosRepository } from '../../src/modules/clientes-vehiculos/vehiculos.repository';
 import { UsuariosRepository } from '../../src/modules/usuarios/usuarios.repository';
 import { UsuariosService } from '../../src/modules/usuarios/usuarios.service';
 import { appDeTest } from '../app';
@@ -110,7 +112,13 @@ describe('POST /api/v1/auth/registro', () => {
     const usuariosService = new UsuariosService(db, new UsuariosRepository(db), {
       cerrarSesionesDe: async () => undefined,
     });
-    const clientesQueFallan = new ClientesVehiculosService(db, new ClientesRepository(db), usuariosService);
+    const clientesQueFallan = new ClientesVehiculosService(
+      db,
+      new ClientesRepository(db),
+      usuariosService,
+      new VehiculosRepository(db),
+      new TitularidadesRepository(db),
+    );
     clientesQueFallan.crearCliente = () => Promise.reject(new Error('falla simulada al crear el cliente'));
     const auth = new AuthService(
       db,

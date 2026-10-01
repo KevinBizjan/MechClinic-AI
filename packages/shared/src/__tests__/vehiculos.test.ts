@@ -4,7 +4,6 @@ import {
   buscarPorPatenteQuerySchema,
   patenteSchema,
   transferenciaSchema,
-  vehiculoAltaPropioSchema,
   vehiculoAltaSchema,
   vehiculoEdicionSchema,
   vinSchema,
@@ -53,7 +52,7 @@ describe('anioSchema', () => {
 });
 
 describe('vehiculoAltaSchema', () => {
-  it('exige clienteId (alta en mostrador) y normaliza la patente', () => {
+  it('normaliza la patente y acepta clienteId (alta en mostrador)', () => {
     const datos = {
       clienteId: 7,
       patente: 'abc 123',
@@ -62,19 +61,16 @@ describe('vehiculoAltaSchema', () => {
       anio: 2020,
     };
     expect(vehiculoAltaSchema.parse(datos)).toMatchObject({ clienteId: 7, patente: 'ABC123' });
-    expect(vehiculoAltaSchema.safeParse({ ...datos, clienteId: undefined }).success).toBe(false);
   });
-});
 
-describe('vehiculoAltaPropioSchema', () => {
-  it('no tiene clienteId: el titular es siempre quien está autenticado', () => {
-    const vehiculo = vehiculoAltaPropioSchema.parse({
+  it('clienteId es opcional: el autoservicio (V-6) no lo manda, lo resuelve el servicio con el actor', () => {
+    const vehiculo = vehiculoAltaSchema.parse({
       patente: 'ABC123',
       marca: 'Ford',
       modelo: 'Fiesta',
       anio: 2020,
     });
-    expect(vehiculo).not.toHaveProperty('clienteId');
+    expect(vehiculo.clienteId).toBeUndefined();
   });
 });
 

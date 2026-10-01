@@ -15,8 +15,9 @@ export function crearRutasClientes(controller: ClientesController, authenticate:
   const router = Router();
   router.use(authenticate);
 
-  // GET /:id: cualquier rol autenticado; el servicio decide 404 si un CLIENTE pide un id ajeno.
+  // GET /:id y /:id/vehiculos: cualquier rol autenticado; el servicio decide 404 si un CLIENTE pide un id ajeno.
   router.get('/:id', validate({ params: idParamsSchema }), controller.obtener);
+  router.get('/:id/vehiculos', validate({ params: idParamsSchema }), controller.vehiculos);
 
   // Encadenar requireRole + validate + controller en un mismo router.METHOD() rompe la inferencia de
   // sobrecargas de Express (cada handler narrowea el Request a un tipo distinto); por eso el rol se aplica

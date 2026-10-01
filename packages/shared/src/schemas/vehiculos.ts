@@ -44,17 +44,16 @@ const datosVehiculoSchema = z.object({
   anio: anioSchema,
 });
 
-/** Alta en mostrador: el titular lo elige el ADMIN. */
+/**
+ * `POST /vehiculos`, alta de ADMIN (mostrador) o de CLIENTE (autoservicio, V-6). `clienteId` es obligatorio
+ * para el ADMIN pero el servicio lo ignora si lo manda un CLIENTE: el titular es siempre quien está
+ * autenticado, nunca un id que venga del body (CLAUDE.md §6) — por eso acá es opcional y no dos schemas.
+ */
 export const vehiculoAltaSchema = datosVehiculoSchema.extend({
-  clienteId: z.number().int().positive(),
+  clienteId: z.number().int().positive().optional(),
 });
 export type VehiculoAltaInput = z.input<typeof vehiculoAltaSchema>;
 export type VehiculoAlta = z.output<typeof vehiculoAltaSchema>;
-
-/** Autoservicio (V-6): el titular es siempre quien está autenticado, nunca un id que venga del body. */
-export const vehiculoAltaPropioSchema = datosVehiculoSchema;
-export type VehiculoAltaPropioInput = z.input<typeof vehiculoAltaPropioSchema>;
-export type VehiculoAltaPropio = z.output<typeof vehiculoAltaPropioSchema>;
 
 // La titularidad no se edita acá: tiene su propio comando (`POST /vehiculos/:id/transferir`).
 export const vehiculoEdicionSchema = datosVehiculoSchema.partial();

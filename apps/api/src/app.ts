@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import type { Contenedor } from './container';
 import { crearRutasAuth } from './modules/auth/auth.routes';
 import { crearRutasClientes } from './modules/clientes-vehiculos/clientes.routes';
+import { crearRutasVehiculos } from './modules/clientes-vehiculos/vehiculos.routes';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes';
 import { errorHandler, rutaNoEncontrada } from './shared/http/error-handler';
 import { limiteGeneral } from './shared/http/rate-limit';
@@ -26,6 +27,7 @@ export function crearApp(contenedor: Contenedor): Express {
   v1.use('/auth', crearRutasAuth(contenedor.authController, contenedor.authenticate));
   v1.use('/usuarios', crearRutasUsuarios(contenedor.usuariosController, contenedor.authenticate));
   v1.use('/clientes', crearRutasClientes(contenedor.clientesController, contenedor.authenticate));
+  v1.use('/vehiculos', crearRutasVehiculos(contenedor.vehiculosController, contenedor.authenticate));
   app.use('/api/v1', v1);
 
   app.use(rutaNoEncontrada);

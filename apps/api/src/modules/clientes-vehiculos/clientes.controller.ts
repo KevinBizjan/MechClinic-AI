@@ -12,6 +12,7 @@ import { actorDe } from '../../shared/http/autenticacion';
 import type { RequestValidado } from '../../shared/http/validate';
 import { aClienteDTO } from './clientes.mapper';
 import type { ClientesVehiculosService } from './clientes-vehiculos.service';
+import { aVehiculoDTO } from './vehiculos.mapper';
 
 type ConId = RequestValidado<{ params: typeof idParamsSchema }>;
 
@@ -27,6 +28,11 @@ export class ClientesController {
   // Cualquier rol autenticado llega acá; el servicio decide 404 si un CLIENTE pide un id ajeno.
   obtener = async (req: ConId, res: Response) => {
     res.json(aClienteDTO(await this.clientesVehiculos.obtenerCliente(actorDe(req), req.params.id)));
+  };
+
+  vehiculos = async (req: ConId, res: Response) => {
+    const fichas = await this.clientesVehiculos.vehiculosDeCliente(actorDe(req), req.params.id);
+    res.json(fichas.map(aVehiculoDTO));
   };
 
   crear = async (req: RequestValidado<{ body: typeof clienteAltaSchema }>, res: Response) => {
