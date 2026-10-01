@@ -5,6 +5,7 @@ import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
+import { PaginaFichaVehiculo } from '@/features/vehiculos/pages/PaginaFichaVehiculo';
 import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
 import { MarcoApp } from './layouts/MarcoApp';
 import type { HandleRuta } from './layouts/titulo-de-ruta';
@@ -85,6 +86,11 @@ export const rutas: RouteObject[] = [
         path: 'clientes/:id',
         element: <PaginaClientes />,
         handle: { titulo: 'Clientes y vehículos', volver: '/taller/clientes' } satisfies HandleRuta,
+      },
+      {
+        path: 'vehiculos/:id',
+        element: <PaginaFichaVehiculo />,
+        handle: { titulo: 'Ficha del vehículo' } satisfies HandleRuta,
       },
       ...secciones([
         { path: 'agenda', titulo: 'Agenda y puestos', hito: 'M4-P7' },

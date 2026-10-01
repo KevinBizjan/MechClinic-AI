@@ -33,6 +33,7 @@ const vehiculo = (datos: Partial<VehiculoDTO> = {}): VehiculoDTO => ({
   titular: { clienteId: 1, nombre: 'Julieta', apellido: 'Pérez' },
   kmActual: null,
   resumenHistorial: { otsEntregadas: 0, ultimaEntregaEn: null },
+  historialTitularidad: [],
   creadoEn: '2026-09-01T12:00:00Z',
   actualizadoEn: '2026-09-01T12:00:00Z',
   ...datos,

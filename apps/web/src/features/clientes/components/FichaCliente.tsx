@@ -1,9 +1,12 @@
 import type { ClienteDTO, VehiculoDTO } from '@taller/shared';
-import { KeyRound, Pencil, UsersRound } from 'lucide-react';
+import { KeyRound, Pencil, Plus, UsersRound } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { EstadoCargando } from '@/components/estados/EstadoCargando';
+import { PatenteBadge } from '@/components/PatenteBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DialogoVehiculo } from '@/features/vehiculos/components/DialogoVehiculo';
 import { useVehiculosDeCliente } from '../api';
 import { nombreCompleto } from './DialogoCliente';
 
@@ -13,7 +16,7 @@ const iniciales = (cliente: ClienteDTO) =>
     : cliente.nombre.slice(0, 2)
   ).toUpperCase();
 
-/** Tarjeta de vehículo mínima (M3-P5 suma ficha técnica, VIN/motor/km, garantía y transferencia). */
+/** Tarjeta de vehículo mínima: la ficha técnica completa (VIN/motor/km/trazabilidad) vive en M3-P5. */
 function TarjetaVehiculo({ vehiculo }: { vehiculo: VehiculoDTO }) {
   return (
     <Link
@@ -23,9 +26,7 @@ function TarjetaVehiculo({ vehiculo }: { vehiculo: VehiculoDTO }) {
       <p className="font-display text-[15px] font-semibold text-ink">
         {vehiculo.marca} {vehiculo.modelo} {vehiculo.anio}
       </p>
-      <span className="mt-1.5 inline-flex rounded-[7px] border-[1.5px] border-ink bg-surface px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-[.06em] text-ink">
-        {vehiculo.patente}
-      </span>
+      <PatenteBadge patente={vehiculo.patente} className="mt-1.5" />
     </Link>
   );
 }
@@ -51,6 +52,7 @@ interface FichaClienteProps {
 /** Panel derecho de /taller/clientes/:id (app/clientes.png): datos del cliente y sus vehículos. */
 export function FichaCliente({ cliente, puedeEditar, onEditar, onHabilitarAccesoWeb }: FichaClienteProps) {
   const vehiculos = useVehiculosDeCliente(cliente.id);
+  const [agregandoVehiculo, setAgregandoVehiculo] = useState(false);
 
   return (
     <section
@@ -97,10 +99,19 @@ export function FichaCliente({ cliente, puedeEditar, onEditar, onHabilitarAcceso
       </div>
 
       <div>
-        <h3 className="mb-2.5 font-display text-[15px] font-semibold text-ink">
-          Vehículos con titularidad vigente
-          {vehiculos.data && ` · ${vehiculos.data.length} vehículo${vehiculos.data.length === 1 ? '' : 's'}`}
-        </h3>
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h3 className="font-display text-[15px] font-semibold text-ink">
+            Vehículos con titularidad vigente
+            {vehiculos.data &&
+              ` · ${vehiculos.data.length} vehículo${vehiculos.data.length === 1 ? '' : 's'}`}
+          </h3>
+          {puedeEditar && (
+            <Button variant="outline" size="sm" onClick={() => setAgregandoVehiculo(true)}>
+              <Plus className="size-4" aria-hidden="true" />
+              Agregar vehículo
+            </Button>
+          )}
+        </div>
         {vehiculos.isPending && <CargandoVehiculos />}
         {vehiculos.isError && (
           <p className="text-[13.5px] text-ink-2">No pudimos cargar los vehículos de este cliente.</p>
@@ -119,6 +130,14 @@ export function FichaCliente({ cliente, puedeEditar, onEditar, onHabilitarAcceso
           </div>
         )}
       </div>
+
+      <DialogoVehiculo
+        abierto={agregandoVehiculo}
+        vehiculo={null}
+        clienteId={cliente.id}
+        onCerrar={() => setAgregandoVehiculo(false)}
+        onCreado={() => setAgregandoVehiculo(false)}
+      />
     </section>
   );
 }

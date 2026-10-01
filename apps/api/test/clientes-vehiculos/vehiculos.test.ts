@@ -133,6 +133,27 @@ describe('ficha técnica', () => {
     expect((await comoAdmin().get('/999999')).status).toBe(404);
     expect((await comoAdmin().get('?patente=ZZZ999')).status).toBe(404);
   });
+
+  it('la trazabilidad de titularidad va completa para ADMIN/MECANICO y sólo la propia para un CLIENTE', async () => {
+    const original = await crearCliente({ nombre: 'Roberto', apellido: 'Sáenz' });
+    const { id } = await darDeAlta(original.id);
+    const { usuario, cliente: nuevo } = await crearCuentaCliente();
+    await comoAdmin().post(`/${id}/transferir`, { clienteId: nuevo.id, desde: '2030-02-01' });
+
+    const admin = await comoAdmin().get(`/${id}`);
+    expect(admin.body.historialTitularidad).toHaveLength(2);
+    expect(admin.body.historialTitularidad[0]).toMatchObject({
+      clienteId: nuevo.id,
+      desde: '2030-02-01',
+      hasta: null,
+    });
+    expect(admin.body.historialTitularidad[1]).toMatchObject({ clienteId: original.id, nombre: 'Roberto' });
+
+    const propio = await vehiculosCon(await tokenDe(usuario.email)).get(`/${id}`);
+    expect(propio.body.historialTitularidad).toHaveLength(1);
+    expect(propio.body.historialTitularidad[0].clienteId).toBe(nuevo.id);
+    expect(JSON.stringify(propio.body)).not.toContain('Roberto');
+  });
 });
 
 describe('GET /clientes/:id/vehiculos', () => {

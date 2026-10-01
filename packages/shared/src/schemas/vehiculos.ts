@@ -6,13 +6,13 @@ import { siVacioAusente } from './comun';
 const PATENTE_VIEJA = /^[A-Z]{3}[0-9]{3}$/;
 const PATENTE_MERCOSUR = /^[A-Z]{2}[0-9]{3}[A-Z]{2}$/;
 
-/**
- * Patente (V-1): mayúsculas sin espacios ni guiones. Única normalización del sistema — la usan la API, la web
- * y el agente IA, así las tres coinciden (docs/requisitos/01 §4).
- */
+/** Mayúsculas sin espacios ni guiones: la única normalización de patente, para la API, la web y el agente IA. */
+export const normalizarPatente = (valor: string): string => valor.replace(/[\s-]/g, '').toUpperCase();
+
+/** Patente (V-1): formato viejo o Mercosur, ya normalizada (docs/requisitos/01 §4). */
 export const patenteSchema = z
   .string()
-  .transform((valor) => valor.replace(/[\s-]/g, '').toUpperCase())
+  .transform(normalizarPatente)
   .pipe(
     z
       .string()
@@ -29,10 +29,13 @@ export const vinSchema = z
   .transform((valor) => valor.replace(/\s/g, '').toUpperCase())
   .pipe(z.string().regex(/^[A-Z0-9]{8,17}$/, 'Ingresá un VIN o número de chasis válido.'));
 
-/** Año del vehículo (V-7): el límite superior depende del reloj, por eso es un `refine` y no un valor fijo. */
-export const anioSchema = z
+/**
+ * Año del vehículo (V-7): el límite superior depende del reloj, por eso es un `refine` y no un valor fijo.
+ * `coerce` porque un `<input type="number">` manda string; un número ya válido pasa igual.
+ */
+export const anioSchema = z.coerce
   .number()
-  .int()
+  .int('Ingresá un año válido.')
   .min(1950, 'El año tiene que ser 1950 o posterior.')
   .refine((anio) => anio <= new Date().getFullYear() + 1, 'El año no puede ser posterior al año que viene.');
 
@@ -81,6 +84,17 @@ export const titularVehiculoSchema = z.object({
   apellido: z.string().nullable(),
 });
 
+/** Una titularidad de la trazabilidad (vigente o cerrada). */
+export const titularidadHistorialSchema = z.object({
+  clienteId: z.number().int(),
+  nombre: z.string(),
+  apellido: z.string().nullable(),
+  desde: z.iso.date(),
+  /** `null` = vigente. */
+  hasta: z.iso.date().nullable(),
+});
+export type TitularidadHistorialDTO = z.infer<typeof titularidadHistorialSchema>;
+
 /** Ficha técnica (`GET /vehiculos/:id` y `GET /vehiculos?patente=`, docs/requisitos/01 §2). */
 export const vehiculoSchema = z.object({
   id: z.number().int(),
@@ -97,6 +111,12 @@ export const vehiculoSchema = z.object({
     otsEntregadas: z.number().int(),
     ultimaEntregaEn: z.iso.datetime({ offset: true }).nullable(),
   }),
+  /**
+   * Trazabilidad de titularidad, de la más reciente a la más vieja. Para un CLIENTE, sólo su propia entrada
+   * vigente (docs/requisitos/01 §4); vacío en las respuestas que no la calculan (alta, edición, transferencia:
+   * la pantalla vuelve a pedir la ficha técnica después).
+   */
+  historialTitularidad: z.array(titularidadHistorialSchema),
   creadoEn: z.iso.datetime({ offset: true }),
   actualizadoEn: z.iso.datetime({ offset: true }),
 });

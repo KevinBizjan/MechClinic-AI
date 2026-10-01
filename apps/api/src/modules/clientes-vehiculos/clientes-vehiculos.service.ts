@@ -18,7 +18,11 @@ import { datosErrorPostgres } from '../../shared/errors/postgres';
 import type { Actor, Db, DbExecutor } from '../../shared/types';
 import type { UsuariosService } from '../usuarios/usuarios.service';
 import type { ClientesRepository, FilaCliente } from './clientes.repository';
-import type { FilaTitularidad, TitularidadesRepository } from './titularidades.repository';
+import type {
+  FilaTitularidad,
+  TitularidadConCliente,
+  TitularidadesRepository,
+} from './titularidades.repository';
 import type { FichaVehiculo, VehiculosRepository } from './vehiculos.repository';
 
 export interface DatosNuevoCliente {
@@ -189,16 +193,30 @@ export class ClientesVehiculosService {
     return (await this.vehiculos.listarDeCliente(cliente.id)).map((vehiculo) => ({ vehiculo, titular }));
   }
 
-  /** Ficha técnica por id; CLIENTE sólo si es el titular vigente (ajeno o inexistente es 404). */
-  async fichaTecnicaPorId(actor: Actor, id: number): Promise<FichaVehiculo> {
+  /**
+   * Ficha técnica por id; CLIENTE sólo si es el titular vigente (ajeno o inexistente es 404). La trazabilidad
+   * de titularidad va completa para ADMIN/MECANICO; un CLIENTE sólo ve su propia entrada vigente, nunca el
+   * titular anterior (docs/requisitos/01 §4).
+   */
+  async fichaTecnicaPorId(
+    actor: Actor,
+    id: number,
+  ): Promise<FichaVehiculo & { historialTitularidad: TitularidadConCliente[] }> {
     const ficha = await this.vehiculos.conTitularVigente(id);
     if (!ficha || (actor.rol === 'CLIENTE' && ficha.titular?.clienteId !== actor.clienteId)) {
       throw vehiculoInexistente();
     }
-    return ficha;
+    const historial = await this.titularidades.historialDe(id);
+    return {
+      ...ficha,
+      historialTitularidad: actor.rol === 'CLIENTE' ? historial.filter((t) => t.hasta === null) : historial,
+    };
   }
 
-  fichaTecnicaPorPatente(actor: Actor, patente: string): Promise<FichaVehiculo> {
+  fichaTecnicaPorPatente(
+    actor: Actor,
+    patente: string,
+  ): Promise<FichaVehiculo & { historialTitularidad: TitularidadConCliente[] }> {
     return this.vehiculos.buscarPorPatente(patente).then((vehiculo) => {
       if (!vehiculo) throw vehiculoInexistente();
       return this.fichaTecnicaPorId(actor, vehiculo.id);

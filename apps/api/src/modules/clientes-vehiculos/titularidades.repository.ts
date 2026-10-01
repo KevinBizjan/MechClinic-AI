@@ -1,9 +1,17 @@
-import { and, eq, isNull } from 'drizzle-orm';
-import { titularidades } from '../../db/schema';
+import { and, desc, eq, isNull } from 'drizzle-orm';
+import { clientes, titularidades } from '../../db/schema';
 import type { Db, DbExecutor } from '../../shared/types';
 
 export type FilaTitularidad = typeof titularidades.$inferSelect;
 export type NuevaTitularidad = typeof titularidades.$inferInsert;
+
+export interface TitularidadConCliente {
+  clienteId: number;
+  nombre: string;
+  apellido: string | null;
+  desde: string;
+  hasta: string | null;
+}
 
 export class TitularidadesRepository {
   constructor(private readonly db: Db) {}
@@ -31,5 +39,21 @@ export class TitularidadesRepository {
 
   async cerrar(id: number, hasta: string, ex: DbExecutor = this.db): Promise<void> {
     await ex.update(titularidades).set({ hasta }).where(eq(titularidades.id, id));
+  }
+
+  /** Trazabilidad completa de un vehículo (docs/requisitos/01 §4), de la más reciente a la más vieja. */
+  async historialDe(vehiculoId: number, ex: DbExecutor = this.db): Promise<TitularidadConCliente[]> {
+    return ex
+      .select({
+        clienteId: titularidades.clienteId,
+        nombre: clientes.nombre,
+        apellido: clientes.apellido,
+        desde: titularidades.desde,
+        hasta: titularidades.hasta,
+      })
+      .from(titularidades)
+      .innerJoin(clientes, eq(clientes.id, titularidades.clienteId))
+      .where(eq(titularidades.vehiculoId, vehiculoId))
+      .orderBy(desc(titularidades.desde));
   }
 }
