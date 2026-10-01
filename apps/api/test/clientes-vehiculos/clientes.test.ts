@@ -158,7 +158,10 @@ describe('edición', () => {
 });
 
 describe('habilitar acceso web', () => {
-  it('crea la cuenta, devuelve la temporal una sola vez y permite ingresar y cambiar la contraseña', async () => {
+  // El cambio de contraseña en sí (misma mecánica para cualquier rol) ya se prueba en
+  // test/auth/sesion.test.ts "con la actual correcta la cambia"; acá sólo lo específico de M3: que la cuenta
+  // recién habilitada sirva para ingresar con la temporal (checklist del hito M3, docs/plan).
+  it('crea la cuenta, devuelve la temporal una sola vez y permite ingresar', async () => {
     const { id } = await darDeAlta();
     const res = await comoAdmin().post(`/${id}/acceso-web`, { email: 'julieta@taller.ar' });
     expect(res.status).toBe(200);

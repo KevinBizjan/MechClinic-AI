@@ -72,7 +72,9 @@ export function PaginaFichaVehiculo() {
               </h2>
               <div className="mt-1.5 flex items-center gap-2">
                 <PatenteBadge patente={v.patente} />
-                {v.titular && (
+                {/* Un CLIENTE no tiene acceso a /taller/clientes/:id (es siempre su propia ficha): no hay
+                    adónde linkear, y mostrar su propio nombre acá no aporta nada. */}
+                {v.titular && yo.rol !== 'CLIENTE' && (
                   <Link
                     to={`/taller/clientes/${v.titular.clienteId}`}
                     className="text-[13px] font-medium text-brand-ink hover:underline"
@@ -112,7 +114,9 @@ export function PaginaFichaVehiculo() {
         </div>
       </div>
 
-      {v.historialTitularidad.length > 0 && (
+      {/* Un CLIENTE sólo recibe su propia entrada vigente (docs/requisitos/01 §4): no aporta nada mostrarle
+          su propio nombre como "trazabilidad". */}
+      {v.historialTitularidad.length > 0 && yo.rol !== 'CLIENTE' && (
         <section
           aria-label="Trazabilidad de titularidad"
           className="rounded-card border border-line bg-surface p-5"
@@ -147,8 +151,12 @@ export function PaginaFichaVehiculo() {
       {v.resumenHistorial.otsEntregadas === 0 && (
         <EstadoVacio
           icono={Car}
-          titulo="Todavía no tiene historial de órdenes"
-          texto="Cuando este vehículo tenga órdenes de trabajo entregadas, su historial clínico va a aparecer acá."
+          titulo="Todavía no hay historial de órdenes"
+          texto={
+            yo.rol === 'CLIENTE'
+              ? 'Cuando tengas órdenes de trabajo entregadas, tu historial clínico va a aparecer acá.'
+              : 'Cuando este vehículo tenga órdenes de trabajo entregadas, su historial clínico va a aparecer acá.'
+          }
         />
       )}
 

@@ -6,11 +6,12 @@ import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
 import { PaginaFichaVehiculo } from '@/features/vehiculos/pages/PaginaFichaVehiculo';
+import { PaginaMisVehiculos } from '@/features/vehiculos/pages/PaginaMisVehiculos';
 import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
 import { MarcoApp } from './layouts/MarcoApp';
 import type { HandleRuta } from './layouts/titulo-de-ruta';
 import { InicioCliente } from './rutas/InicioCliente';
-import { MisVehiculosPendiente, PaginaEnConstruccion, PanelTaller } from './rutas/PaginaEnConstruccion';
+import { PaginaEnConstruccion, PanelTaller } from './rutas/PaginaEnConstruccion';
 import { PaginaNoEncontrada } from './rutas/PaginaNoEncontrada';
 
 // Mapa de rutas por rol de docs/02 §12.1. Cada sección es un placeholder hasta el hito que la implementa.
@@ -108,8 +109,13 @@ export const rutas: RouteObject[] = [
       { index: true, element: <InicioCliente />, handle: { titulo: 'Mi panel' } satisfies HandleRuta },
       {
         path: 'vehiculos',
-        element: <MisVehiculosPendiente />,
+        element: <PaginaMisVehiculos />,
         handle: { titulo: 'Mis vehículos' } satisfies HandleRuta,
+      },
+      {
+        path: 'vehiculos/:id',
+        element: <PaginaFichaVehiculo />,
+        handle: { titulo: 'Mi vehículo', volver: '/cliente/vehiculos' } satisfies HandleRuta,
       },
       {
         path: 'cuenta',
