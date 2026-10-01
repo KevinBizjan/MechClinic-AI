@@ -3,12 +3,15 @@ import type { RouteObject } from 'react-router';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
+import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
+import { PaginaFichaVehiculo } from '@/features/vehiculos/pages/PaginaFichaVehiculo';
+import { PaginaMisVehiculos } from '@/features/vehiculos/pages/PaginaMisVehiculos';
 import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
 import { MarcoApp } from './layouts/MarcoApp';
 import type { HandleRuta } from './layouts/titulo-de-ruta';
 import { InicioCliente } from './rutas/InicioCliente';
-import { MisVehiculosPendiente, PaginaEnConstruccion, PanelTaller } from './rutas/PaginaEnConstruccion';
+import { PaginaEnConstruccion, PanelTaller } from './rutas/PaginaEnConstruccion';
 import { PaginaNoEncontrada } from './rutas/PaginaNoEncontrada';
 
 // Mapa de rutas por rol de docs/02 §12.1. Cada sección es un placeholder hasta el hito que la implementa.
@@ -75,11 +78,25 @@ export const rutas: RouteObject[] = [
     ['MECANICO', 'ADMIN'],
     [
       panelTaller,
+      {
+        path: 'clientes',
+        element: <PaginaClientes />,
+        handle: { titulo: 'Clientes y vehículos' } satisfies HandleRuta,
+      },
+      {
+        path: 'clientes/:id',
+        element: <PaginaClientes />,
+        handle: { titulo: 'Clientes y vehículos', volver: '/taller/clientes' } satisfies HandleRuta,
+      },
+      {
+        path: 'vehiculos/:id',
+        element: <PaginaFichaVehiculo />,
+        handle: { titulo: 'Ficha del vehículo' } satisfies HandleRuta,
+      },
       ...secciones([
         { path: 'agenda', titulo: 'Agenda y puestos', hito: 'M4-P7' },
         { path: 'ordenes', titulo: 'Órdenes de trabajo', hito: 'M5-P6' },
         { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
-        { path: 'clientes', titulo: 'Clientes y vehículos', hito: 'M3-P4' },
         { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: null },
       ]),
@@ -92,8 +109,13 @@ export const rutas: RouteObject[] = [
       { index: true, element: <InicioCliente />, handle: { titulo: 'Mi panel' } satisfies HandleRuta },
       {
         path: 'vehiculos',
-        element: <MisVehiculosPendiente />,
+        element: <PaginaMisVehiculos />,
         handle: { titulo: 'Mis vehículos' } satisfies HandleRuta,
+      },
+      {
+        path: 'vehiculos/:id',
+        element: <PaginaFichaVehiculo />,
+        handle: { titulo: 'Mi vehículo', volver: '/cliente/vehiculos' } satisfies HandleRuta,
       },
       {
         path: 'cuenta',

@@ -10,7 +10,7 @@
 
 | Req. TFI | Nombre (según TFI.md) | Se completa con | Se da por cumplido cuando… (criterio de aceptación para el cliente) | Estado |
 |---|---|---|---|---|
-| **RF1** | Gestión de Clientes y Vehículos | M3 | El taller registra, modifica y consulta clientes y vehículos identificados por patente, chasis y motor; un vehículo se transfiere de dueño sin perder su historia. | ⬜ |
+| **RF1** | Gestión de Clientes y Vehículos | M3 | El taller registra, modifica y consulta clientes y vehículos identificados por patente, chasis y motor; un vehículo se transfiere de dueño sin perder su historia. | 🟡 Implementado en M3 y verificado en local sobre un clon limpio (127 tests de `shared`, 352 de `api`, 83 de `web`); falta demostrarlo en producción. |
 | **RF2** | Gestión de Órdenes de Trabajo (OT) | M5 | Una OT se crea al recibir el vehículo y recorre los estados Pendiente → En Reparación → Finalizado → Entregado, con los repuestos y la mano de obra cargados. | ⬜ |
 | **RF3** | Historial Clínico y Exportación PDF | M6 (+ M5 para los datos) | Buscando una patente se ve la cronología de servicios (fechas, km, repuestos, garantías) y se descarga en PDF. | ⬜ |
 | **RF4** | Gestión de Turnos y Capacidad | M4 | El taller configura sus puestos y horarios; el sistema sólo ofrece horarios con capacidad real y rechaza sobreturnos. | ⬜ |

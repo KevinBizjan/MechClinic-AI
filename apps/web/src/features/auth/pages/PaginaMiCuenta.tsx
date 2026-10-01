@@ -1,5 +1,6 @@
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useCliente } from '@/features/clientes/api';
 import { useUsuarioActual } from '@/lib/sesion';
 import { useLogout } from '../api';
 import { FormularioCambiarPassword } from '../components/FormularioCambiarPassword';
@@ -12,6 +13,7 @@ import { iniciales } from '../components/MenuUsuario';
 export function PaginaMiCuenta() {
   const usuario = useUsuarioActual();
   const logout = useLogout();
+  const cliente = useCliente(usuario.clienteId);
   const nombre = [usuario.nombre, usuario.apellido].filter(Boolean).join(' ');
 
   return (
@@ -22,6 +24,11 @@ export function PaginaMiCuenta() {
         </span>
         <div className="min-w-0">
           <p className="truncate font-display text-lg font-semibold text-ink">{nombre}</p>
+          {cliente.data && (
+            <p className="truncate text-[13.5px] text-ink-2">
+              {cliente.data.tipoDocumento} {cliente.data.nroDocumento}
+            </p>
+          )}
           <p className="truncate text-[13.5px] text-ink-2">{usuario.email}</p>
         </div>
       </section>

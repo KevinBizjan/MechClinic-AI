@@ -6,8 +6,12 @@ import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
 import { RefreshTokensRepository } from './modules/auth/refresh-tokens.repository';
 import { SesionesService } from './modules/auth/sesiones.service';
+import { ClientesController } from './modules/clientes-vehiculos/clientes.controller';
 import { ClientesRepository } from './modules/clientes-vehiculos/clientes.repository';
 import { ClientesVehiculosService } from './modules/clientes-vehiculos/clientes-vehiculos.service';
+import { TitularidadesRepository } from './modules/clientes-vehiculos/titularidades.repository';
+import { VehiculosController } from './modules/clientes-vehiculos/vehiculos.controller';
+import { VehiculosRepository } from './modules/clientes-vehiculos/vehiculos.repository';
 import { UsuariosController } from './modules/usuarios/usuarios.controller';
 import { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import { UsuariosService } from './modules/usuarios/usuarios.service';
@@ -25,7 +29,13 @@ export function crearContenedor({ env, logger }: { env: Env; logger: Logger }) {
     new UsuariosRepository(db),
     new SesionesService(refreshTokens),
   );
-  const clientesVehiculosService = new ClientesVehiculosService(db, new ClientesRepository(db));
+  const clientesVehiculosService = new ClientesVehiculosService(
+    db,
+    new ClientesRepository(db),
+    usuariosService,
+    new VehiculosRepository(db),
+    new TitularidadesRepository(db),
+  );
 
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
   const authService = new AuthService(
@@ -52,6 +62,8 @@ export function crearContenedor({ env, logger }: { env: Env; logger: Logger }) {
     authService,
     authController,
     usuariosController: new UsuariosController(usuariosService),
+    clientesController: new ClientesController(clientesVehiculosService),
+    vehiculosController: new VehiculosController(clientesVehiculosService),
   };
 }
 

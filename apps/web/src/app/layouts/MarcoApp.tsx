@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Logo } from '@/components/Logo';
+import { BuscadorPatenteHeader } from '@/features/vehiculos/components/BuscadorPatenteHeader';
 import { useUsuarioActual } from '@/lib/sesion';
 import { cn } from '@/lib/utils';
 import { INICIO_POR_ROL } from '../navegacion';
@@ -23,7 +24,7 @@ export function MarcoApp() {
     <div className="min-h-dvh bg-canvas lg:flex">
       <MenuLateral rol={rol} />
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* El espacio de la derecha queda reservado: buscador (M3-P5), asistente (M7) y campana (M4-P8). */}
+        {/* El resto del espacio de la derecha queda reservado: asistente (M7) y campana (M4-P8). */}
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface px-4 lg:h-16 lg:px-7">
           <div className="lg:hidden">
             {titulo?.volver ? (
@@ -50,6 +51,11 @@ export function MarcoApp() {
               <p className="hidden truncate text-[13px] text-ink-2 lg:block">{titulo.subtitulo}</p>
             )}
           </div>
+          {(rol === 'ADMIN' || rol === 'MECANICO') && (
+            <div className="ml-auto">
+              <BuscadorPatenteHeader />
+            </div>
+          )}
         </header>
         <main className={cn('flex-1 px-4 py-4 lg:px-7 lg:py-6', esCliente && 'pb-24 lg:pb-6')}>
           <Outlet />

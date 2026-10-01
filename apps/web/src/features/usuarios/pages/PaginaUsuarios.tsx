@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Confirmacion } from '@/components/Confirmacion';
+import { DialogoPasswordTemporal, type PasswordTemporal } from '@/components/DialogoPasswordTemporal';
 import { EstadoCargando } from '@/components/estados/EstadoCargando';
 import { EstadoError } from '@/components/estados/EstadoError';
 import { EstadoVacio } from '@/components/estados/EstadoVacio';
@@ -16,7 +17,6 @@ import { ErrorApi } from '@/lib/http';
 import { useUsuarioActual } from '@/lib/sesion';
 import { type FiltrosEmpleados, useCambiarActivo, useEmpleados } from '../api';
 import { DialogoEmpleado, nombreCompleto } from '../components/DialogoEmpleado';
-import { DialogoPasswordTemporal, type PasswordTemporal } from '../components/DialogoPasswordTemporal';
 import { TablaEmpleados } from '../components/TablaEmpleados';
 
 const FILTROS_ROL: { valor: 'TODOS' | RolEmpleado; etiqueta: string }[] = [

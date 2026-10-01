@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { simularApi } from '@/test/api-falsa';
 import { renderizarEn } from '@/test/renderizar';
 import { simularAncho } from '@/test/setup';
 
@@ -39,11 +40,15 @@ describe('rutas por rol', () => {
     expect(barra.getByRole('link', { name: 'Vehículos' })).toHaveAttribute('href', '/cliente/vehiculos');
   });
 
-  it('en el celular, /cliente lleva a Mis vehículos, que da acceso a Mi cuenta', () => {
+  it('en el celular, /cliente lleva a Mis vehículos, que da acceso a Mi cuenta', async () => {
     simularAncho('movil');
+    // clienteId 7: USUARIOS.CLIENTE en test/renderizar.tsx.
+    simularApi({
+      'GET /api/v1/clientes/7/vehiculos': { status: 200, body: [] },
+    });
     const { router } = renderizarEn('/cliente', { sesion: 'CLIENTE' });
     expect(router.state.location.pathname).toBe('/cliente/vehiculos');
-    expect(screen.getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/cliente/cuenta');
+    expect(await screen.findByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/cliente/cuenta');
   });
 
   it('una ruta inexistente muestra la 404 con la ruta pedida', () => {
