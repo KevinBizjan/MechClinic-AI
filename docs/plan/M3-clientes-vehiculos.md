@@ -155,8 +155,49 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 
 ## Verificación del hito M3
 
-- [ ] `ABC-123`, `abc 123` y `ABC123` terminan en la misma patente · `AB123CD` es válida · `A1` se rechaza.
-- [ ] Transferir un vehículo: el nuevo titular lo ve en "Mis vehículos" y el anterior ya no.
-- [ ] El cliente A pide `/api/v1/vehiculos/<id de B>` → 404.
-- [ ] Un cliente con cuenta habilitada por el ADMIN inicia sesión y cambia su contraseña.
+- [x] `ABC-123`, `abc 123` y `ABC123` terminan en la misma patente · `AB123CD` es válida · `A1` se rechaza.
+      _Tests unitarios de `patenteSchema` (`packages/shared/src/__tests__/vehiculos.test.ts`)._
+- [x] Transferir un vehículo: el nuevo titular lo ve en "Mis vehículos" y el anterior ya no.
+      _`apps/api/test/clientes-vehiculos/vehiculos.test.ts` ("es atómica..."): transfiere y lee
+      `GET /clientes/:id/vehiculos` de ambos titulares; la web sólo muestra ese mismo endpoint, ya probado
+      aparte a nivel de componente (no hay navegador real para un end-to-end del flujo completo, ver nota de
+      390 px)._
+- [x] El cliente A pide `/api/v1/vehiculos/<id de B>` → 404.
+      _Backend y web (`apps/web/src/features/vehiculos/__tests__/mis-vehiculos.test.tsx`)._
+- [x] Un cliente con cuenta habilitada por el ADMIN inicia sesión y cambia su contraseña.
+      _Habilitar + ingresar: `apps/api/test/clientes-vehiculos/clientes.test.ts`. El cambio de contraseña en
+      sí es la misma mecánica para cualquier rol, ya cubierta en `apps/api/test/auth/sesion.test.ts`._
 - [ ] Todo usable a 390 px.
+      _Diseño mobile-first y clases responsive revisadas a mano, reutilizando los patrones ya verificados en
+      M2 (`MarcoApp`, `BarraInferiorCliente`); no se pudo confirmar en un navegador real porque no hay
+      Playwright/`chromium-cli` instalado (es trabajo de M9). Pendiente una pasada visual antes de la demo._
+
+> **Estado del hito: implementado** (P1 a P6, rama `Valen`). Falta mergear a `main`, la demo interna de 10
+> minutos y la pasada visual a 390 px mencionada arriba.
+
+### Notas de implementación
+
+Lo que difiere del texto de los prompts, y por qué:
+
+- **Buscador de clientes (P4):** el plan proponía `documento` y `q` como filtros independientes (combinados
+  con AND). La pantalla de referencia (`app/clientes.png`) tiene un solo buscador, así que se consolidó en
+  un único parámetro `q` (OR entre documento, nombre, apellido y email) — dos parámetros no tienen sentido
+  para una sola caja de texto.
+- **`vehiculoAltaSchema.clienteId` opcional, no dos schemas (P3/P5):** la idea original era un
+  `vehiculoAltaPropioSchema` separado para el autoservicio del cliente. Al compartir `POST /vehiculos` entre
+  ADMIN y CLIENTE, un segundo schema hubiera significado dos rutas (o un `validate` condicional) que rompen
+  el patrón de dos handlers por ruta ya usado en el resto del repo. Quedó un solo schema con `clienteId`
+  opcional; el servicio lo ignora si lo manda un CLIENTE y usa siempre `actor.clienteId` (V-6, CLAUDE.md §6).
+- **`anioSchema` con `z.coerce.number()` (P5):** un `<input type="number">` del formulario manda string, no
+  número; sin la coerción, el alta o la edición de un vehículo por la web no validaba nunca.
+- **`historialTitularidad` en la ficha técnica (P5, no estaba en el diseño de P3):** P3 sólo devolvía el
+  titular vigente. `docs/requisitos/01 §4` pide que `GET /vehiculos/:id` exponga también el titular anterior
+  a ADMIN/MECANICO (nunca a un CLIENTE) — se sumó `TitularidadesRepository.historialDe` y el filtrado por rol
+  en el servicio al construir la pantalla de P5 y notar que faltaba.
+- **`siVacioAusente` (`packages/shared/src/schemas/comun.ts`, P4):** `apellido`, `email`, `vin` y `nroMotor`
+  son opcionales en el schema, pero un `CampoTexto` sin tocar manda `''`, no `undefined` — `.optional()` sólo
+  trata `undefined`/`null` como ausente. Sin el fix, dar de alta una persona jurídica (sin apellido) desde el
+  navegador fallaba siempre; se encontró escribiendo los tests de la pantalla, no en el diseño.
+- **Ficha técnica del vehículo compartida entre `/taller/vehiculos/:id` y `/cliente/vehiculos/:id` (P6):** un
+  solo componente (`PaginaFichaVehiculo`), que oculta "Transferir", "Editar" y el nombre del titular cuando
+  el actor es CLIENTE, en vez de duplicar la pantalla para el cliente.

@@ -21,11 +21,11 @@
 
 Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajustarlas tras cerrar M2 con la velocidad real.
 
-> **Reparto vigente (2026-09-26):** Sebastian hace M2 completo, incluido P8 (Kevin aporta los pasos manuales de §6), y Valentino arranca M3 cuando M2 esté mergeado. Con una sola persona en M2, la etapa A se alarga.
+> **Reparto vigente (2026-09-30):** M3 completo (Valentino, P1 a P6); falta mergear a `main` y la demo interna. Kevin y Sebastian siguen con M7-P1…P4 y M4-P1…P5 respectivamente.
 
 | Etapa | Semanas | Kevin | Sebastian | Valentino |
 |---|---|---|---|---|
-| **A · Fundación** | 1–3 | M0 → M1 → pasos manuales de M2-P8 (Supabase, VPS, dominio) | M2 completo (P1…P8: API, auth, web, sesión, usuarios, deploy) | — (arranca M3 al cerrar M2) |
+| **A · Fundación** | 1–3 | M0 → M1 → pasos manuales de M2-P8 (Supabase, VPS, dominio) | M2 completo (P1…P8: API, auth, web, sesión, usuarios, deploy) | — (arrancó M3 al cerrar M2) |
 | **B · Dominio base** | 4–5 | M7-P1…P4 (spike, adaptador LLM, dominio, prompt: no dependen de otros módulos) | M4-P1…P5 (agenda backend + eventos) | M3 completo |
 | **C · Operación** | 6–8 | M7-P5…P8 | M4-P6…P8 (UI agenda) → M5-P9 (PDF) → M6-P1, P4 | M5-P1…P8 |
 | **D · Historial y consulta** | 9–10 | M8 | M6 (resto) | Cierre de M5 → M9-P1 (E2E) |
