@@ -72,10 +72,12 @@ describe('dos clientes piden el mismo horario a la vez', () => {
     expect(puestos).toEqual(['E1', 'E2']);
   });
 
-  it('con 2 puestos y 4 pedidos simultáneos, exactamente 2 entran, en varias rondas', async () => {
+  // Regresión: con varios pedidos en conflicto, Postgres podía abortar a algunos por deadlock (40P01) en lugar de
+  // 23P01, y esos respondían 500. El lock por puesto (`bloquearPuesto`) lo evita.
+  it('con 2 puestos y 8 pedidos simultáneos, exactamente 2 entran y el resto recibe 409, en varias rondas', async () => {
     agenda = await crearAgenda({ puestos: 2 });
     const clientes: Cliente[] = [];
-    for (let i = 0; i < 4; i++) clientes.push(await crearClienteConVehiculo());
+    for (let i = 0; i < 8; i++) clientes.push(await crearClienteConVehiculo());
     const sesiones = await Promise.all(clientes.map(sesionDe));
 
     // Varias rondas: una sola podría pasar por azar de scheduling.
@@ -84,9 +86,8 @@ describe('dos clientes piden el mismo horario a la vez', () => {
         sesiones.map((s, i) => s.post('', pedido(clientes[i] as Cliente, hhmm))),
       );
 
-      const estados = respuestas.map((r) => r.status);
-      expect(estados.filter((e) => e === 201)).toHaveLength(2);
-      expect(estados.filter((e) => e === 409)).toHaveLength(2);
+      // El arreglo completo, no sólo la cuenta: si algo responde 500 o 429, el fallo tiene que decirlo.
+      expect(respuestas.map((r) => r.status).sort()).toEqual([201, 201, 409, 409, 409, 409, 409, 409]);
       expect(await turnosActivosEn(hhmm)).toHaveLength(2);
     }
   });
@@ -123,6 +124,7 @@ function servicioConLecturaVieja() {
     new TurnosRepositoryConLecturaVieja(db),
     contenedor.catalogoService,
     contenedor.clientesVehiculosService,
+    contenedor.eventos,
     () => AHORA,
   );
 }

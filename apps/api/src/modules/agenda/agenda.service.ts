@@ -1,5 +1,6 @@
 import type {
   BloqueoAlta,
+  CancelarTurno,
   DisponibilidadQuery,
   HorarioHabilAlta,
   ListarBloqueosQuery,
@@ -19,6 +20,7 @@ import {
   ValidationError,
 } from '../../shared/errors/app-error';
 import { datosErrorPostgres } from '../../shared/errors/postgres';
+import type { EventBus } from '../../shared/events';
 import { type FechaLocal, fechaLocalDe, finDelDia, inicioDelDia, type Rango } from '../../shared/time';
 import type { Actor, Db, DbExecutor } from '../../shared/types';
 import type { CatalogoService, ResumenSubsistema } from '../catalogo/catalogo.service';
@@ -110,6 +112,8 @@ export class AgendaService {
     // Otros módulos: sólo por su servicio público (docs/02 §4).
     private readonly catalogo: CatalogoService,
     private readonly clientesVehiculos: ClientesVehiculosService,
+    // Los avisos (Observer) salen después del commit y nunca rompen la operación (ADR-010).
+    private readonly eventos: EventBus,
     // El reloj entra por constructor para fijarlo en los tests.
     private readonly reloj: () => Date = () => new Date(),
   ) {}
@@ -348,7 +352,7 @@ export class AgendaService {
       throw vehiculoInexistente();
     }
 
-    return this.reservarTurno({
+    const turno = await this.reservarTurno({
       clienteId,
       vehiculoId: datos.vehiculoId,
       subsistemaId: datos.subsistemaId,
@@ -357,6 +361,13 @@ export class AgendaService {
       origen: comoCliente ? 'WEB_CLIENTE' : 'MOSTRADOR',
       creadoPor: actor.usuarioId,
     });
+    // `reservarTurno` no publica (puede correr dentro de una transacción ajena): acá ya se hizo el commit.
+    this.eventos.publicar(
+      turno.turno.estado === 'PRE_RESERVADO'
+        ? { tipo: 'turno.prereservado', turnoId: turno.turno.id, severidad: null }
+        : { tipo: 'turno.confirmado', turnoId: turno.turno.id },
+    );
+    return turno;
   }
 
   /**
@@ -405,7 +416,7 @@ export class AgendaService {
       (puestoId, intento) => this.turnos.crear(nuevo(puestoId), intento),
       ex,
     );
-    return this.detalleDe(turno.id, ex);
+    return this.detalleDeTurno(turno.id, ex);
   }
 
   /** Prueba los puestos en orden hasta que uno acepta; si el `EXCLUDE` los rechaza a todos, 409. */
@@ -417,7 +428,10 @@ export class AgendaService {
     for (const puestoId of puestosLibres) {
       try {
         // Savepoint: un 23P01 deja abortada la transacción en curso y el intento siguiente tiene que poder correr.
-        return await ex.transaction((intento) => aplicar(puestoId, intento));
+        return await ex.transaction(async (intento) => {
+          await this.turnos.bloquearPuesto(puestoId, intento);
+          return aplicar(puestoId, intento);
+        });
       } catch (error) {
         if (datosErrorPostgres(error).code !== '23P01') throw error;
       }
@@ -468,14 +482,15 @@ export class AgendaService {
       const estado = this.transicion(actual.estado, 'CONFIRMAR');
       await this.turnos.actualizar(id, { estado, expiraEn: null }, tx);
     });
-    return this.detalleDe(id);
+    this.eventos.publicar({ tipo: 'turno.confirmado', turnoId: id });
+    return this.detalleDeTurno(id);
   }
 
   /**
    * Un ADMIN cancela cuando quiere; un CLIENTE sólo sus turnos y hasta `anticipacion_minima_min` antes del
    * inicio, sin penalización (decisión #6 de docs/plan/README.md §5).
    */
-  async cancelarTurno(actor: Actor, id: number): Promise<TurnoDetallado> {
+  async cancelarTurno(actor: Actor, id: number, datos: CancelarTurno): Promise<TurnoDetallado> {
     const { anticipacionMinimaMin } = await this.catalogo.obtenerConfiguracion();
     await this.expirarPreReservasVencidas();
     await this.db.transaction(async (tx) => {
@@ -492,7 +507,13 @@ export class AgendaService {
       }
       await this.turnos.actualizar(id, { estado }, tx);
     });
-    return this.detalleDe(id);
+    this.eventos.publicar({
+      tipo: 'turno.cancelado',
+      turnoId: id,
+      motivo: datos.motivo ?? null,
+      canceladoPor: actor.rol === 'CLIENTE' ? 'CLIENTE' : 'TALLER',
+    });
+    return this.detalleDeTurno(id);
   }
 
   /** "No se presentó": sólo desde que llegó la hora del turno. Sin penalización: se registra y nada más. */
@@ -508,7 +529,7 @@ export class AgendaService {
       }
       await this.turnos.actualizar(id, { estado }, tx);
     });
-    return this.detalleDe(id);
+    return this.detalleDeTurno(id);
   }
 
   /**
@@ -552,7 +573,8 @@ export class AgendaService {
         tx,
       );
     });
-    return this.detalleDe(id);
+    this.eventos.publicar({ tipo: 'turno.reprogramado', turnoId: id });
+    return this.detalleDeTurno(id);
   }
 
   /** Pasa las pre-reservas vencidas a EXPIRADO; lo corre el job (docs/02 §7.8) y cada operación que lee la agenda. */
@@ -583,7 +605,8 @@ export class AgendaService {
 
   // --- Armado de los turnos para mostrar ---
 
-  private async detalleDe(id: number, ex: DbExecutor = this.db): Promise<TurnoDetallado> {
+  /** Un turno armado para mostrar, sin chequeo de dueño: lo usan los suscriptores de eventos, no los endpoints. */
+  async detalleDeTurno(id: number, ex: DbExecutor = this.db): Promise<TurnoDetallado> {
     const fila = await this.turnos.buscarConPuesto(id, ex);
     if (!fila) throw new Error(`Integridad: el turno ${id} no se encontró después de escribirlo.`);
     return this.detallarUno(fila, ex);

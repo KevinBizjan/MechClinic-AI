@@ -48,6 +48,12 @@ export interface ResumenCliente {
   apellido: string | null;
 }
 
+/** Cómo avisarle a un cliente: su cuenta web, si tiene, y un email, el de contacto o, si no, el de la cuenta. */
+export interface ContactoCliente {
+  usuarioId: number | null;
+  email: string | null;
+}
+
 export interface ResumenVehiculo {
   id: number;
   patente: string;
@@ -118,6 +124,15 @@ export class ClientesVehiculosService {
   async resumenesDeVehiculos(ids: number[], ex: DbExecutor = this.db): Promise<Map<number, ResumenVehiculo>> {
     const filas = await this.vehiculos.buscarPorIds(ids, ex);
     return new Map(filas.map(({ id, patente, marca, modelo }) => [id, { id, patente, marca, modelo }]));
+  }
+
+  /** `null` si el cliente no existe. Sin cuenta web ni email, no hay forma de avisarle: ambos campos son `null`. */
+  async contactoDeCliente(id: number, ex: DbExecutor = this.db): Promise<ContactoCliente | null> {
+    const cliente = await this.clientes.buscarPorId(id, ex);
+    if (!cliente) return null;
+    const cuenta =
+      cliente.usuarioId === null ? null : await this.usuarios.buscarActiva(cliente.usuarioId, ex);
+    return { usuarioId: cuenta?.id ?? null, email: cliente.email ?? cuenta?.email ?? null };
   }
 
   // --- Gestión de clientes en mostrador (M3-P2) ---

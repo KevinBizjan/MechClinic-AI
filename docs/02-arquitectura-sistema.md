@@ -222,7 +222,7 @@ Otros códigos fijos:
 
 - **El servicio define el límite transaccional** con `db.transaction(async (tx) => …)` y pasa `tx` a cada repositorio. Todo método de repositorio acepta un `DbExecutor` (`db` o `tx`).
 - **Transiciones de estado:** se lee el agregado con `SELECT … FOR UPDATE` dentro de la transacción, se valida la transición contra la máquina de estados (función pura en `domain/`) y se escribe. Así se evitan carreras del tipo "dos personas aprueban el mismo presupuesto".
-- **Reservas de agenda:** no requieren locks ni aislamiento `SERIALIZABLE`. El constraint `EXCLUDE` es la garantía final; si dos reservas compiten por el mismo puesto, una recibe `23P01` y el servicio prueba el siguiente puesto libre o responde 409.
+- **Reservas de agenda:** no requieren aislamiento `SERIALIZABLE`. El constraint `EXCLUDE` es la garantía final; si dos reservas compiten por el mismo puesto, una recibe `23P01` y el servicio prueba el siguiente puesto libre o responde 409. Cada intento va en un savepoint (un `23P01` aborta la transacción en curso) y toma antes un lock consultivo de transacción sobre el puesto (`TurnosRepository.bloquearPuesto`): sin él, dos `INSERT` en conflicto bajo un `EXCLUDE` pueden terminar en deadlock (`40P01`) en vez de `23P01`, porque cada uno inserta su fila y espera a la del otro. El lock sólo ordena a quienes compiten por el mismo puesto; la garantía sigue siendo el `EXCLUDE`.
 - **Efectos que deben ser consistentes van en la misma transacción** (p. ej. finalizar una OT marca su turno como `COMPLETADO`). Los eventos quedan para efectos secundarios no críticos (ver §9.3).
 
 ### 7.5 Tiempo y zona horaria
@@ -327,13 +327,15 @@ export class AgenteTriajeFacade {
 
 1. Los eventos se publican **después del commit** (nunca dentro de la transacción): si hay rollback, no se notifica nada.
 2. Los suscriptores sólo producen **efectos secundarios no críticos**: notificación in-app, email, logs. Si uno falla, se loguea el error y la operación principal no se ve afectada.
-3. **Refinamiento del TFI:** "actualizar cupos de la agenda" **no** es un efecto de un evento. La disponibilidad se **calcula** desde los turnos (no hay contador de cupos que actualizar) y el cierre del turno al finalizar la OT ocurre **en la misma transacción**. Ver [ADR-010](06-decisiones-arquitectura.md#adr-010--observer-sólo-para-efectos-secundarios-publicados-post-commit).
+3. Un método que recibe un `ex` (puede correr dentro de una transacción ajena, como `AgendaService.reservarTurno`) **no** publica: lo hace quien posee la transacción, una vez confirmada.
+4. **Refinamiento del TFI:** "actualizar cupos de la agenda" **no** es un efecto de un evento. La disponibilidad se **calcula** desde los turnos (no hay contador de cupos que actualizar) y el cierre del turno al finalizar la OT ocurre **en la misma transacción**. Ver [ADR-010](06-decisiones-arquitectura.md#adr-010--observer-sólo-para-efectos-secundarios-publicados-post-commit).
 
 ```ts
 export type EventoDominio =
-  | { tipo: 'turno.prereservado'; turnoId: number; severidad: Severidad }
+  | { tipo: 'turno.prereservado'; turnoId: number; severidad: Severidad | null } // null: pedido por la web, sin triaje
   | { tipo: 'turno.confirmado'; turnoId: number }
-  | { tipo: 'turno.cancelado'; turnoId: number; motivo: string }
+  | { tipo: 'turno.cancelado'; turnoId: number; motivo: string | null; canceladoPor: 'CLIENTE' | 'TALLER' }
+  | { tipo: 'turno.reprogramado'; turnoId: number }
   | { tipo: 'triaje.derivado'; conversacionId: number }
   | { tipo: 'presupuesto.emitido'; presupuestoId: number; otId: number }
   | { tipo: 'presupuesto.respondido'; presupuestoId: number; estado: EstadoPresupuesto }
@@ -401,7 +403,7 @@ export const ReporteFactory = {
 | Triaje IA | `POST /triaje/conversaciones` · `POST /triaje/conversaciones/:id/mensajes` · `GET /triaje/conversaciones/:id` · `POST /triaje/conversaciones/:id/reserva` | CLIENTE |
 | OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia |
 | Presupuestos | `POST /ordenes-trabajo/:id/presupuestos` · `GET/PATCH /presupuestos/:id` · `…/renglones` · `…/renglones/:id/items` · `POST /presupuestos/:id/{emitir,anular}` · `POST /presupuestos/:id/respuesta` · `GET /presupuestos/:id/pdf` | MECANICO/ADMIN edita; CLIENTE responde |
-| Notificaciones | `GET /notificaciones` · `POST /notificaciones/:id/leer` | autenticado |
+| Notificaciones | `GET /notificaciones` (con `meta.noLeidas` para la campana) · `POST /notificaciones/:id/leer` · `POST /notificaciones/leer-todas` | autenticado; siempre las propias |
 
 ## 11. Flujo principal de negocio
 

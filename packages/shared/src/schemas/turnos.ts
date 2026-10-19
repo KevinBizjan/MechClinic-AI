@@ -69,6 +69,18 @@ export const reprogramarTurnoSchema = z.object({ inicio: instanteSchema });
 export type ReprogramarTurnoInput = z.input<typeof reprogramarTurnoSchema>;
 export type ReprogramarTurno = z.output<typeof reprogramarTurnoSchema>;
 
+/**
+ * `POST /turnos/:id/cancelar`. El motivo es opcional y le llega al cliente en el aviso. Sin cuerpo se acepta: en
+ * Express 5 `req.body` queda sin definir, de ahí el `default`.
+ */
+export const cancelarTurnoSchema = z
+  .object({
+    motivo: siVacioAusente(z.string().trim().max(300, 'No puede superar los 300 caracteres.').optional()),
+  })
+  .default({});
+export type CancelarTurnoInput = z.input<typeof cancelarTurnoSchema>;
+export type CancelarTurno = z.output<typeof cancelarTurnoSchema>;
+
 /** Estados separados por coma: `?estado=PRE_RESERVADO,CONFIRMADO`. */
 const estadosQuerySchema = z
   .string()

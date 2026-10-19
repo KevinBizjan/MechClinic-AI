@@ -1,4 +1,5 @@
 import type {
+  cancelarTurnoSchema,
   idParamsSchema,
   listarTurnosQuerySchema,
   PaginaTurnosDTO,
@@ -35,8 +36,11 @@ export class TurnosController {
     res.json(aTurnoDTO(await this.agenda.confirmarTurno(req.params.id)));
   };
 
-  cancelar = async (req: ConId, res: Response) => {
-    res.json(aTurnoDTO(await this.agenda.cancelarTurno(actorDe(req), req.params.id)));
+  cancelar = async (
+    req: RequestValidado<{ params: typeof idParamsSchema; body: typeof cancelarTurnoSchema }>,
+    res: Response,
+  ) => {
+    res.json(aTurnoDTO(await this.agenda.cancelarTurno(actorDe(req), req.params.id, req.body)));
   };
 
   marcarAusente = async (req: ConId, res: Response) => {

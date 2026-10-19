@@ -1,6 +1,7 @@
 import type { Logger } from 'pino';
 import type { Env } from './config/env';
 import { db, verificarBase } from './db/client';
+import { crearTareas } from './jobs/tareas';
 import { AgendaService } from './modules/agenda/agenda.service';
 import { BloqueosController } from './modules/agenda/bloqueos.controller';
 import { BloqueosRepository } from './modules/agenda/bloqueos.repository';
@@ -11,6 +12,8 @@ import { PuestosController } from './modules/agenda/puestos.controller';
 import { PuestosRepository } from './modules/agenda/puestos.repository';
 import { TurnosController } from './modules/agenda/turnos.controller';
 import { TurnosRepository } from './modules/agenda/turnos.repository';
+import { ConversacionesRepository } from './modules/asistente-ia/conversaciones.repository';
+import { ConversacionesService } from './modules/asistente-ia/conversaciones.service';
 import { AccessTokens } from './modules/auth/access-tokens';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
@@ -27,17 +30,36 @@ import { ClientesVehiculosService } from './modules/clientes-vehiculos/clientes-
 import { TitularidadesRepository } from './modules/clientes-vehiculos/titularidades.repository';
 import { VehiculosController } from './modules/clientes-vehiculos/vehiculos.controller';
 import { VehiculosRepository } from './modules/clientes-vehiculos/vehiculos.repository';
+import { AvisosDeTurnos } from './modules/notificaciones/avisos-de-turnos';
+import { type Mailer, NodemailerMailer } from './modules/notificaciones/mailer';
+import { NotificacionesController } from './modules/notificaciones/notificaciones.controller';
+import { NotificacionesRepository } from './modules/notificaciones/notificaciones.repository';
+import { NotificacionesService } from './modules/notificaciones/notificaciones.service';
+import { PresupuestosRepository } from './modules/presupuestos/presupuestos.repository';
+import { PresupuestosService } from './modules/presupuestos/presupuestos.service';
 import { UsuariosController } from './modules/usuarios/usuarios.controller';
 import { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import { UsuariosService } from './modules/usuarios/usuarios.service';
+import { EventBus } from './shared/events';
 import { crearAuthenticate } from './shared/http/autenticacion';
 
 /**
  * Composition root (docs/02 §6): instancia a mano repositorios y servicios y los inyecta por constructor.
- * Es el único archivo de la API que importa `db/client`; `app.ts` recibe todo desde acá. `reloj` existe para
- * que los tests fijen el "ahora" de la agenda; en producción es el del sistema.
+ * Es el único archivo de la API que importa `db/client`; `app.ts` recibe todo desde acá. `reloj` y `mailer` existen
+ * para que los tests fijen el "ahora" de la agenda y no necesiten un servidor SMTP; en producción son el reloj del
+ * sistema y Nodemailer.
  */
-export function crearContenedor({ env, logger, reloj }: { env: Env; logger: Logger; reloj?: () => Date }) {
+export function crearContenedor({
+  env,
+  logger,
+  reloj,
+  mailer,
+}: {
+  env: Env;
+  logger: Logger;
+  reloj?: () => Date;
+  mailer?: Mailer;
+}) {
   const refreshTokens = new RefreshTokensRepository(db);
   // usuarios recibe el cierre de sesiones de auth por interfaz: auth depende de usuarios, no al revés.
   const usuariosService = new UsuariosService(
@@ -58,6 +80,7 @@ export function crearContenedor({ env, logger, reloj }: { env: Env; logger: Logg
     new ConfiguracionRepository(db),
     new SubsistemasRepository(db),
   );
+  const eventos = new EventBus(logger);
   const agendaService = new AgendaService(
     db,
     new PuestosRepository(db),
@@ -66,8 +89,24 @@ export function crearContenedor({ env, logger, reloj }: { env: Env; logger: Logg
     new TurnosRepository(db),
     catalogoService,
     clientesVehiculosService,
+    eventos,
     reloj,
   );
+
+  const notificacionesService = new NotificacionesService(new NotificacionesRepository(db));
+  new AvisosDeTurnos({
+    agenda: agendaService,
+    catalogo: catalogoService,
+    clientesVehiculos: clientesVehiculosService,
+    usuarios: usuariosService,
+    notificaciones: notificacionesService,
+    mailer: mailer ?? new NodemailerMailer(env.SMTP_URL, env.MAIL_FROM),
+    appUrl: env.APP_URL,
+    logger,
+  }).registrar(eventos);
+
+  const presupuestosService = new PresupuestosService(new PresupuestosRepository(db), catalogoService, reloj);
+  const conversacionesService = new ConversacionesService(new ConversacionesRepository(db), reloj);
 
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
   const authService = new AuthService(
@@ -93,6 +132,12 @@ export function crearContenedor({ env, logger, reloj }: { env: Env; logger: Logg
     clientesVehiculosService,
     catalogoService,
     agendaService,
+    eventos,
+    tareas: crearTareas({
+      agenda: agendaService,
+      presupuestos: presupuestosService,
+      conversaciones: conversacionesService,
+    }),
     authService,
     authController,
     usuariosController: new UsuariosController(usuariosService),
@@ -105,6 +150,7 @@ export function crearContenedor({ env, logger, reloj }: { env: Env; logger: Logg
     bloqueosController: new BloqueosController(agendaService),
     disponibilidadController: new DisponibilidadController(agendaService),
     turnosController: new TurnosController(agendaService),
+    notificacionesController: new NotificacionesController(notificacionesService),
   };
 }
 

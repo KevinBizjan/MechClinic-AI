@@ -37,6 +37,9 @@ const ocupaPuesto = (ahora: Date) =>
 
 const inicioDelTurno = sql`lower(${turnos.rango})`;
 
+// Primer argumento de `pg_advisory_xact_lock`: separa estos locks de cualquier otro uso de locks consultivos.
+const LOCK_PUESTO = 1;
+
 export class TurnosRepository {
   constructor(private readonly db: Db) {}
 
@@ -48,6 +51,16 @@ export class TurnosRepository {
       })
       .from(turnos)
       .innerJoin(puestosTrabajo, eq(puestosTrabajo.id, turnos.puestoId));
+  }
+
+  /**
+   * Lock de transacción sobre un puesto: serializa a quienes quieren escribir turnos en él. Sin esto, dos
+   * INSERT en conflicto bajo el `EXCLUDE` pueden abortar por deadlock (40P01) en vez de por 23P01, porque cada
+   * uno inserta su fila y espera a la del otro. Con el lock, el segundo entra recién cuando el primero
+   * confirmó, y el `EXCLUDE` lo rechaza de forma limpia. Se libera solo al terminar la transacción o el savepoint.
+   */
+  async bloquearPuesto(puestoId: number, ex: DbExecutor = this.db): Promise<void> {
+    await ex.execute(sql`select pg_advisory_xact_lock(${LOCK_PUESTO}, ${puestoId})`);
   }
 
   /** Turno por id. Con `bloquear`, `FOR UPDATE` dentro de la transacción del servicio. */

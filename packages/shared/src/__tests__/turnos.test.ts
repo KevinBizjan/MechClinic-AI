@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cancelarTurnoSchema,
   disponibilidadQuerySchema,
   listarTurnosQuerySchema,
   MAX_DIAS_DISPONIBILIDAD,
@@ -130,5 +131,24 @@ describe('listarTurnosQuerySchema', () => {
     ['el último día antes del primero', { desde: '2030-01-08', hasta: '2030-01-07' }],
   ])('rechaza %s', (_caso, consulta) => {
     expect(listarTurnosQuerySchema.safeParse(consulta).success).toBe(false);
+  });
+});
+
+describe('cancelarTurnoSchema', () => {
+  it('sin cuerpo se acepta (Express 5 deja req.body sin definir) y no trae motivo', () => {
+    expect(cancelarTurnoSchema.parse(undefined)).toEqual({});
+    expect(cancelarTurnoSchema.parse({})).toEqual({});
+  });
+
+  it('normaliza el motivo y un campo vacío cuenta como ausente', () => {
+    expect(cancelarTurnoSchema.parse({ motivo: '  Falta de personal ' })).toEqual({
+      motivo: 'Falta de personal',
+    });
+    expect(cancelarTurnoSchema.parse({ motivo: '   ' })).toEqual({});
+  });
+
+  it('acepta hasta 300 caracteres y rechaza más', () => {
+    expect(cancelarTurnoSchema.safeParse({ motivo: 'x'.repeat(300) }).success).toBe(true);
+    expect(cancelarTurnoSchema.safeParse({ motivo: 'x'.repeat(301) }).success).toBe(false);
   });
 });

@@ -46,6 +46,16 @@ describe('parseEnv', () => {
     expect(parseEnv(desarrollo).GEMINI_API_KEY).toBeUndefined();
   });
 
+  it('MAIL_FROM es opcional: sin ella los correos salen de MechClinic, con ella del remitente indicado', () => {
+    expect(parseEnv(desarrollo).MAIL_FROM).toBe('MechClinic <no-reply@mechclinic.local>');
+    expect(parseEnv({ ...desarrollo, MAIL_FROM: 'Taller Sur <avisos@tallersur.com>' }).MAIL_FROM).toBe(
+      'Taller Sur <avisos@tallersur.com>',
+    );
+    expect(parseEnv({ ...desarrollo, MAIL_FROM: '' }).MAIL_FROM).toBe(
+      'MechClinic <no-reply@mechclinic.local>',
+    );
+  });
+
   it('ignora variables ajenas del entorno (PATH, POSTGRES_PORT…)', () => {
     expect(problemasDe({ ...desarrollo, PATH: '/usr/bin', POSTGRES_PORT: '5433' })).toEqual([]);
   });

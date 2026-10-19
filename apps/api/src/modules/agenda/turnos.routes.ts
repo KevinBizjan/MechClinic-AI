@@ -1,4 +1,5 @@
 import {
+  cancelarTurnoSchema,
   idParamsSchema,
   listarTurnosQuerySchema,
   reprogramarTurnoSchema,
@@ -24,7 +25,11 @@ export function crearRutasTurnos(controller: TurnosController, authenticate: Req
   const adminOCliente = Router();
   adminOCliente.use(requireRole('ADMIN', 'CLIENTE'));
   adminOCliente.post('/', validate({ body: turnoAltaSchema }), controller.crear);
-  adminOCliente.post('/:id/cancelar', validate({ params: idParamsSchema }), controller.cancelar);
+  adminOCliente.post(
+    '/:id/cancelar',
+    validate({ params: idParamsSchema, body: cancelarTurnoSchema }),
+    controller.cancelar,
+  );
   router.use(adminOCliente);
 
   const soloAdmin = Router();
