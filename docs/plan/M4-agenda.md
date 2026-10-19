@@ -117,8 +117,78 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
 
 ## Verificación del hito M4
 
-- [ ] Tests unitarios de disponibilidad verdes con cobertura ≥ 90 % en `domain/`.
-- [ ] Reservar el mismo hueco en dos pestañas con un solo puesto → una recibe "ese horario ya no está disponible".
-- [ ] Con un feriado cargado, ese día no ofrece horarios.
-- [ ] Una pre-reserva con `expira_en` en el pasado (`UPDATE` manual) pasa a `EXPIRADO` en ≤ 5 min y el hueco vuelve a ofrecerse.
-- [ ] Mailpit recibe los emails de turno pre-reservado y confirmado.
+- [x] Tests unitarios de disponibilidad verdes con cobertura ≥ 90 % en `domain/`.
+      _Cobertura de 100 % (sentencias, ramas, funciones y líneas) en los cinco archivos de
+      `apps/api/src/modules/agenda/domain` (`vitest --coverage`)._
+- [x] Reservar el mismo hueco en dos pestañas con un solo puesto → una recibe "ese horario ya no está disponible".
+      _`apps/api/test/agenda/reservas-concurrentes.test.ts`: con un solo puesto uno recibe 201 y el otro 409
+      `TURNO_SUPERPUESTO`, y con 2 puestos y 8 pedidos simultáneos entran exactamente 2, en varias rondas. La web
+      muestra el mensaje de la API y deja elegir otro horario (`agenda-taller.test.tsx` y `turnos-cliente.test.tsx`)._
+- [x] Con un feriado cargado, ese día no ofrece horarios.
+      _`apps/api/test/agenda/disponibilidad.test.ts` ("un feriado cargado deja el día sin horarios")._
+- [x] Una pre-reserva con `expira_en` en el pasado (`UPDATE` manual) pasa a `EXPIRADO` en ≤ 5 min y el hueco vuelve a ofrecerse.
+      _El job `expirar-prereservas` corre cada 5 minutos (`apps/api/test/jobs/jobs.test.ts`, incluido "libera el
+      puesto: el hueco vuelve a poder reservarse"), y además cada lectura de la agenda expira las vencidas antes
+      de calcular (`apps/api/test/agenda/turnos.test.ts`)._
+- [x] Mailpit recibe los emails de turno pre-reservado y confirmado.
+      _Comprobado a mano contra el Mailpit del `docker compose`: la pre-reserva avisa a los administradores y
+      confirmar avisa al cliente. En automático, con el mailer en memoria
+      (`apps/api/test/notificaciones/avisos-de-turnos.test.ts`)._
+- [x] Las pantallas se ven como las imágenes de referencia, en escritorio, en tablet (1024 px) y en móvil (390 px).
+      _Comparadas una por una contra `app/config*.png`, `app/agenda*.png`, `app/turnos*.png`, `movil/m-agenda*`,
+      `m-turnos*`, `m-nuevo-turno-*`, `m-avisos` y `marco/marco-notificaciones.png`, manejando Edge con
+      `playwright-core` desde fuera del repo (no hay Playwright instalado en el proyecto). Sin desborde horizontal
+      a 390 px y con áreas táctiles de 44 px. Las diferencias deliberadas están en
+      `docs/wireframes/README.md`._
+- [ ] Verificación en un clon limpio (`docker compose down -v && up -d && db:reset && db:seed && pnpm test`).
+      _No se corrió: borra la base de desarrollo. `pnpm --filter api test` recrea `taller_test` desde las
+      migraciones en cada corrida, y `pnpm lint && pnpm typecheck && pnpm test` pasan (shared 247, api 847,
+      web 262)._
+
+> **Estado del hito: implementado** (P1 a P8, rama `feat/m4-disponibilidad`). Falta mergear a `main`, la
+> revisión de otra persona y la demo interna de 10 minutos.
+
+### Notas de implementación
+
+Lo que difiere del texto de los prompts, o se sumó, y por qué:
+
+- **`Rango`, `serializarRango` y `parsearRango` viven en `shared/time` (P1):** salieron de
+  `db/schema/custom-types.ts`, que ahora los reexporta, para que el cálculo de disponibilidad no dependa del
+  esquema de la base.
+- **Bloqueos por horas o por días enteros, con vista previa y baja (P3, P6):** el plan sólo pedía crear y
+  listar. La pantalla (`app/config-bloqueo.png`) muestra los turnos que quedarían adentro antes de confirmar,
+  así que se sumó `POST /bloqueos/vista-previa`, y `DELETE /bloqueos/:id` y `DELETE /horarios-habiles/:id` para
+  poder corregir. Un bloqueo no mueve ni cancela turnos: quedan en su lugar y el taller los reprograma.
+- **Un puesto con turnos por delante no se desactiva (P3):** `422 PUESTO_CON_TURNOS`, para no dejar turnos
+  huérfanos sobre un puesto que ya no ofrece horarios.
+- **Ids de tablas `smallint` con tope (P4):** puestos, subsistemas y horarios son `smallint`; un id mayor a
+  32767 en la URL o el cuerpo hacía fallar a Postgres con un 500. Los schemas lo acotan (`idSmallint*`).
+- **Endpoints sumados (P4, P5):** `GET /subsistemas` y `GET /turnos/:id` (los pide el pedido del cliente y el
+  panel del turno), `POST /notificaciones/leer-todas` (la campana) y un motivo opcional al cancelar, que le
+  llega al cliente en el aviso.
+- **Expiración perezosa (P4):** además del job, toda lectura o comando de la agenda expira primero las
+  pre-reservas vencidas. En los comandos corre fuera de la transacción: dentro, un rechazo la deshacía.
+- **Lock consultivo por puesto en cada reserva (P5):** sin él, dos `INSERT` en conflicto bajo el `EXCLUDE`
+  podían terminar en deadlock (`40P01`) y devolver un 500 en vez del 409. Cada intento va en un savepoint. Ver
+  docs/02 §7.4.
+- **Evento `turno.reprogramado` y envío de avisos fire-and-forget (P5):** el evento se sumó para avisar al
+  cliente; los suscriptores nunca tumban la operación y los tests esperan los avisos pendientes.
+- **`MAIL_FROM` opcional y jobs con `node-cron` (P5):** docs/01 y los `.env.example` lo reflejan; los jobs
+  arrancan con la API salvo en test.
+- **`puestoId` preferido en `POST /turnos` (P7):** para que un clic en un hueco de la grilla reserve ese puesto
+  y no el primero libre. Sólo lo respeta el mostrador, y si no está libre entra otro.
+- **Pantallas con diferencias respecto de las imágenes (P7, P8):** la sección "Pre-reservas por confirmar"
+  (no "del asistente"), los horarios del cliente sin puesto (docs/03 §6) y el botón del asistente omitido hasta
+  M7-P7, entre otras. Están todas en `docs/wireframes/README.md`.
+
+### Pendientes y decisiones abiertas
+
+- **Aviso al crear un bloqueo:** la vista previa dice que los turnos afectados se reprograman o cancelan desde
+  la agenda para avisar a cada cliente; no hay un evento propio del bloqueo que avise solo.
+- **"Pre-reserva creada" para el cliente:** `movil/m-avisos.png` la muestra, pero docs/02 §7.4 sólo avisa a los
+  administradores. Hoy el cliente recibe los avisos de confirmación, cancelación y reprogramación.
+- **Tope de pre-reservas activas por cliente:** no existe; un cliente puede pedir varias a la vez.
+- **Contadores del menú y tarjeta "Puestos en piso":** esperan a las órdenes de trabajo (M5).
+- **M7:** cada mensaje de una conversación tiene que actualizar `conversaciones_ia.actualizado_en`, que es lo que
+  mira el job `abandonar-conversaciones`. `/taller/asistente` sigue sin hito.
+- **Botón "Pedir turno con el asistente" del paso 2:** se suma con M7-P7.
