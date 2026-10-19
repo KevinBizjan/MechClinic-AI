@@ -4,6 +4,7 @@ import {
   bloqueosSchema,
   type CancelarTurnoInput,
   type ConfiguracionEdicionInput,
+  configuracionPublicaSchema,
   configuracionSchema,
   franjasDisponiblesSchema,
   type HorarioHabilAltaInput,
@@ -38,11 +39,12 @@ const claves = {
   turnosDelDia: (dia: string) => ['agenda', 'turnos', 'dia', dia] as const,
   preReservas: ['agenda', 'turnos', 'pre-reservas'] as const,
   turno: (id: number) => ['agenda', 'turnos', 'detalle', id] as const,
-  disponibilidad: (dia: string, subsistemaId: number | null) =>
-    ['agenda', 'disponibilidad', dia, subsistemaId] as const,
+  disponibilidad: (dia: string, subsistemaId: number | null, hasta: string | undefined) =>
+    ['agenda', 'disponibilidad', dia, subsistemaId, hasta ?? dia] as const,
   subsistemas: ['catalogo', 'subsistemas'] as const,
   vistaPrevia: (cuerpo: BloqueoAltaInput) => ['agenda', 'vista-previa', cuerpo] as const,
   configuracion: ['configuracion'] as const,
+  configuracionPublica: ['configuracion', 'publica'] as const,
 };
 
 export const usePuestos = () =>
@@ -183,13 +185,26 @@ export const useSubsistemas = () =>
     staleTime: 5 * 60_000,
   });
 
-/** Horarios en los que entra un turno del subsistema ese día. Sin subsistema no hay duración, y no se pide. */
-export const useDisponibilidad = (dia: string | null, subsistemaId: number | null) =>
+/**
+ * Horarios en los que entra un turno del subsistema desde `dia` hasta `hasta` (por defecto, sólo ese día). Sin
+ * subsistema no hay duración, y no se pide.
+ */
+export const useDisponibilidad = (dia: string | null, subsistemaId: number | null, hasta?: string) =>
   useQuery({
-    queryKey: claves.disponibilidad(dia ?? '', subsistemaId),
+    queryKey: claves.disponibilidad(dia ?? '', subsistemaId, hasta),
     queryFn: () =>
-      http(`/disponibilidad?desde=${dia}&subsistemaId=${subsistemaId}`, { schema: franjasDisponiblesSchema }),
+      http(`/disponibilidad?desde=${dia}${hasta ? `&hasta=${hasta}` : ''}&subsistemaId=${subsistemaId}`, {
+        schema: franjasDisponiblesSchema,
+      }),
     enabled: dia !== null && subsistemaId !== null,
+  });
+
+/** Lo que ve cualquier rol de la configuración: contacto y reglas de la agenda (un cliente no recibe tarifas). */
+export const useConfiguracionPublica = () =>
+  useQuery({
+    queryKey: claves.configuracionPublica,
+    queryFn: () => http('/configuracion', { schema: configuracionPublicaSchema }),
+    staleTime: 5 * 60_000,
   });
 
 /** Un turno que cambia mueve la grilla, las pre-reservas, el detalle y los horarios que quedan libres. */

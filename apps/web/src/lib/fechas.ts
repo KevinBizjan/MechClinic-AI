@@ -157,3 +157,33 @@ export function formatearVencimiento(expiraEnIso: string, ahora: Date = new Date
 export function esDiaCalendario(texto: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(texto) && sumarDiasAlDia(texto, 0) === texto;
 }
+
+/** "15/09/2026": la fecha de un instante en la hora del taller. */
+export const formatearFecha = (iso: string): string => fecha.format(new Date(iso));
+
+/** "Vie 18/09": día de la semana y fecha corta de un día calendario (AAAA-MM-DD). */
+export function formatearDiaConFecha(dia: string): string {
+  const [, mes = '', d = ''] = dia.split('-');
+  const [nombre = ''] = formatearDiaDeLaSemana(dia).split(' ');
+  return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${d.padStart(2, '0')}/${mes}`;
+}
+
+/** "2 h", "1 h 30 min" o "45 min": una duración en minutos. */
+export function formatearDuracion(minutos: number): string {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (horas === 0) return `${resto} min`;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
+}
+
+/** "hace 5 min", "hace 1 h", "ayer" o la fecha, como la lista de avisos (movil/m-avisos.png). */
+export function formatearTiempoRelativo(iso: string, ahora: Date = new Date()): string {
+  const instante = new Date(iso);
+  const minutos = Math.floor((ahora.getTime() - instante.getTime()) / 60_000);
+  if (minutos < 1) return 'ahora';
+  if (minutos < 60) return `hace ${minutos} min`;
+  if (minutos < 24 * 60 && diaEnElTaller(instante) === diaEnElTaller(ahora))
+    return `hace ${Math.floor(minutos / 60)} h`;
+  if (diaEnElTaller(instante) === diaEnElTaller(new Date(ahora.getTime() - 86_400_000))) return 'ayer';
+  return fecha.format(instante);
+}

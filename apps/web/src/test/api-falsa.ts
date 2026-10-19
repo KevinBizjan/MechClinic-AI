@@ -8,14 +8,24 @@ export interface RespuestaFalsa {
 
 type Manejador = RespuestaFalsa | ((init: RequestInit) => RespuestaFalsa);
 
+// La campana del header consulta los avisos en toda pantalla con marco: salvo que el test los simule, no hay ninguno.
+const SIN_AVISOS: RespuestaFalsa = {
+  status: 200,
+  body: { data: [], meta: { page: 1, pageSize: 20, total: 0, noLeidas: 0 } },
+};
+
 /**
  * Reemplaza `fetch` por respuestas fijas por "MÉTODO /api/v1/ruta". Una request no simulada falla el test,
  * así ninguna llamada inesperada pasa desapercibida.
  */
 export function simularApi(manejadores: Record<string, Manejador>) {
+  const todos: Record<string, Manejador> = {
+    'GET /api/v1/notificaciones?pageSize=20': SIN_AVISOS,
+    ...manejadores,
+  };
   const fetchFalso = vi.fn(async (url: string, init: RequestInit = {}) => {
     const clave = `${init.method ?? 'GET'} ${url}`;
-    const manejador = manejadores[clave];
+    const manejador = todos[clave];
     if (!manejador) throw new Error(`Request no simulada: ${clave}`);
     const { status, body, headers } = typeof manejador === 'function' ? manejador(init) : manejador;
     return new Response(body === undefined ? null : JSON.stringify(body), {

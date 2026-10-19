@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   diaDeLaSemana,
   esDiaCalendario,
+  formatearDiaConFecha,
   formatearDiaCorto,
   formatearDiaDeLaSemana,
   formatearDiaYHora,
+  formatearDuracion,
+  formatearFecha,
+  formatearTiempoRelativo,
   formatearTramoDeBloqueo,
   formatearUltimoAcceso,
   formatearVencimiento,
@@ -138,5 +142,33 @@ describe('formatearVencimiento', () => {
     expect(formatearVencimiento(en(0), ahora)).toBe('Venció');
     expect(formatearVencimiento(en(-5), ahora)).toBe('Venció');
     expect(formatearVencimiento(new Date(ahora.getTime() + 30_000).toISOString(), ahora)).toBe('Venció');
+  });
+});
+
+describe('formatos de la lista de turnos y de avisos', () => {
+  it('formatea la fecha completa y la fecha corta con el día de la semana', () => {
+    expect(formatearFecha('2026-09-15T15:00:00Z')).toBe('15/09/2026');
+    expect(formatearDiaConFecha('2030-09-18')).toBe('Mié 18/09');
+    expect(formatearDiaConFecha('2030-01-07')).toBe('Lun 07/01');
+  });
+
+  it('dice la duración en horas y minutos', () => {
+    expect(formatearDuracion(120)).toBe('2 h');
+    expect(formatearDuracion(90)).toBe('1 h 30 min');
+    expect(formatearDuracion(45)).toBe('45 min');
+  });
+
+  it('el tiempo relativo pasa de minutos a horas, a "ayer" y a la fecha', () => {
+    // 26/09/2026 10:00 en Buenos Aires.
+    const ahora = new Date('2026-09-26T13:00:00Z');
+    const hace = (minutos: number) => new Date(ahora.getTime() - minutos * 60_000).toISOString();
+
+    expect(formatearTiempoRelativo(hace(0), ahora)).toBe('ahora');
+    expect(formatearTiempoRelativo(hace(5), ahora)).toBe('hace 5 min');
+    expect(formatearTiempoRelativo(hace(60), ahora)).toBe('hace 1 h');
+    expect(formatearTiempoRelativo(hace(179), ahora)).toBe('hace 2 h');
+    // Ayer a las 23:00 locales: pasaron 11 h, pero es de otro día.
+    expect(formatearTiempoRelativo('2026-09-26T02:00:00Z', ahora)).toBe('ayer');
+    expect(formatearTiempoRelativo('2026-09-20T15:00:00Z', ahora)).toBe('20/09/2026');
   });
 });

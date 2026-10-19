@@ -6,6 +6,9 @@ import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
+import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
+import { PaginaMisTurnos } from '@/features/turnos/pages/PaginaMisTurnos';
+import { PaginaPedirTurno } from '@/features/turnos/pages/PaginaPedirTurno';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
 import { PaginaFichaVehiculo } from '@/features/vehiculos/pages/PaginaFichaVehiculo';
 import { PaginaMisVehiculos } from '@/features/vehiculos/pages/PaginaMisVehiculos';
@@ -130,12 +133,33 @@ export const rutas: RouteObject[] = [
         element: <PaginaMiCuenta />,
         handle: { titulo: 'Mi cuenta', volver: '/cliente/vehiculos' } satisfies HandleRuta,
       },
+      {
+        path: 'turnos',
+        element: <PaginaMisTurnos />,
+        handle: { titulo: 'Turnos' } satisfies HandleRuta,
+      },
+      {
+        path: 'turnos/nuevo',
+        element: <PaginaPedirTurno />,
+        handle: { titulo: 'Pedir turno', volver: '/cliente/turnos' } satisfies HandleRuta,
+      },
       ...secciones([
-        { path: 'turnos', titulo: 'Mis turnos', hito: 'M4-P8' },
         { path: 'presupuestos', titulo: 'Mis presupuestos', hito: 'M5-P8' },
         { path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: 'M7-P7' },
       ]),
+    ],
+  ),
+  // Las notificaciones son de cualquier rol: en el celular la campana lleva acá; en escritorio abre un panel.
+  areaDe(
+    '/avisos',
+    ['ADMIN', 'MECANICO', 'CLIENTE'],
+    [
+      {
+        index: true,
+        element: <PaginaAvisos />,
+        handle: { titulo: 'Avisos', volver: '/' } satisfies HandleRuta,
+      },
     ],
   ),
   ...rutasDeDesarrollo,

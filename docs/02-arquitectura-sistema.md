@@ -469,7 +469,10 @@ Un único marco parametrizado por el rol de la sesión (design-tokens §6): un A
 | `/taller/asistente` | Asistente IA del taller | MECANICO, ADMIN | **Sin hito asignado** |
 | `/cliente` | Mi panel (en móvil redirige a `/cliente/vehiculos`) | CLIENTE | M3-P6 y M5-P8 |
 | `/cliente/vehiculos` | Mis vehículos | CLIENTE | M3-P6 |
-| `/cliente/turnos` · `/cliente/presupuestos` · `/cliente/historial` | Turnos, presupuestos e historial propios | CLIENTE | M4-P8 · M5-P8 · M6-P6 |
+| `/cliente/turnos` | Mis turnos, con el pedido de turno al lado en escritorio | CLIENTE | M4-P8 |
+| `/cliente/turnos/nuevo` | Pedir turno sin asistente, en su propia pantalla (celular; en escritorio lleva a `/cliente/turnos`) | CLIENTE | M4-P8 |
+| `/cliente/presupuestos` · `/cliente/historial` | Presupuestos e historial propios | CLIENTE | M5-P8 · M6-P6 |
+| `/avisos` | Notificaciones, para el celular (en escritorio las abre la campana del header) | ADMIN, MECANICO, CLIENTE | M4-P8 |
 | `/cliente/asistente` | Asistente IA (triaje y consulta) | CLIENTE | M7-P7 y M8-P3 |
 | `/cliente/cuenta` | Mi cuenta: datos, cambio de contraseña y cierre de sesión | CLIENTE | M2-P5 (mínima) y M3-P6 (DNI) |
 

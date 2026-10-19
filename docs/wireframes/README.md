@@ -109,7 +109,7 @@ Las imágenes incluyen controles que existían sólo para recorrer el mockup. No
 - `app/historial.png` agrupa los trabajos por orden; M6-P6 pide además agruparlos por subsistema. Su panel "Preguntale al historial" es de M8-P3, no de M6-P6.
 - El alta de empleado (`app/usuarios-nuevo.png`) genera una contraseña temporal que se muestra una sola vez (decisión #11 de docs/plan/README.md §5). La imagen dice que el empleado la cambia "en su primer ingreso", pero no hay cambio obligatorio: el texto pasa a "El empleado puede cambiarla desde su menú de usuario." **Gana el plan.**
 - Rutas que los docs no definían y las imágenes daban por supuestas (`/cliente/cuenta`, `/taller/ordenes/:id` y `/taller/clientes`): quedaron definidas en el mapa de rutas de docs/02 §12.1 (M2-P4).
-- **Barra superior (M2-P4):** sólo título y subtítulo. El buscador de patente (M3-P5), "Preguntale a MechClinic" (M7) y la campana (M4-P8) se agregan en su hito; hasta entonces no se muestran controles que no funcionan. Por lo mismo, la tarjeta "Puestos en piso" del pie del menú y los contadores del menú esperan a los datos de M4.
+- **Barra superior (M2-P4):** sólo título y subtítulo. El buscador de patente (M3-P5), la campana (M4-P8) y "Preguntale a MechClinic" (M7) se agregan en su hito; hasta entonces no se muestran controles que no funcionan. Por lo mismo, la tarjeta "Puestos en piso" del pie del menú y los contadores del menú esperan a los datos de M4 y M5.
 - **Inicio del cliente en móvil (M2-P4):** en el celular es "Mis vehículos" (`/cliente/vehiculos`), la primera pestaña de la barra inferior; en escritorio, "Mi panel" (`/cliente`), que por debajo de 1024 px redirige a Mis vehículos.
 - El menú móvil de taller y admin sigue `movil/m-menu.png`: sin "Panel" (el logo lleva al inicio) y sin el título de la primera sección.
 - **Mi cuenta del cliente (M2-P5):** se adelantó una versión mínima de `movil/m-cuenta.png` (nombre, email, cambio de contraseña y "Cerrar sesión") para que en el celular se pueda cerrar sesión antes de M3-P6. Hasta entonces se llega desde el placeholder de Mis vehículos; M3-P6 suma el DNI y el acceso desde la lista de vehículos.
@@ -132,6 +132,15 @@ Las imágenes incluyen controles que existían sólo para recorrer el mockup. No
   - Un clic en un hueco libre reserva ese puesto si sigue libre (`puestoId` en `POST /turnos`); si no, entra el primero libre.
   - Una tablet de 1024 px muestra entero un día de hasta 10 horas; con más horas la grilla se desplaza dentro de su tarjeta. Los contadores del menú y la tarjeta "Puestos en piso" siguen esperando.
   - En el celular el selector de fecha es un ícono que abre el calendario del teléfono, y el aviso de pre-reservas sólo usa el violeta si todas son del asistente.
+- **Turnos del cliente y avisos (M4-P8):**
+  - Los horarios del pedido muestran el día y el rango ("Lun 19/10 · 14:30 a 16:30"), no el puesto que dibujan `app/turnos-pedir-horario.png` y `movil/m-nuevo-turno-3.png`: al cliente no se le dice qué puesto le toca antes de reservar (docs/03 §6). El puesto sí aparece una vez pedido ("Puesto E1") porque ya es suyo.
+  - Se ofrecen los horarios de las próximas dos semanas, de a seis, con "Ver más horarios".
+  - El botón "Pedir turno con el asistente" del paso 2 llega con M7-P7: hasta entonces no se muestran controles que no funcionan.
+  - Si ya pasó el plazo para cancelar (la anticipación mínima de la configuración), el turno no ofrece "Cancelar turno" y dice a qué teléfono llamar. La regla la decide la API.
+  - La nota de una pre-reserva distingue quién la creó: "Creada por el asistente" o "Pedida por vos".
+  - El estado vacío de turnos no lleva "Ver datos de ejemplo" y no menciona al asistente hasta M7. El pedido sigue a su lado.
+  - La campana abre un panel con los cinco avisos más nuevos y "Ver todos los avisos" (`/avisos`); en el celular lleva directo a esa pantalla. Un aviso con destino lo marca como leído y va a su pantalla.
+  - La cabecera de Turnos dice "Turnos", como en `movil/m-turnos.png`; el título "Mis turnos" queda dentro de la pantalla, en el celular.
 
 ## Sin dibujar
 
