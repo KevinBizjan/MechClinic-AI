@@ -65,7 +65,13 @@ export interface DatosReserva {
   creadoPor: number;
   /** Obligatorio si `origen` es AGENTE_IA (`ck_turno_origen_ia`). */
   triajeId?: number | null;
+  /** Puesto que se prueba primero (el hueco que el mostrador tocó en la grilla); si no está libre, entra otro. */
+  puestoPreferidoId?: number | undefined;
 }
+
+/** Los puestos libres con `preferido` al frente, si está entre ellos; el resto conserva su orden. */
+const preferidoPrimero = (puestos: number[], preferido: number | undefined): number[] =>
+  [...puestos].sort((a, b) => Number(b === preferido) - Number(a === preferido));
 
 const puestoInexistente = () => new NotFoundError('No existe ese puesto.');
 const codigoEnUso = () => new ConflictError('Ya hay un puesto con ese código.', { code: 'CODIGO_EN_USO' });
@@ -360,6 +366,8 @@ export class AgendaService {
       motivo: datos.motivo ?? null,
       origen: comoCliente ? 'WEB_CLIENTE' : 'MOSTRADOR',
       creadoPor: actor.usuarioId,
+      // Un cliente no elige puesto: se le asigna el primero libre.
+      puestoPreferidoId: comoCliente ? undefined : datos.puestoId,
     });
     // `reservarTurno` no publica (puede correr dentro de una transacción ajena): acá ya se hizo el commit.
     this.eventos.publicar(
@@ -371,9 +379,9 @@ export class AgendaService {
   }
 
   /**
-   * Reserva `inicio` en el primer puesto libre, por orden de asignación. El horario tiene que ser uno de los
-   * que ofrece la disponibilidad (S4). Si otro se lo lleva entre el cálculo y el INSERT, el `EXCLUDE` responde
-   * 23P01 y se prueba el puesto siguiente; sin ninguno libre, 409 `TURNO_SUPERPUESTO`.
+   * Reserva `inicio` en el puesto preferido si está libre y, si no, en el primero libre por orden de asignación.
+   * El horario tiene que ser uno de los que ofrece la disponibilidad (S4). Si otro se lo lleva entre el cálculo y
+   * el INSERT, el `EXCLUDE` responde 23P01 y se prueba el puesto siguiente; sin ninguno libre, 409 `TURNO_SUPERPUESTO`.
    *
    * `ex` permite reservar dentro de una transacción ajena (el asistente crea triaje y turno juntos): cada
    * intento va en un savepoint para que el 23P01 no aborte la transacción de quien llama.
@@ -412,7 +420,7 @@ export class AgendaService {
     });
 
     const turno = await this.asignarPuesto(
-      ofrecida.puestosLibres,
+      preferidoPrimero(ofrecida.puestosLibres, datos.puestoPreferidoId),
       (puestoId, intento) => this.turnos.crear(nuevo(puestoId), intento),
       ex,
     );
@@ -559,11 +567,8 @@ export class AgendaService {
       );
       if (!ofrecida) throw turnoSuperpuesto();
 
-      const preferidoPrimero = [...ofrecida.puestosLibres].sort(
-        (a, b) => Number(b === actual.puestoId) - Number(a === actual.puestoId),
-      );
       await this.asignarPuesto(
-        preferidoPrimero,
+        preferidoPrimero(ofrecida.puestosLibres, actual.puestoId),
         (puestoId, intento) =>
           this.turnos.actualizar(
             id,

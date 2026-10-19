@@ -132,6 +132,43 @@ describe('alta en el mostrador (ADMIN)', () => {
     expect(tercero.body.code).toBe('TURNO_SUPERPUESTO');
   });
 
+  it('reserva en el puesto que el mostrador eligió si está libre, y si no, en otro', async () => {
+    const a = await crearClienteConVehiculo();
+    const b = await crearClienteConVehiculo();
+    const [e1, e2] = agenda.puestos;
+    const reservar = (c: typeof a, puestoId: number | undefined) =>
+      admin.post('', {
+        clienteId: c.cliente.id,
+        vehiculoId: c.vehiculo.id,
+        subsistemaId: agenda.subsistema.id,
+        inicio: iso(LUNES, '09:00'),
+        puestoId,
+      });
+
+    const elegido = await reservar(a, e2?.id);
+    const ocupado = await reservar(b, e2?.id);
+
+    expect(elegido.status).toBe(201);
+    expect(elegido.body.puesto.codigo).toBe('E2');
+    // E2 ya no está libre a esa hora: el turno entra en E1, que sí lo está.
+    expect(ocupado.status).toBe(201);
+    expect(ocupado.body.puesto.id).toBe(e1?.id);
+  });
+
+  it('un puesto fuera del rango de la base responde 400, no 500', async () => {
+    const { cliente, vehiculo } = await crearClienteConVehiculo();
+
+    const res = await admin.post('', {
+      clienteId: cliente.id,
+      vehiculoId: vehiculo.id,
+      subsistemaId: agenda.subsistema.id,
+      inicio: iso(LUNES, '09:00'),
+      puestoId: 99_999,
+    });
+
+    expect(res.status).toBe(400);
+  });
+
   it('sin clienteId responde 400', async () => {
     const { vehiculo } = await crearClienteConVehiculo();
 
@@ -210,6 +247,21 @@ describe('pedido de un cliente por la web', () => {
       expiraEn: new Date(AHORA.getTime() + 24 * 3_600_000).toISOString(),
     });
     expect((await guardado(res.body.id)).creadoPor).toBe(usuario.id);
+  });
+
+  it('el cliente no elige puesto: el puestoId del body se ignora', async () => {
+    const { usuario, vehiculo } = await crearClienteConVehiculo();
+    const sesion = await sesionDe(usuario.email);
+
+    const res = await sesion.post('', {
+      vehiculoId: vehiculo.id,
+      subsistemaId: agenda.subsistema.id,
+      inicio: iso(LUNES, '10:00'),
+      puestoId: agenda.puestos[1]?.id,
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.puesto.id).toBe(agenda.puestos[0]?.id);
   });
 
   it('un vehículo ajeno responde 404, igual que uno inexistente, y no reserva nada', async () => {

@@ -60,6 +60,8 @@ export const turnoAltaSchema = z.object({
   subsistemaId: idSmallintSchema,
   /** Uno de los inicios que ofrece `GET /disponibilidad`. */
   inicio: instanteSchema,
+  /** Puesto que el mostrador prefiere (el hueco que tocó en la grilla); un CLIENTE no elige: el servicio lo ignora. */
+  puestoId: idSmallintSchema.optional(),
   motivo: siVacioAusente(z.string().trim().max(500, 'No puede superar los 500 caracteres.').optional()),
 });
 export type TurnoAltaInput = z.input<typeof turnoAltaSchema>;
