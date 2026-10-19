@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsearRango, serializarRango } from '../custom-types';
+import { parsearRango, serializarRango } from '../rango';
 
 describe('serializarRango', () => {
   it('produce un rango semiabierto en UTC', () => {

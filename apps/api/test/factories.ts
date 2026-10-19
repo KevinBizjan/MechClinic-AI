@@ -19,7 +19,7 @@ import {
   usuarios,
   vehiculos,
 } from '../src/db/schema';
-import type { Rango } from '../src/db/schema/custom-types';
+import type { Rango } from '../src/shared/time';
 
 // Cada factory inserta una fila válida con lo mínimo y crea sus dependencias si no se le pasan; `datos`
 // pisa cualquier columna, incluso para armar la fila inválida que un test necesita.
