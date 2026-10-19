@@ -37,14 +37,17 @@ function SheetContent({
   children,
   side = 'right',
   showCloseButton = true,
+  overlay = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'top' | 'right' | 'bottom' | 'left';
   showCloseButton?: boolean;
+  /** Sin fondo atenuado: el panel convive con la pantalla, que sigue a la vista (con `modal={false}` en el `Sheet`). */
+  overlay?: boolean;
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      {overlay && <SheetOverlay />}
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  diaDeLaSemana,
+  esDiaCalendario,
   formatearDiaCorto,
+  formatearDiaDeLaSemana,
   formatearDiaYHora,
   formatearTramoDeBloqueo,
   formatearUltimoAcceso,
+  formatearVencimiento,
   instanteDelTaller,
   partesEnElTaller,
   sumarDiasAlDia,
@@ -94,5 +98,45 @@ describe('formatearDiaYHora y formatearDiaCorto', () => {
 
   it('día y mes con dos dígitos', () => {
     expect(formatearDiaCorto('2030-09-07')).toBe('07/09');
+  });
+});
+
+describe('días de la semana', () => {
+  it('numera de 1 (lunes) a 7 (domingo)', () => {
+    expect(diaDeLaSemana('2030-01-07')).toBe(1);
+    expect(diaDeLaSemana('2030-01-12')).toBe(6);
+    expect(diaDeLaSemana('2030-01-13')).toBe(7);
+  });
+
+  it('muestra el día de la semana abreviado y el número, sin punto', () => {
+    expect(formatearDiaDeLaSemana('2030-01-07')).toBe('lun 7');
+    expect(formatearDiaDeLaSemana('2030-01-31')).toBe('jue 31');
+  });
+
+  it('reconoce un día calendario real y rechaza lo demás', () => {
+    expect(esDiaCalendario('2030-01-07')).toBe(true);
+    expect(esDiaCalendario('2028-02-29')).toBe(true);
+    expect(esDiaCalendario('2030-02-30')).toBe(false);
+    expect(esDiaCalendario('2030-1-7')).toBe(false);
+    expect(esDiaCalendario('mañana')).toBe(false);
+  });
+});
+
+describe('formatearVencimiento', () => {
+  const ahora = new Date('2030-01-07T12:00:00Z');
+  const en = (minutos: number) => new Date(ahora.getTime() + minutos * 60_000).toISOString();
+
+  it('dice los minutos, las horas con sus minutos y los días con sus horas', () => {
+    expect(formatearVencimiento(en(42), ahora)).toBe('Vence en 42 min');
+    expect(formatearVencimiento(en(190), ahora)).toBe('Vence en 3 h 10 min');
+    expect(formatearVencimiento(en(180), ahora)).toBe('Vence en 3 h');
+    expect(formatearVencimiento(en(26 * 60), ahora)).toBe('Vence en 1 d 2 h');
+    expect(formatearVencimiento(en(48 * 60), ahora)).toBe('Vence en 2 d');
+  });
+
+  it('una pre-reserva que ya pasó, o que vence dentro de menos de un minuto, ya venció', () => {
+    expect(formatearVencimiento(en(0), ahora)).toBe('Venció');
+    expect(formatearVencimiento(en(-5), ahora)).toBe('Venció');
+    expect(formatearVencimiento(new Date(ahora.getTime() + 30_000).toISOString(), ahora)).toBe('Venció');
   });
 });

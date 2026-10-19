@@ -126,3 +126,34 @@ export function formatearDiaYHora(iso: string): string {
   const valor = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value ?? '';
   return `${valor('weekday').replace('.', '')} ${valor('hour')}:${valor('minute')}`;
 }
+
+/** Día de la semana de un día calendario (AAAA-MM-DD), ISO-8601: 1 = lunes. */
+export function diaDeLaSemana(dia: string): number {
+  const [anio = 0, mes = 1, d = 1] = dia.split('-').map(Number);
+  const jsDia = new Date(Date.UTC(anio, mes - 1, d)).getUTCDay();
+  return jsDia === 0 ? 7 : jsDia;
+}
+
+const nombreDelDiaCorto = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'short' });
+
+/** "jue 17": día de la semana y número de un día calendario (AAAA-MM-DD). */
+export function formatearDiaDeLaSemana(dia: string): string {
+  const [anio = 0, mes = 1, d = 1] = dia.split('-').map(Number);
+  const nombre = nombreDelDiaCorto.format(new Date(Date.UTC(anio, mes - 1, d))).replace('.', '');
+  return `${nombre} ${d}`;
+}
+
+/** "Vence en 42 min", "Vence en 3 h 10 min" o "Vence en 1 d 2 h"; "Venció" si ya pasó. */
+export function formatearVencimiento(expiraEnIso: string, ahora: Date = new Date()): string {
+  const minutos = Math.floor((new Date(expiraEnIso).getTime() - ahora.getTime()) / 60_000);
+  if (minutos <= 0) return 'Venció';
+  if (minutos < 60) return `Vence en ${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `Vence en ${horas} h${minutos % 60 ? ` ${minutos % 60} min` : ''}`;
+  return `Vence en ${Math.floor(horas / 24)} d${horas % 24 ? ` ${horas % 24} h` : ''}`;
+}
+
+/** ¿Es `texto` un día calendario real en formato AAAA-MM-DD? (el 2030-02-30 no lo es). */
+export function esDiaCalendario(texto: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(texto) && sumarDiasAlDia(texto, 0) === texto;
+}

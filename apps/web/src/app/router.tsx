@@ -1,5 +1,6 @@
 import type { RolUsuario } from '@taller/shared';
 import type { RouteObject } from 'react-router';
+import { PaginaAgenda } from '@/features/agenda/pages/PaginaAgenda';
 import { PaginaConfigAgenda } from '@/features/agenda/pages/PaginaConfigAgenda';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
@@ -96,8 +97,12 @@ export const rutas: RouteObject[] = [
         element: <PaginaFichaVehiculo />,
         handle: { titulo: 'Ficha del vehículo' } satisfies HandleRuta,
       },
+      {
+        path: 'agenda',
+        element: <PaginaAgenda />,
+        handle: { titulo: 'Agenda y puestos' } satisfies HandleRuta,
+      },
       ...secciones([
-        { path: 'agenda', titulo: 'Agenda y puestos', hito: 'M4-P7' },
         { path: 'ordenes', titulo: 'Órdenes de trabajo', hito: 'M5-P6' },
         { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
         { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },

@@ -123,6 +123,15 @@ Las imágenes incluyen controles que existían sólo para recorrer el mockup. No
 - `app/config.png`, `usuarios.png` e `intervalos.png` cuelgan de un grupo "Administración" del menú; el plan las ubica en `/admin/agenda`, `/admin/usuarios` y `/admin/catalogo/intervalos`.
 - Los textos de error de acceso son siempre genéricos: no revelan si falla el email o la contraseña, ni si un documento ya existe.
 - En la agenda, los turnos angostos truncan el texto con puntos suspensivos; el detalle completo está en el panel del turno (`app/agenda-turno-detalle.png`).
+- **Agenda del taller (M4-P7):**
+  - La sección de pre-reservas se llama "Pre-reservas por confirmar" y no "del asistente" como en `app/agenda.png`: ahí también caen las que el cliente pide por la web (M4-P8). Sólo las del asistente llevan el borde animado, el violeta y el chip de la IA; las otras, el estilo común.
+  - "Capacidad usada del día" es lo reservado (pre-reservado, confirmado, ingresado y completado) sobre las horas hábiles de los puestos activos menos los bloqueos (docs/03 §6).
+  - La grilla no dibuja los turnos cancelados ni los ausentes: ya no ocupan el puesto y la leyenda no los lista. Un expirado que quedó debajo de un turno nuevo tampoco.
+  - El estado vacío no repite "Nuevo turno" (la barra del día sigue arriba, con ese botón y los atajos para ir a otro día) y no lleva "Ver datos de ejemplo".
+  - El panel del turno suma el cliente y "Reprogramar". La nota del asistente todavía no trae severidad ni confianza: llegan con el informe del triaje (M7). El texto "el cliente fue notificado" del turno expirado se omite porque el vencimiento no envía ningún aviso.
+  - Un clic en un hueco libre reserva ese puesto si sigue libre (`puestoId` en `POST /turnos`); si no, entra el primero libre.
+  - Una tablet de 1024 px muestra entero un día de hasta 10 horas; con más horas la grilla se desplaza dentro de su tarjeta. Los contadores del menú y la tarjeta "Puestos en piso" siguen esperando.
+  - En el celular el selector de fecha es un ícono que abre el calendario del teléfono, y el aviso de pre-reservas sólo usa el violeta si todas son del asistente.
 
 ## Sin dibujar
 
