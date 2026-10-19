@@ -27,6 +27,24 @@ export async function crearCuentaCliente() {
 export const login = (app: Express, email: string, password = CLAVE) =>
   request(app).post('/api/v1/auth/login').send({ email, password });
 
+/** Access token de una cuenta ya creada con `crearCuenta*` (su clave es siempre `CLAVE`). */
+export async function tokenDe(app: Express, email: string): Promise<string> {
+  const res = await login(app, email);
+  return res.body.accessToken;
+}
+
+/** Cliente HTTP de un recurso (`/api/v1/<base>`) con el Bearer ya puesto. */
+export const conSesion = (app: Express, token: string, base: string) => {
+  const url = (ruta: string) => `/api/v1/${base}${ruta}`;
+  const autenticada = (peticion: request.Test) => peticion.set('Authorization', `Bearer ${token}`);
+  return {
+    get: (ruta = '') => autenticada(request(app).get(url(ruta))),
+    post: (ruta = '', body?: object) => autenticada(request(app).post(url(ruta))).send(body),
+    patch: (ruta: string, body?: object) => autenticada(request(app).patch(url(ruta))).send(body),
+    delete: (ruta: string) => autenticada(request(app).delete(url(ruta))),
+  };
+};
+
 /** `refresh_token=<valor>` tal como lo reenvía el navegador, sacado del Set-Cookie de la respuesta. */
 export function cookieRefresh(res: Response): string {
   const setCookie = ([] as string[]).concat(res.headers['set-cookie'] ?? []);

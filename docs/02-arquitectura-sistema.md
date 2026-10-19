@@ -88,7 +88,7 @@ flowchart LR
   auth --> usuarios
   clientesVehiculos[clientes-vehiculos]
   agenda --> clientesVehiculos
-  catalogo
+  agenda --> catalogo
   triaje[asistente-ia] --> agenda
   triaje --> clientesVehiculos
   triaje --> catalogo
@@ -381,7 +381,7 @@ export const ReporteFactory = {
 ### 10.1 Convenciones
 
 - Base: `/api/v1`. Recursos en plural y en `kebab-case`. JSON en `camelCase`.
-- CRUD con `GET`/`POST`/`PATCH`; **no** hay `DELETE` de registros transaccionales.
+- CRUD con `GET`/`POST`/`PATCH`; **no** hay `DELETE` de registros transaccionales. Las únicas bajas físicas son de configuración de la agenda (franjas de `horarios-habiles` y `bloqueos`), que ningún otro registro referencia.
 - **Las transiciones de estado son comandos explícitos**, no un `PATCH` del campo `estado`: `POST /ordenes-trabajo/:id/finalizar`. Cada comando valida la máquina de estados y registra quién lo ejecutó.
 - Paginación: `?page=1&pageSize=20` → `{ "data": [...], "meta": { "page": 1, "pageSize": 20, "total": 134 } }`.
 - Fechas en ISO-8601; montos como string decimal; ids numéricos.
@@ -395,8 +395,8 @@ export const ReporteFactory = {
 | Clientes | `GET/POST/PATCH /clientes` · `GET /clientes/:id/vehiculos` | ADMIN, MECANICO (lectura) |
 | Vehículos | `GET/POST/PATCH /vehiculos` · `GET /vehiculos?patente=` · `POST /vehiculos/:id/transferir` | ADMIN; CLIENTE sólo los propios |
 | Historial | `GET /vehiculos/:id/historial` · `GET /vehiculos/:id/historial.pdf` | todos (CLIENTE sólo los propios) |
-| Catálogo | `GET /subsistemas` · `GET/POST/PATCH /repuestos` · `GET/PATCH /configuracion` | lectura: autenticado; escritura: ADMIN |
-| Agenda | `GET/POST/PATCH /puestos` · `/horarios-habiles` · `/bloqueos` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN (config); lectura según rol |
+| Catálogo | `GET /subsistemas` · `GET/POST/PATCH /repuestos` · `GET/PATCH /configuracion` | lectura: autenticado (un CLIENTE ve sólo contacto y reglas de la agenda en `/configuracion`); escritura: ADMIN |
+| Agenda | `GET/POST/PATCH /puestos` · `GET/POST/DELETE /horarios-habiles` · `GET/POST/DELETE /bloqueos` · `POST /bloqueos/vista-previa` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN escribe y lee la configuración; MECANICO la lee (grilla del taller) |
 | Turnos | `GET/POST /turnos` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; CLIENTE ve y cancela los propios |
 | Triaje IA | `POST /triaje/conversaciones` · `POST /triaje/conversaciones/:id/mensajes` · `GET /triaje/conversaciones/:id` · `POST /triaje/conversaciones/:id/reserva` | CLIENTE |
 | OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia |

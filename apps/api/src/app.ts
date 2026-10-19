@@ -1,7 +1,11 @@
 import express, { type Express, Router } from 'express';
 import helmet from 'helmet';
 import type { Contenedor } from './container';
+import { crearRutasBloqueos } from './modules/agenda/bloqueos.routes';
+import { crearRutasHorariosHabiles } from './modules/agenda/horarios-habiles.routes';
+import { crearRutasPuestos } from './modules/agenda/puestos.routes';
 import { crearRutasAuth } from './modules/auth/auth.routes';
+import { crearRutasConfiguracion } from './modules/catalogo/configuracion.routes';
 import { crearRutasClientes } from './modules/clientes-vehiculos/clientes.routes';
 import { crearRutasVehiculos } from './modules/clientes-vehiculos/vehiculos.routes';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes';
@@ -28,6 +32,16 @@ export function crearApp(contenedor: Contenedor): Express {
   v1.use('/usuarios', crearRutasUsuarios(contenedor.usuariosController, contenedor.authenticate));
   v1.use('/clientes', crearRutasClientes(contenedor.clientesController, contenedor.authenticate));
   v1.use('/vehiculos', crearRutasVehiculos(contenedor.vehiculosController, contenedor.authenticate));
+  v1.use(
+    '/configuracion',
+    crearRutasConfiguracion(contenedor.configuracionController, contenedor.authenticate),
+  );
+  v1.use('/puestos', crearRutasPuestos(contenedor.puestosController, contenedor.authenticate));
+  v1.use(
+    '/horarios-habiles',
+    crearRutasHorariosHabiles(contenedor.horariosHabilesController, contenedor.authenticate),
+  );
+  v1.use('/bloqueos', crearRutasBloqueos(contenedor.bloqueosController, contenedor.authenticate));
   app.use('/api/v1', v1);
 
   app.use(rutaNoEncontrada);

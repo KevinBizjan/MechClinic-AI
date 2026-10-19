@@ -1,11 +1,22 @@
 import type { Logger } from 'pino';
 import type { Env } from './config/env';
 import { db, verificarBase } from './db/client';
+import { AgendaService } from './modules/agenda/agenda.service';
+import { BloqueosController } from './modules/agenda/bloqueos.controller';
+import { BloqueosRepository } from './modules/agenda/bloqueos.repository';
+import { HorariosHabilesController } from './modules/agenda/horarios-habiles.controller';
+import { HorariosHabilesRepository } from './modules/agenda/horarios-habiles.repository';
+import { PuestosController } from './modules/agenda/puestos.controller';
+import { PuestosRepository } from './modules/agenda/puestos.repository';
+import { TurnosRepository } from './modules/agenda/turnos.repository';
 import { AccessTokens } from './modules/auth/access-tokens';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
 import { RefreshTokensRepository } from './modules/auth/refresh-tokens.repository';
 import { SesionesService } from './modules/auth/sesiones.service';
+import { CatalogoService } from './modules/catalogo/catalogo.service';
+import { ConfiguracionController } from './modules/catalogo/configuracion.controller';
+import { ConfiguracionRepository } from './modules/catalogo/configuracion.repository';
 import { ClientesController } from './modules/clientes-vehiculos/clientes.controller';
 import { ClientesRepository } from './modules/clientes-vehiculos/clientes.repository';
 import { ClientesVehiculosService } from './modules/clientes-vehiculos/clientes-vehiculos.service';
@@ -37,6 +48,17 @@ export function crearContenedor({ env, logger }: { env: Env; logger: Logger }) {
     new TitularidadesRepository(db),
   );
 
+  const catalogoService = new CatalogoService(db, new ConfiguracionRepository(db));
+  const agendaService = new AgendaService(
+    db,
+    new PuestosRepository(db),
+    new HorariosHabilesRepository(db),
+    new BloqueosRepository(db),
+    new TurnosRepository(db),
+    catalogoService,
+    clientesVehiculosService,
+  );
+
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
   const authService = new AuthService(
     db,
@@ -59,11 +81,17 @@ export function crearContenedor({ env, logger }: { env: Env; logger: Logger }) {
     authenticate: crearAuthenticate(accessTokens),
     usuariosService,
     clientesVehiculosService,
+    catalogoService,
+    agendaService,
     authService,
     authController,
     usuariosController: new UsuariosController(usuariosService),
     clientesController: new ClientesController(clientesVehiculosService),
     vehiculosController: new VehiculosController(clientesVehiculosService),
+    configuracionController: new ConfiguracionController(catalogoService),
+    puestosController: new PuestosController(agendaService),
+    horariosHabilesController: new HorariosHabilesController(agendaService),
+    bloqueosController: new BloqueosController(agendaService),
   };
 }
 

@@ -22,6 +22,12 @@ export const paginado = <T extends z.ZodType>(item: T) =>
     meta: z.object({ page: z.number().int(), pageSize: z.number().int(), total: z.number().int() }),
   });
 
+/** Dinero (docs/02 §7.6): string decimal con hasta 2 decimales, el `numeric(14,2)` de la BD; nunca un `number`. */
+export const montoSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,12}(\.\d{1,2})?$/, 'Ingresá un monto válido, con hasta 2 decimales.');
+
 /**
  * Un campo opcional que viene de un formulario web deja `''`, no `undefined`: un `CampoTexto` sin tocar manda
  * cadena vacía (`value={field.value ?? ''}`). `.optional()` sólo trata `undefined` como ausente, así que sin
