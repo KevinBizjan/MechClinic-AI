@@ -21,7 +21,7 @@
 
 Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajustarlas tras cerrar M2 con la velocidad real.
 
-> **Reparto vigente (2026-09-30):** M3 completo (Valentino, P1 a P6); falta mergear a `main` y la demo interna. Kevin y Sebastian siguen con M7-P1…P4 y M4-P1…P5 respectivamente.
+> **Reparto vigente (2026-10-19):** M3 completo (Valentino, P1 a P6) y M4 completo (Sebastian, P1 a P8, rama `feat/m4-disponibilidad`); a M4 le falta la revisión de otra persona, mergear a `main` y la demo interna. Kevin sigue con M7-P1…P4.
 
 | Etapa | Semanas | Kevin | Sebastian | Valentino |
 |---|---|---|---|---|

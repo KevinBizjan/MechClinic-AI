@@ -62,6 +62,14 @@ export class UsuariosRepository {
     return fila ?? null;
   }
 
+  async listarActivosPorRol(rol: RolUsuario, ex: DbExecutor = this.db): Promise<FilaUsuario[]> {
+    return ex
+      .select()
+      .from(usuarios)
+      .where(and(eq(usuarios.rol, rol), eq(usuarios.activo, true)))
+      .orderBy(asc(usuarios.id));
+  }
+
   async buscarPorId(id: number, ex: DbExecutor = this.db): Promise<FilaUsuario | null> {
     const [fila] = await ex.select().from(usuarios).where(eq(usuarios.id, id)).limit(1);
     return fila ?? null;

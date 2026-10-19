@@ -121,6 +121,9 @@
   --color-garantia-vencida: #eceae3;
   --color-garantia-vencida-texto: #4a4d55;
 
+  /* Interruptor apagado (app/config.png): el mismo tono que el borde punteado de los estados vacíos. */
+  --color-interruptor: #c9c6bb;
+
   /* Estado de una cuenta de usuario (app/usuarios.png): los mismos tonos que la garantía vigente y vencida. */
   --color-cuenta-activa: #d8f0f1;
   --color-cuenta-activa-texto: #0a6169;
@@ -139,6 +142,21 @@
   --shadow-primario: 0 6px 16px -6px rgb(43 89 217 / 0.6);
   --shadow-modal: 0 30px 80px -20px rgb(0 0 0 / 0.6);
   --shadow-toast: 0 18px 40px -12px rgb(0 0 0 / 0.5);
+
+  /* §1 Borde animado de las tarjetas y píldoras de la IA: 3,5 s en bucle lineal */
+  --animate-borde-ia: borde-ia 3.5s linear infinite;
+  @keyframes borde-ia {
+    from {
+      background-position:
+        0 0,
+        0 0;
+    }
+    to {
+      background-position:
+        0 0,
+        200% 0;
+    }
+  }
 
   /* §4 Cargando: bloques con destello de 1,4 s */
   --animate-destello: destello 1.4s ease-in-out infinite;
@@ -224,4 +242,27 @@
       font-size: 16px;
     }
   }
+}
+
+/* Borde de degradado animado de lo que produce el asistente (design-tokens §1, "IA"). Con la tarjeta en blanco. */
+@utility borde-ia {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(90deg, var(--color-ai), var(--color-ai-glint), var(--color-ai)) border-box;
+  background-size:
+    100% 100%,
+    200% 100%;
+  background-repeat: no-repeat, repeat-x;
+  animation: var(--animate-borde-ia);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Franja fuera del horario hábil en la grilla de la agenda (app/agenda.png): rayas diagonales suaves. */
+@utility franja-no-habil {
+  background-color: var(--color-surface-2);
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, var(--color-line) 7px 9px);
 }

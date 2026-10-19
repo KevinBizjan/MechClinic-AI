@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Logo } from '@/components/Logo';
+import { CampanaDeAvisos } from '@/features/notificaciones/components/CampanaDeAvisos';
 import { BuscadorPatenteHeader } from '@/features/vehiculos/components/BuscadorPatenteHeader';
 import { useUsuarioActual } from '@/lib/sesion';
 import { cn } from '@/lib/utils';
@@ -24,7 +25,7 @@ export function MarcoApp() {
     <div className="min-h-dvh bg-canvas lg:flex">
       <MenuLateral rol={rol} />
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* El resto del espacio de la derecha queda reservado: asistente (M7) y campana (M4-P8). */}
+        {/* A la derecha, el buscador de patente del taller y la campana de avisos; el asistente (M7) se suma entre ambos. */}
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface px-4 lg:h-16 lg:px-7">
           <div className="lg:hidden">
             {titulo?.volver ? (
@@ -36,7 +37,11 @@ export function MarcoApp() {
                 <ChevronLeft className="size-6" aria-hidden="true" />
               </Link>
             ) : esCliente ? (
-              <NavLink to={INICIO_POR_ROL[rol]} aria-label="Ir al inicio" className="block rounded-control">
+              <NavLink
+                to={INICIO_POR_ROL[rol]}
+                aria-label="Ir al inicio"
+                className="-ml-1.5 grid size-11 place-items-center rounded-control"
+              >
                 <Logo variante="icono" />
               </NavLink>
             ) : (
@@ -51,11 +56,10 @@ export function MarcoApp() {
               <p className="hidden truncate text-[13px] text-ink-2 lg:block">{titulo.subtitulo}</p>
             )}
           </div>
-          {(rol === 'ADMIN' || rol === 'MECANICO') && (
-            <div className="ml-auto">
-              <BuscadorPatenteHeader />
-            </div>
-          )}
+          <div className="ml-auto flex items-center gap-2">
+            {(rol === 'ADMIN' || rol === 'MECANICO') && <BuscadorPatenteHeader />}
+            <CampanaDeAvisos />
+          </div>
         </header>
         <main className={cn('flex-1 px-4 py-4 lg:px-7 lg:py-6', esCliente && 'pb-24 lg:pb-6')}>
           <Outlet />

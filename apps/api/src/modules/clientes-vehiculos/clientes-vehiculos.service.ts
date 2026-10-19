@@ -41,6 +41,26 @@ export interface PerfilCliente {
   apellido: string | null;
 }
 
+/** Lo mínimo de un cliente o un vehículo para mostrarlo en el listado de otro módulo (turnos, bloqueos…). */
+export interface ResumenCliente {
+  id: number;
+  nombre: string;
+  apellido: string | null;
+}
+
+/** Cómo avisarle a un cliente: su cuenta web, si tiene, y un email, el de contacto o, si no, el de la cuenta. */
+export interface ContactoCliente {
+  usuarioId: number | null;
+  email: string | null;
+}
+
+export interface ResumenVehiculo {
+  id: number;
+  patente: string;
+  marca: string;
+  modelo: string;
+}
+
 const clienteInexistente = () => new NotFoundError('No existe ese cliente.');
 const documentoEnUso = () =>
   new ConflictError('Ya existe un cliente con ese documento. Buscalo en vez de crearlo de nuevo.', {
@@ -93,6 +113,26 @@ export class ClientesVehiculosService {
   async perfilPorUsuario(usuarioId: number, ex: DbExecutor = this.db): Promise<PerfilCliente | null> {
     const cliente = await this.clientes.buscarPorUsuario(usuarioId, ex);
     return cliente && { clienteId: cliente.id, nombre: cliente.nombre, apellido: cliente.apellido };
+  }
+
+  /** Los clientes que existan entre `ids`, por id (agenda arma sus listados sin leer estas tablas). */
+  async resumenesDeClientes(ids: number[], ex: DbExecutor = this.db): Promise<Map<number, ResumenCliente>> {
+    const filas = await this.clientes.buscarPorIds(ids, ex);
+    return new Map(filas.map(({ id, nombre, apellido }) => [id, { id, nombre, apellido }]));
+  }
+
+  async resumenesDeVehiculos(ids: number[], ex: DbExecutor = this.db): Promise<Map<number, ResumenVehiculo>> {
+    const filas = await this.vehiculos.buscarPorIds(ids, ex);
+    return new Map(filas.map(({ id, patente, marca, modelo }) => [id, { id, patente, marca, modelo }]));
+  }
+
+  /** `null` si el cliente no existe. Sin cuenta web ni email, no hay forma de avisarle: ambos campos son `null`. */
+  async contactoDeCliente(id: number, ex: DbExecutor = this.db): Promise<ContactoCliente | null> {
+    const cliente = await this.clientes.buscarPorId(id, ex);
+    if (!cliente) return null;
+    const cuenta =
+      cliente.usuarioId === null ? null : await this.usuarios.buscarActiva(cliente.usuarioId, ex);
+    return { usuarioId: cuenta?.id ?? null, email: cliente.email ?? cuenta?.email ?? null };
   }
 
   // --- Gestión de clientes en mostrador (M3-P2) ---

@@ -1,9 +1,14 @@
 import type { RolUsuario } from '@taller/shared';
 import type { RouteObject } from 'react-router';
+import { PaginaAgenda } from '@/features/agenda/pages/PaginaAgenda';
+import { PaginaConfigAgenda } from '@/features/agenda/pages/PaginaConfigAgenda';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
+import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
+import { PaginaMisTurnos } from '@/features/turnos/pages/PaginaMisTurnos';
+import { PaginaPedirTurno } from '@/features/turnos/pages/PaginaPedirTurno';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
 import { PaginaFichaVehiculo } from '@/features/vehiculos/pages/PaginaFichaVehiculo';
 import { PaginaMisVehiculos } from '@/features/vehiculos/pages/PaginaMisVehiculos';
@@ -67,10 +72,12 @@ export const rutas: RouteObject[] = [
     [
       panelTaller,
       { path: 'usuarios', element: <PaginaUsuarios />, handle: { titulo: 'Usuarios' } satisfies HandleRuta },
-      ...secciones([
-        { path: 'agenda', titulo: 'Agenda y horarios', hito: 'M4-P6' },
-        { path: 'catalogo/intervalos', titulo: 'Intervalos de servicio', hito: 'M6-P7' },
-      ]),
+      {
+        path: 'agenda',
+        element: <PaginaConfigAgenda />,
+        handle: { titulo: 'Agenda y horarios' } satisfies HandleRuta,
+      },
+      ...secciones([{ path: 'catalogo/intervalos', titulo: 'Intervalos de servicio', hito: 'M6-P7' }]),
     ],
   ),
   areaDe(
@@ -93,8 +100,12 @@ export const rutas: RouteObject[] = [
         element: <PaginaFichaVehiculo />,
         handle: { titulo: 'Ficha del vehículo' } satisfies HandleRuta,
       },
+      {
+        path: 'agenda',
+        element: <PaginaAgenda />,
+        handle: { titulo: 'Agenda y puestos' } satisfies HandleRuta,
+      },
       ...secciones([
-        { path: 'agenda', titulo: 'Agenda y puestos', hito: 'M4-P7' },
         { path: 'ordenes', titulo: 'Órdenes de trabajo', hito: 'M5-P6' },
         { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
         { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
@@ -122,12 +133,33 @@ export const rutas: RouteObject[] = [
         element: <PaginaMiCuenta />,
         handle: { titulo: 'Mi cuenta', volver: '/cliente/vehiculos' } satisfies HandleRuta,
       },
+      {
+        path: 'turnos',
+        element: <PaginaMisTurnos />,
+        handle: { titulo: 'Turnos' } satisfies HandleRuta,
+      },
+      {
+        path: 'turnos/nuevo',
+        element: <PaginaPedirTurno />,
+        handle: { titulo: 'Pedir turno', volver: '/cliente/turnos' } satisfies HandleRuta,
+      },
       ...secciones([
-        { path: 'turnos', titulo: 'Mis turnos', hito: 'M4-P8' },
         { path: 'presupuestos', titulo: 'Mis presupuestos', hito: 'M5-P8' },
         { path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: 'M7-P7' },
       ]),
+    ],
+  ),
+  // Las notificaciones son de cualquier rol: en el celular la campana lleva acá; en escritorio abre un panel.
+  areaDe(
+    '/avisos',
+    ['ADMIN', 'MECANICO', 'CLIENTE'],
+    [
+      {
+        index: true,
+        element: <PaginaAvisos />,
+        handle: { titulo: 'Avisos', volver: '/' } satisfies HandleRuta,
+      },
     ],
   ),
   ...rutasDeDesarrollo,

@@ -1,5 +1,5 @@
 import type { TipoDocumento } from '@taller/shared';
-import { and, asc, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { clientes } from '../../db/schema';
 import type { Db, DbExecutor } from '../../shared/types';
 
@@ -52,6 +52,11 @@ export class ClientesRepository {
     const consulta = ex.select().from(clientes).where(eq(clientes.id, id));
     const [fila] = bloquear ? await consulta.for('update') : await consulta;
     return fila ?? null;
+  }
+
+  async buscarPorIds(ids: number[], ex: DbExecutor = this.db): Promise<FilaCliente[]> {
+    if (ids.length === 0) return [];
+    return ex.select().from(clientes).where(inArray(clientes.id, ids));
   }
 
   async actualizar(id: number, cambios: Partial<NuevoCliente>, ex: DbExecutor = this.db): Promise<void> {

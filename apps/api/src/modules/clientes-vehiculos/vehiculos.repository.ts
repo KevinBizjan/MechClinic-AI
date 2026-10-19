@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { clientes, titularidades, vehiculos } from '../../db/schema';
 import type { Db, DbExecutor } from '../../shared/types';
 
@@ -34,6 +34,11 @@ export class VehiculosRepository {
     const consulta = ex.select().from(vehiculos).where(eq(vehiculos.id, id));
     const [fila] = bloquear ? await consulta.for('update') : await consulta;
     return fila ?? null;
+  }
+
+  async buscarPorIds(ids: number[], ex: DbExecutor = this.db): Promise<FilaVehiculo[]> {
+    if (ids.length === 0) return [];
+    return ex.select().from(vehiculos).where(inArray(vehiculos.id, ids));
   }
 
   async crear(datos: NuevoVehiculo, ex: DbExecutor = this.db): Promise<FilaVehiculo> {

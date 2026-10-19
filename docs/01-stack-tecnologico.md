@@ -110,6 +110,7 @@ Validadas con Zod al arrancar: si falta o es inválida alguna, el proceso **no i
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | — | Credenciales del bucket |
 | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | — | Administrador inicial que crea el seed (sólo si no existe) |
 | `SMTP_URL` | `smtp://mailpit:1025` | Servidor de correo |
+| `MAIL_FROM` | `Taller <no-reply@dominio>` | Remitente de los avisos por correo. Opcional: sin ella, `MechClinic <no-reply@mechclinic.local>` |
 | `LOG_LEVEL` | `info` | Nivel de pino |
 
 Los parámetros **de negocio** (tarifa horaria, duración de franja, vencimientos, zona horaria) **no** van en variables de entorno: viven en la tabla `configuracion_taller` y los edita el administrador.

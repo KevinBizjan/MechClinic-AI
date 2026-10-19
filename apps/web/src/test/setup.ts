@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, vi } from 'vitest';
 import { reiniciarSesion } from '@/lib/sesion';
+
+// Estos tests montan la app entera con su router: en la primera corrida (caché en frío) o con la máquina cargada,
+// el segundo por defecto de `findBy*` no alcanza y el test falla sin que nada esté roto.
+configure({ asyncUtilTimeout: 3000 });
 
 // jsdom no implementa matchMedia. Por defecto se simula escritorio; `simularAncho` cambia a móvil.
 let esMovil = false;
@@ -28,6 +32,12 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+
+// Radix Select consulta la captura de puntero y hace scroll hasta la opción activa: jsdom no los implementa.
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.setPointerCapture ??= () => {};
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.scrollIntoView ??= () => {};
 
 afterEach(() => {
   cleanup();

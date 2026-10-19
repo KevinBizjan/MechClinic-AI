@@ -87,6 +87,8 @@ Textos del semáforo para el cliente: Crítico "Riesgo de seguridad vial. Convie
 - **Severidad del triaje:** 4 barras; llenas `#6D3FD9`, vacías `#E6E1F1`. En "Crítica" las barras llenas pasan a `#3B2085` y la etiqueta va en chip `#14161A` con texto blanco. No usa el semáforo.
 - **Errores y avisos del sistema:** tinta oscura `#14161A` con icono blanco de triángulo. No usan rojo.
 - **Garantía:** vigente `#D8F0F1` / `#0A6169`; vencida `#ECEAE3` / `#4A4D55`.
+- **Fuera del horario hábil (grilla de la agenda):** fondo `surface-2` con rayas diagonales de `line` a 135° (2 px cada 9 px), utilidad `franja-no-habil` en `globals.css`.
+- **Interruptor apagado:** `#C9C6BB` (el mismo gris del borde punteado de los estados vacíos); encendido usa `brand`. Es un control de 44 × 24 con un área táctil de 44 px de alto (`app/config.png`).
 
 ## 2. Tipografía
 

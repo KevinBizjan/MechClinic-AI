@@ -58,6 +58,11 @@ const envSchema = z
     SEED_ADMIN_EMAIL: z.string().optional(),
     SEED_ADMIN_PASSWORD: z.string().optional(),
     SMTP_URL: url(/^smtps?$/, 'debe ser una URL smtp://host:puerto'),
+    // Remitente de los correos; en producción tiene que ser una dirección que el proveedor SMTP acepte.
+    MAIL_FROM: z
+      .string(invalida('debe ser un texto como Taller <no-reply@dominio>'))
+      .min(3)
+      .default('MechClinic <no-reply@mechclinic.local>'),
   })
   .superRefine((valores, ctx) => {
     if (valores.NODE_ENV !== 'production') return;

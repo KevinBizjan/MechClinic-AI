@@ -49,6 +49,11 @@ export class UsuariosService {
     return usuario?.activo ? aCuenta(usuario) : null;
   }
 
+  /** Los administradores con la cuenta activa: a ellos les llegan los avisos del taller (pre-reservas por confirmar). */
+  async listarAdminsActivos(ex: DbExecutor = this.db): Promise<Cuenta[]> {
+    return (await this.usuarios.listarActivosPorRol('ADMIN', ex)).map(aCuenta);
+  }
+
   async existeEmail(email: string, ex: DbExecutor = this.db): Promise<boolean> {
     return (await this.usuarios.buscarPorEmail(email, ex)) !== null;
   }

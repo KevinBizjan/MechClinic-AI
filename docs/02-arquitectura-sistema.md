@@ -88,7 +88,7 @@ flowchart LR
   auth --> usuarios
   clientesVehiculos[clientes-vehiculos]
   agenda --> clientesVehiculos
-  catalogo
+  agenda --> catalogo
   triaje[asistente-ia] --> agenda
   triaje --> clientesVehiculos
   triaje --> catalogo
@@ -222,7 +222,7 @@ Otros códigos fijos:
 
 - **El servicio define el límite transaccional** con `db.transaction(async (tx) => …)` y pasa `tx` a cada repositorio. Todo método de repositorio acepta un `DbExecutor` (`db` o `tx`).
 - **Transiciones de estado:** se lee el agregado con `SELECT … FOR UPDATE` dentro de la transacción, se valida la transición contra la máquina de estados (función pura en `domain/`) y se escribe. Así se evitan carreras del tipo "dos personas aprueban el mismo presupuesto".
-- **Reservas de agenda:** no requieren locks ni aislamiento `SERIALIZABLE`. El constraint `EXCLUDE` es la garantía final; si dos reservas compiten por el mismo puesto, una recibe `23P01` y el servicio prueba el siguiente puesto libre o responde 409.
+- **Reservas de agenda:** no requieren aislamiento `SERIALIZABLE`. El constraint `EXCLUDE` es la garantía final; si dos reservas compiten por el mismo puesto, una recibe `23P01` y el servicio prueba el siguiente puesto libre o responde 409. El mostrador puede mandar `puestoId` (el hueco que tocó en la grilla): se prueba primero, y si no está libre entra otro; un CLIENTE no elige puesto. Cada intento va en un savepoint (un `23P01` aborta la transacción en curso) y toma antes un lock consultivo de transacción sobre el puesto (`TurnosRepository.bloquearPuesto`): sin él, dos `INSERT` en conflicto bajo un `EXCLUDE` pueden terminar en deadlock (`40P01`) en vez de `23P01`, porque cada uno inserta su fila y espera a la del otro. El lock sólo ordena a quienes compiten por el mismo puesto; la garantía sigue siendo el `EXCLUDE`.
 - **Efectos que deben ser consistentes van en la misma transacción** (p. ej. finalizar una OT marca su turno como `COMPLETADO`). Los eventos quedan para efectos secundarios no críticos (ver §9.3).
 
 ### 7.5 Tiempo y zona horaria
@@ -327,13 +327,15 @@ export class AgenteTriajeFacade {
 
 1. Los eventos se publican **después del commit** (nunca dentro de la transacción): si hay rollback, no se notifica nada.
 2. Los suscriptores sólo producen **efectos secundarios no críticos**: notificación in-app, email, logs. Si uno falla, se loguea el error y la operación principal no se ve afectada.
-3. **Refinamiento del TFI:** "actualizar cupos de la agenda" **no** es un efecto de un evento. La disponibilidad se **calcula** desde los turnos (no hay contador de cupos que actualizar) y el cierre del turno al finalizar la OT ocurre **en la misma transacción**. Ver [ADR-010](06-decisiones-arquitectura.md#adr-010--observer-sólo-para-efectos-secundarios-publicados-post-commit).
+3. Un método que recibe un `ex` (puede correr dentro de una transacción ajena, como `AgendaService.reservarTurno`) **no** publica: lo hace quien posee la transacción, una vez confirmada.
+4. **Refinamiento del TFI:** "actualizar cupos de la agenda" **no** es un efecto de un evento. La disponibilidad se **calcula** desde los turnos (no hay contador de cupos que actualizar) y el cierre del turno al finalizar la OT ocurre **en la misma transacción**. Ver [ADR-010](06-decisiones-arquitectura.md#adr-010--observer-sólo-para-efectos-secundarios-publicados-post-commit).
 
 ```ts
 export type EventoDominio =
-  | { tipo: 'turno.prereservado'; turnoId: number; severidad: Severidad }
+  | { tipo: 'turno.prereservado'; turnoId: number; severidad: Severidad | null } // null: pedido por la web, sin triaje
   | { tipo: 'turno.confirmado'; turnoId: number }
-  | { tipo: 'turno.cancelado'; turnoId: number; motivo: string }
+  | { tipo: 'turno.cancelado'; turnoId: number; motivo: string | null; canceladoPor: 'CLIENTE' | 'TALLER' }
+  | { tipo: 'turno.reprogramado'; turnoId: number }
   | { tipo: 'triaje.derivado'; conversacionId: number }
   | { tipo: 'presupuesto.emitido'; presupuestoId: number; otId: number }
   | { tipo: 'presupuesto.respondido'; presupuestoId: number; estado: EstadoPresupuesto }
@@ -381,7 +383,7 @@ export const ReporteFactory = {
 ### 10.1 Convenciones
 
 - Base: `/api/v1`. Recursos en plural y en `kebab-case`. JSON en `camelCase`.
-- CRUD con `GET`/`POST`/`PATCH`; **no** hay `DELETE` de registros transaccionales.
+- CRUD con `GET`/`POST`/`PATCH`; **no** hay `DELETE` de registros transaccionales. Las únicas bajas físicas son de configuración de la agenda (franjas de `horarios-habiles` y `bloqueos`), que ningún otro registro referencia.
 - **Las transiciones de estado son comandos explícitos**, no un `PATCH` del campo `estado`: `POST /ordenes-trabajo/:id/finalizar`. Cada comando valida la máquina de estados y registra quién lo ejecutó.
 - Paginación: `?page=1&pageSize=20` → `{ "data": [...], "meta": { "page": 1, "pageSize": 20, "total": 134 } }`.
 - Fechas en ISO-8601; montos como string decimal; ids numéricos.
@@ -395,13 +397,13 @@ export const ReporteFactory = {
 | Clientes | `GET/POST/PATCH /clientes` · `GET /clientes/:id/vehiculos` | ADMIN, MECANICO (lectura) |
 | Vehículos | `GET/POST/PATCH /vehiculos` · `GET /vehiculos?patente=` · `POST /vehiculos/:id/transferir` | ADMIN; CLIENTE sólo los propios |
 | Historial | `GET /vehiculos/:id/historial` · `GET /vehiculos/:id/historial.pdf` | todos (CLIENTE sólo los propios) |
-| Catálogo | `GET /subsistemas` · `GET/POST/PATCH /repuestos` · `GET/PATCH /configuracion` | lectura: autenticado; escritura: ADMIN |
-| Agenda | `GET/POST/PATCH /puestos` · `/horarios-habiles` · `/bloqueos` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN (config); lectura según rol |
-| Turnos | `GET/POST /turnos` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; CLIENTE ve y cancela los propios |
+| Catálogo | `GET /subsistemas` · `GET/POST/PATCH /repuestos` · `GET/PATCH /configuracion` | lectura: autenticado (un CLIENTE ve sólo contacto y reglas de la agenda en `/configuracion`); escritura: ADMIN |
+| Agenda | `GET/POST/PATCH /puestos` · `GET/POST/DELETE /horarios-habiles` · `GET/POST/DELETE /bloqueos` · `POST /bloqueos/vista-previa` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN escribe y lee la configuración; MECANICO la lee (grilla del taller) |
+| Turnos | `GET/POST /turnos` · `GET /turnos/:id` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; MECANICO lee; CLIENTE pide, ve y cancela los propios |
 | Triaje IA | `POST /triaje/conversaciones` · `POST /triaje/conversaciones/:id/mensajes` · `GET /triaje/conversaciones/:id` · `POST /triaje/conversaciones/:id/reserva` | CLIENTE |
 | OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia |
 | Presupuestos | `POST /ordenes-trabajo/:id/presupuestos` · `GET/PATCH /presupuestos/:id` · `…/renglones` · `…/renglones/:id/items` · `POST /presupuestos/:id/{emitir,anular}` · `POST /presupuestos/:id/respuesta` · `GET /presupuestos/:id/pdf` | MECANICO/ADMIN edita; CLIENTE responde |
-| Notificaciones | `GET /notificaciones` · `POST /notificaciones/:id/leer` | autenticado |
+| Notificaciones | `GET /notificaciones` (con `meta.noLeidas` para la campana) · `POST /notificaciones/:id/leer` · `POST /notificaciones/leer-todas` | autenticado; siempre las propias |
 
 ## 11. Flujo principal de negocio
 
@@ -467,7 +469,10 @@ Un único marco parametrizado por el rol de la sesión (design-tokens §6): un A
 | `/taller/asistente` | Asistente IA del taller | MECANICO, ADMIN | **Sin hito asignado** |
 | `/cliente` | Mi panel (en móvil redirige a `/cliente/vehiculos`) | CLIENTE | M3-P6 y M5-P8 |
 | `/cliente/vehiculos` | Mis vehículos | CLIENTE | M3-P6 |
-| `/cliente/turnos` · `/cliente/presupuestos` · `/cliente/historial` | Turnos, presupuestos e historial propios | CLIENTE | M4-P8 · M5-P8 · M6-P6 |
+| `/cliente/turnos` | Mis turnos, con el pedido de turno al lado en escritorio | CLIENTE | M4-P8 |
+| `/cliente/turnos/nuevo` | Pedir turno sin asistente, en su propia pantalla (celular; en escritorio lleva a `/cliente/turnos`) | CLIENTE | M4-P8 |
+| `/cliente/presupuestos` · `/cliente/historial` | Presupuestos e historial propios | CLIENTE | M5-P8 · M6-P6 |
+| `/avisos` | Notificaciones, para el celular (en escritorio las abre la campana del header) | ADMIN, MECANICO, CLIENTE | M4-P8 |
 | `/cliente/asistente` | Asistente IA (triaje y consulta) | CLIENTE | M7-P7 y M8-P3 |
 | `/cliente/cuenta` | Mi cuenta: datos, cambio de contraseña y cierre de sesión | CLIENTE | M2-P5 (mínima) y M3-P6 (DNI) |
 

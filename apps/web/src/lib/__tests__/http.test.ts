@@ -107,6 +107,31 @@ describe('http', () => {
   });
 });
 
+describe('http con DELETE', () => {
+  it('manda el método y una respuesta 204 sin cuerpo se resuelve como null', async () => {
+    guardarSesion(sesionDe('ADMIN'));
+    const fetchFalso = simularApi({ 'DELETE /api/v1/bloqueos/4': { status: 204 } });
+
+    await expect(http('/bloqueos/4', { method: 'DELETE' })).resolves.toBeNull();
+    expect(fetchFalso.mock.calls[0]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('un 404 propaga el error de la API', async () => {
+    guardarSesion(sesionDe('ADMIN'));
+    simularApi({
+      'DELETE /api/v1/bloqueos/4': {
+        status: 404,
+        body: { status: 404, code: 'NO_ENCONTRADO', message: 'No existe ese bloqueo.', details: null },
+      },
+    });
+
+    await expect(http('/bloqueos/4', { method: 'DELETE' })).rejects.toMatchObject({
+      status: 404,
+      code: 'NO_ENCONTRADO',
+    });
+  });
+});
+
 describe('refrescarSesion', () => {
   it('con cookie válida deja la sesión iniciada; sin cookie, anónima', async () => {
     simularApi({ 'POST /api/v1/auth/refresh': { status: 200, body: sesionDe('CLIENTE') } });

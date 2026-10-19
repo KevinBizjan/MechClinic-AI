@@ -26,8 +26,10 @@ const claves = {
   vehiculos: (id: number) => ['clientes', 'vehiculos', id] as const,
 };
 
-export function useClientes(filtros: FiltrosClientes) {
+/** `habilitada: false` no pide nada: para un buscador que todavía no tiene qué buscar. */
+export function useClientes(filtros: FiltrosClientes, { habilitada = true } = {}) {
   return useQuery({
+    enabled: habilitada,
     queryKey: claves.lista(filtros),
     queryFn: () => {
       const parametros = new URLSearchParams({
