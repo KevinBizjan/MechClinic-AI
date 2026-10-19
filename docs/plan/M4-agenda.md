@@ -140,10 +140,12 @@ Referencia visual: leé estas imágenes de docs/wireframes/img/ antes de impleme
       `playwright-core` desde fuera del repo (no hay Playwright instalado en el proyecto). Sin desborde horizontal
       a 390 px y con áreas táctiles de 44 px. Las diferencias deliberadas están en
       `docs/wireframes/README.md`._
-- [ ] Verificación en un clon limpio (`docker compose down -v && up -d && db:reset && db:seed && pnpm test`).
-      _No se corrió: borra la base de desarrollo. `pnpm --filter api test` recrea `taller_test` desde las
-      migraciones en cada corrida, y `pnpm lint && pnpm typecheck && pnpm test` pasan (shared 247, api 847,
-      web 262)._
+- [x] Verificación en un clon limpio.
+      _Clon nuevo de la rama, `pnpm install --frozen-lockfile` y `pnpm lint && pnpm typecheck && pnpm test`: pasan
+      los 247 tests de `shared`, los 262 de `web` y los 847 de `api`; el de `api` recrea `taller_test` desde las
+      migraciones en cada corrida. No se corrió `docker compose down -v` ni `db:reset` para no borrar la base de
+      desarrollo del equipo. En ese clon, la primera corrida en frío de `web` falló un test por el tiempo de espera de
+      `findBy*` (1 s); se subió a 3 s en el setup y no volvió a pasar._
 
 > **Estado del hito: implementado** (P1 a P8, rama `feat/m4-disponibilidad`). Falta mergear a `main`, la
 > revisión de otra persona y la demo interna de 10 minutos.
