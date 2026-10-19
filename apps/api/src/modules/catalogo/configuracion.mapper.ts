@@ -9,6 +9,7 @@ const aConfiguracionPublicaDTO = (fila: FilaConfiguracion): ConfiguracionPublica
   granularidadTurnoMin: fila.granularidadTurnoMin,
   anticipacionMinimaMin: fila.anticipacionMinimaMin,
   horizonteAgendaDias: fila.horizonteAgendaDias,
+  horasExpiracionPrereserva: fila.horasExpiracionPrereserva,
 });
 
 /** El staff ve toda la fila; un CLIENTE sólo lo que le afecta (sin tarifa ni validez de presupuestos). */
@@ -19,7 +20,6 @@ export function aConfiguracionDTO(
   if (rol === 'CLIENTE') return aConfiguracionPublicaDTO(fila);
   return {
     ...aConfiguracionPublicaDTO(fila),
-    horasExpiracionPrereserva: fila.horasExpiracionPrereserva,
     diasValidezPresupuesto: fila.diasValidezPresupuesto,
     tarifaHoraManoObra: fila.tarifaHoraManoObra,
     actualizadoEn: fila.actualizadoEn.toISOString(),

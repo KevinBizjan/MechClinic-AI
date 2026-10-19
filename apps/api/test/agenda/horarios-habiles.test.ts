@@ -145,5 +145,6 @@ describe('baja de una franja', () => {
   it('una franja inexistente responde 404 y un id inválido, 400', async () => {
     expect((await admin.delete('/999')).status).toBe(404);
     expect((await admin.delete('/abc')).status).toBe(400);
+    expect((await admin.delete('/40000')).status).toBe(400);
   });
 });

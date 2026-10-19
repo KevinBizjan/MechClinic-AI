@@ -1,4 +1,4 @@
-import { horarioHabilAltaSchema, idParamsSchema } from '@taller/shared';
+import { horarioHabilAltaSchema, idSmallintParamsSchema } from '@taller/shared';
 import { type RequestHandler, Router } from 'express';
 import { requireRole } from '../../shared/http/autenticacion';
 import { validate } from '../../shared/http/validate';
@@ -20,7 +20,7 @@ export function crearRutasHorariosHabiles(
   const escritura = Router();
   escritura.use(requireRole('ADMIN'));
   escritura.post('/', validate({ body: horarioHabilAltaSchema }), controller.crear);
-  escritura.delete('/:id', validate({ params: idParamsSchema }), controller.quitar);
+  escritura.delete('/:id', validate({ params: idSmallintParamsSchema }), controller.quitar);
   router.use(escritura);
 
   return router;

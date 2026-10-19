@@ -152,6 +152,7 @@ describe('bloqueoAltaSchema', () => {
     ['con una fecha inexistente', { motivo: 'X', desde: '2026-02-30', hasta: '2026-03-01' }],
     ['sin motivo', { ...porHoras, motivo: '  ' }],
     ['con un puesto inválido', { ...porHoras, puestoId: 0 }],
+    ['con un puesto fuera del rango de un smallint', { ...porHoras, puestoId: 32_768 }],
   ])('rechaza un bloqueo %s', (_caso, datos) => {
     expect(bloqueoAltaSchema.safeParse(datos).success).toBe(false);
   });

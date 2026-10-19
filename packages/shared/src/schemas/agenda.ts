@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { estadoTurnoSchema, tipoPuestoSchema } from '../enums';
+import { idSmallintQuerySchema, idSmallintSchema } from './comun';
 
 // Contrato de la configuración de la agenda (M4-P3, docs/02 §10.2): puestos, horarios hábiles y bloqueos.
 
@@ -102,7 +103,7 @@ export const horariosHabilesSchema = z.array(horarioHabilSchema);
  * (fechas locales, días enteros, `hasta` incluido). Sin `puestoId` bloquea todo el taller.
  */
 const datosBloqueoSchema = z.object({
-  puestoId: z.number().int().positive().nullable().optional(),
+  puestoId: idSmallintSchema.nullable().optional(),
   motivo: z.string().trim().min(1, 'Ingresá el motivo.').max(200, 'No puede superar los 200 caracteres.'),
   inicio: instanteSchema.optional(),
   fin: instanteSchema.optional(),
@@ -173,7 +174,7 @@ export const listarBloqueosQuerySchema = z
     desde: z.iso.date().optional(),
     hasta: z.iso.date().optional(),
     // Un puesto: sus bloqueos más los de todo el taller.
-    puestoId: z.coerce.number().int().positive().optional(),
+    puestoId: idSmallintQuerySchema.optional(),
   })
   .refine((filtros) => !(filtros.desde && filtros.hasta) || filtros.hasta >= filtros.desde, {
     path: ['hasta'],

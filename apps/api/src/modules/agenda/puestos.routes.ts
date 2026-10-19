@@ -1,5 +1,5 @@
 import {
-  idParamsSchema,
+  idSmallintParamsSchema,
   listarPuestosQuerySchema,
   puestoAltaSchema,
   puestoEdicionSchema,
@@ -23,7 +23,11 @@ export function crearRutasPuestos(controller: PuestosController, authenticate: R
   const escritura = Router();
   escritura.use(requireRole('ADMIN'));
   escritura.post('/', validate({ body: puestoAltaSchema }), controller.crear);
-  escritura.patch('/:id', validate({ params: idParamsSchema, body: puestoEdicionSchema }), controller.editar);
+  escritura.patch(
+    '/:id',
+    validate({ params: idSmallintParamsSchema, body: puestoEdicionSchema }),
+    controller.editar,
+  );
   router.use(escritura);
 
   return router;

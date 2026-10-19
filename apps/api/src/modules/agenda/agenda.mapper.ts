@@ -1,5 +1,5 @@
-import type { BloqueoDTO, HorarioHabilDTO, PuestoDTO, TurnoAfectadoDTO } from '@taller/shared';
-import type { TurnoAfectado } from './agenda.service';
+import type { BloqueoDTO, HorarioHabilDTO, PuestoDTO, TurnoAfectadoDTO, TurnoDTO } from '@taller/shared';
+import type { TurnoDetallado } from './agenda.service';
 import type { FilaBloqueo } from './bloqueos.repository';
 import { normalizarHora } from './domain/horarios';
 import type { FilaHorarioHabil } from './horarios-habiles.repository';
@@ -36,7 +36,12 @@ export const aBloqueoDTO = (fila: FilaBloqueo): BloqueoDTO => ({
   creadoEn: fila.creadoEn.toISOString(),
 });
 
-export const aTurnoAfectadoDTO = ({ turno, puesto, vehiculo, cliente }: TurnoAfectado): TurnoAfectadoDTO => ({
+export const aTurnoAfectadoDTO = ({
+  turno,
+  puesto,
+  vehiculo,
+  cliente,
+}: TurnoDetallado): TurnoAfectadoDTO => ({
   id: turno.id,
   estado: turno.estado,
   inicio: turno.rango.inicio.toISOString(),
@@ -44,4 +49,21 @@ export const aTurnoAfectadoDTO = ({ turno, puesto, vehiculo, cliente }: TurnoAfe
   puesto,
   vehiculo,
   cliente,
+});
+
+export const aTurnoDTO = ({ turno, puesto, subsistema, vehiculo, cliente }: TurnoDetallado): TurnoDTO => ({
+  id: turno.id,
+  estado: turno.estado,
+  origen: turno.origen,
+  inicio: turno.rango.inicio.toISOString(),
+  fin: turno.rango.fin.toISOString(),
+  motivo: turno.motivo,
+  expiraEn: turno.expiraEn?.toISOString() ?? null,
+  puesto,
+  subsistema,
+  vehiculo,
+  cliente,
+  triajeId: turno.triajeId,
+  creadoEn: turno.creadoEn.toISOString(),
+  actualizadoEn: turno.actualizadoEn.toISOString(),
 });

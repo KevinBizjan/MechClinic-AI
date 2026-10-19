@@ -1,4 +1,4 @@
-import type { horarioHabilAltaSchema, idParamsSchema } from '@taller/shared';
+import type { horarioHabilAltaSchema, idSmallintParamsSchema } from '@taller/shared';
 import type { Request, Response } from 'express';
 import type { RequestValidado } from '../../shared/http/validate';
 import { aHorarioHabilDTO } from './agenda.mapper';
@@ -15,7 +15,7 @@ export class HorariosHabilesController {
     res.status(201).json(aHorarioHabilDTO(await this.agenda.agregarFranja(req.body)));
   };
 
-  quitar = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {
+  quitar = async (req: RequestValidado<{ params: typeof idSmallintParamsSchema }>, res: Response) => {
     await this.agenda.quitarFranja(req.params.id);
     res.status(204).end();
   };

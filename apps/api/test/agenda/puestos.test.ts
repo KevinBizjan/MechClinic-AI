@@ -131,6 +131,8 @@ describe('edición de puesto', () => {
   it('un puesto inexistente responde 404 y un id inválido, 400', async () => {
     expect((await admin.patch('/999', { nombre: 'X' })).status).toBe(404);
     expect((await admin.patch('/abc', { nombre: 'X' })).status).toBe(400);
+    // Más que un smallint: la base lo rechazaría con un error, así que se corta antes.
+    expect((await admin.patch('/40000', { nombre: 'X' })).status).toBe(400);
   });
 
   it('cambiar el código a uno ocupado responde 409', async () => {

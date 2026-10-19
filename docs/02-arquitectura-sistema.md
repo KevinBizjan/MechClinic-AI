@@ -397,7 +397,7 @@ export const ReporteFactory = {
 | Historial | `GET /vehiculos/:id/historial` · `GET /vehiculos/:id/historial.pdf` | todos (CLIENTE sólo los propios) |
 | Catálogo | `GET /subsistemas` · `GET/POST/PATCH /repuestos` · `GET/PATCH /configuracion` | lectura: autenticado (un CLIENTE ve sólo contacto y reglas de la agenda en `/configuracion`); escritura: ADMIN |
 | Agenda | `GET/POST/PATCH /puestos` · `GET/POST/DELETE /horarios-habiles` · `GET/POST/DELETE /bloqueos` · `POST /bloqueos/vista-previa` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN escribe y lee la configuración; MECANICO la lee (grilla del taller) |
-| Turnos | `GET/POST /turnos` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; CLIENTE ve y cancela los propios |
+| Turnos | `GET/POST /turnos` · `GET /turnos/:id` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; MECANICO lee; CLIENTE pide, ve y cancela los propios |
 | Triaje IA | `POST /triaje/conversaciones` · `POST /triaje/conversaciones/:id/mensajes` · `GET /triaje/conversaciones/:id` · `POST /triaje/conversaciones/:id/reserva` | CLIENTE |
 | OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia |
 | Presupuestos | `POST /ordenes-trabajo/:id/presupuestos` · `GET/PATCH /presupuestos/:id` · `…/renglones` · `…/renglones/:id/items` · `POST /presupuestos/:id/{emitir,anular}` · `POST /presupuestos/:id/respuesta` · `GET /presupuestos/:id/pdf` | MECANICO/ADMIN edita; CLIENTE responde |

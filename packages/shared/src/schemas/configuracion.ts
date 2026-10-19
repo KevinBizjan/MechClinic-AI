@@ -75,7 +75,10 @@ export const configuracionSchema = z.object({
 });
 export type ConfiguracionDTO = z.infer<typeof configuracionSchema>;
 
-/** Lo que ve un CLIENTE: contacto y las reglas de la agenda que le afectan, sin tarifas ni validez de presupuestos. */
+/**
+ * Lo que ve un CLIENTE: contacto y las reglas de la agenda que le afectan (hasta cuándo cancela, en cuánto se
+ * libera una pre-reserva), sin tarifas ni validez de presupuestos.
+ */
 export const configuracionPublicaSchema = configuracionSchema.pick({
   nombreTaller: true,
   telefonoContacto: true,
@@ -83,5 +86,6 @@ export const configuracionPublicaSchema = configuracionSchema.pick({
   granularidadTurnoMin: true,
   anticipacionMinimaMin: true,
   horizonteAgendaDias: true,
+  horasExpiracionPrereserva: true,
 });
 export type ConfiguracionPublicaDTO = z.infer<typeof configuracionPublicaSchema>;

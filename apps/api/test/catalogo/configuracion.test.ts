@@ -49,6 +49,7 @@ describe('GET /api/v1/configuracion', () => {
       granularidadTurnoMin: 30,
       anticipacionMinimaMin: 120,
       horizonteAgendaDias: 30,
+      horasExpiracionPrereserva: 24,
     });
   });
 

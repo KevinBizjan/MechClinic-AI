@@ -1,5 +1,5 @@
 import type {
-  idParamsSchema,
+  idSmallintParamsSchema,
   listarPuestosQuerySchema,
   puestoAltaSchema,
   puestoEdicionSchema,
@@ -21,7 +21,7 @@ export class PuestosController {
   };
 
   editar = async (
-    req: RequestValidado<{ params: typeof idParamsSchema; body: typeof puestoEdicionSchema }>,
+    req: RequestValidado<{ params: typeof idSmallintParamsSchema; body: typeof puestoEdicionSchema }>,
     res: Response,
   ) => {
     res.json(aPuestoDTO(await this.agenda.editarPuesto(req.params.id, req.body)));

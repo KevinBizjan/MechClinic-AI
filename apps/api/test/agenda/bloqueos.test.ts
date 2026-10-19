@@ -140,6 +140,10 @@ describe('alta de un bloqueo', () => {
     ['con el último día antes del primero', { motivo: 'X', desde: '2030-01-09', hasta: '2030-01-08' }],
     ['sin motivo', { desde: '2030-01-08', hasta: '2030-01-08' }],
     [
+      'con un puesto fuera del rango de la base',
+      { motivo: 'X', puestoId: 40_000, desde: '2030-01-08', hasta: '2030-01-08' },
+    ],
+    [
       'con un puesto que no es un número',
       { motivo: 'X', puestoId: 'E1', desde: '2030-01-08', hasta: '2030-01-08' },
     ],
