@@ -29,6 +29,12 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// Radix Select consulta la captura de puntero y hace scroll hasta la opción activa: jsdom no los implementa.
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.setPointerCapture ??= () => {};
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.scrollIntoView ??= () => {};
+
 afterEach(() => {
   cleanup();
   esMovil = false;

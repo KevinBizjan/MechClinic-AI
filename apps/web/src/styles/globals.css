@@ -121,6 +121,9 @@
   --color-garantia-vencida: #eceae3;
   --color-garantia-vencida-texto: #4a4d55;
 
+  /* Interruptor apagado (app/config.png): el mismo tono que el borde punteado de los estados vacíos. */
+  --color-interruptor: #c9c6bb;
+
   /* Estado de una cuenta de usuario (app/usuarios.png): los mismos tonos que la garantía vigente y vencida. */
   --color-cuenta-activa: #d8f0f1;
   --color-cuenta-activa-texto: #0a6169;

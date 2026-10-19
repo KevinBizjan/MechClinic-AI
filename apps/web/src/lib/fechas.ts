@@ -33,3 +33,96 @@ export function formatearUltimoAcceso(iso: string | null, ahora: Date = new Date
   if (dia === diaEnElTaller(ayer)) return `Ayer ${hora.format(instante)}`;
   return fecha.format(instante);
 }
+
+const partesDelTaller = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONA_TALLER,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+const diaYHoraCorto = new Intl.DateTimeFormat('es-AR', {
+  timeZone: ZONA_TALLER,
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function numerosDelTaller(instante: Date) {
+  const valores = Object.fromEntries(
+    partesDelTaller.formatToParts(instante).map((p) => [p.type, Number(p.value)]),
+  );
+  return valores as Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
+}
+
+const dosDigitos = (n: number) => String(n).padStart(2, '0');
+
+/** Día (AAAA-MM-DD) y hora (HH:MM) de un instante ISO, en la hora de pared del taller. */
+export function partesEnElTaller(iso: string): { dia: string; hora: string } {
+  const { year, month, day, hour, minute } = numerosDelTaller(new Date(iso));
+  return {
+    dia: `${year}-${dosDigitos(month)}-${dosDigitos(day)}`,
+    hora: `${dosDigitos(hour)}:${dosDigitos(minute)}`,
+  };
+}
+
+/** Hoy (AAAA-MM-DD) en el taller. */
+export const hoyEnElTaller = (ahora: Date = new Date()): string => diaEnElTaller(ahora);
+
+/** Suma `n` días a un día calendario (AAAA-MM-DD); no depende de ninguna zona. */
+export function sumarDiasAlDia(dia: string, n: number): string {
+  const [anio = 0, mes = 1, d = 1] = dia.split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/**
+ * Instante (ISO, UTC) en el que el reloj del taller marca `dia` + `hora`. El desfase de la zona se calcula con
+ * Intl, así que sirve aunque la zona tenga horario de verano: la segunda pasada corrige un cambio de hora en el medio.
+ */
+export function instanteDelTaller(dia: string, hora: string): string {
+  const [anio = 0, mes = 1, d = 1] = dia.split('-').map(Number);
+  const [hh = 0, mm = 0] = hora.split(':').map(Number);
+  const supuesto = Date.UTC(anio, mes - 1, d, hh, mm);
+  const desfaseDe = (instante: number) => {
+    const local = numerosDelTaller(new Date(instante));
+    const comoUtc = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute, local.second);
+    return comoUtc - Math.floor(instante / 1000) * 1000;
+  };
+  const primero = supuesto - desfaseDe(supuesto);
+  return new Date(supuesto - desfaseDe(primero)).toISOString();
+}
+
+/** "17/09": día y mes de un día calendario (AAAA-MM-DD). */
+export function formatearDiaCorto(dia: string): string {
+  const [, mes = '', d = ''] = dia.split('-');
+  return `${d}/${mes}`;
+}
+
+/**
+ * Tramo de un bloqueo como en app/config.png: "17/09 08:00 a 10:00" si es de una parte de un día, y
+ * "12/10 todo el día" (o "12/10 al 14/10 todo el día") si cubre días enteros.
+ */
+export function formatearTramoDeBloqueo(inicioIso: string, finIso: string): string {
+  const inicio = partesEnElTaller(inicioIso);
+  const fin = partesEnElTaller(finIso);
+
+  if (inicio.hora === '00:00' && fin.hora === '00:00') {
+    const ultimo = sumarDiasAlDia(fin.dia, -1);
+    return ultimo === inicio.dia
+      ? `${formatearDiaCorto(inicio.dia)} todo el día`
+      : `${formatearDiaCorto(inicio.dia)} al ${formatearDiaCorto(ultimo)} todo el día`;
+  }
+  if (inicio.dia === fin.dia) return `${formatearDiaCorto(inicio.dia)} ${inicio.hora} a ${fin.hora}`;
+  return `${formatearDiaCorto(inicio.dia)} ${inicio.hora} a ${formatearDiaCorto(fin.dia)} ${fin.hora}`;
+}
+
+/** "jue 14:00": día de la semana y hora de un turno, en la hora del taller. */
+export function formatearDiaYHora(iso: string): string {
+  const partes = diaYHoraCorto.formatToParts(new Date(iso));
+  const valor = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value ?? '';
+  return `${valor('weekday').replace('.', '')} ${valor('hour')}:${valor('minute')}`;
+}

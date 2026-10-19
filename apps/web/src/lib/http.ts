@@ -35,7 +35,7 @@ export class ErrorApi extends Error {
 }
 
 interface OpcionesHttp<S extends z.ZodType> {
-  method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   /** Rutas de auth: no llevan Bearer ni intentan renovar la sesión ante un 401. */
   publica?: boolean;

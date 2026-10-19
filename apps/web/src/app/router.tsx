@@ -1,5 +1,6 @@
 import type { RolUsuario } from '@taller/shared';
 import type { RouteObject } from 'react-router';
+import { PaginaConfigAgenda } from '@/features/agenda/pages/PaginaConfigAgenda';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
@@ -67,10 +68,12 @@ export const rutas: RouteObject[] = [
     [
       panelTaller,
       { path: 'usuarios', element: <PaginaUsuarios />, handle: { titulo: 'Usuarios' } satisfies HandleRuta },
-      ...secciones([
-        { path: 'agenda', titulo: 'Agenda y horarios', hito: 'M4-P6' },
-        { path: 'catalogo/intervalos', titulo: 'Intervalos de servicio', hito: 'M6-P7' },
-      ]),
+      {
+        path: 'agenda',
+        element: <PaginaConfigAgenda />,
+        handle: { titulo: 'Agenda y horarios' } satisfies HandleRuta,
+      },
+      ...secciones([{ path: 'catalogo/intervalos', titulo: 'Intervalos de servicio', hito: 'M6-P7' }]),
     ],
   ),
   areaDe(
