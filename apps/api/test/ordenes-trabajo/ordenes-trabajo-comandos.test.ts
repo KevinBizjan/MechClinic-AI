@@ -202,7 +202,13 @@ describe('finalizar (MECANICO, OT-4)', () => {
 
 describe('entregar (ADMIN, OT-5)', () => {
   it('entrega una OT FINALIZADO, con entregadoEn', async () => {
-    const ot = await crearOt({ estado: 'FINALIZADO', ingresadoEn: dia(1), finalizadoEn: dia(2) });
+    // `entregar` sella `entregadoEn` con el reloj real (`new Date()`): a diferencia de otros tests, estas
+    // fechas no pueden ser el 2030 fijo de `dia()`, o quedarían después de ese "ahora" real (ck_ot_cronologia).
+    const ot = await crearOt({
+      estado: 'FINALIZADO',
+      ingresadoEn: new Date(Date.now() - 2000),
+      finalizadoEn: new Date(Date.now() - 1000),
+    });
 
     const res = await admin.post(`/${ot.id}/entregar`);
 

@@ -22,6 +22,8 @@ import { SesionesService } from './modules/auth/sesiones.service';
 import { CatalogoService } from './modules/catalogo/catalogo.service';
 import { ConfiguracionController } from './modules/catalogo/configuracion.controller';
 import { ConfiguracionRepository } from './modules/catalogo/configuracion.repository';
+import { RepuestosController } from './modules/catalogo/repuestos.controller';
+import { RepuestosRepository } from './modules/catalogo/repuestos.repository';
 import { SubsistemasController } from './modules/catalogo/subsistemas.controller';
 import { SubsistemasRepository } from './modules/catalogo/subsistemas.repository';
 import { ClientesController } from './modules/clientes-vehiculos/clientes.controller';
@@ -40,8 +42,11 @@ import { OrdenesTrabajoRepository } from './modules/ordenes-trabajo/ordenes-trab
 import { OrdenesTrabajoService } from './modules/ordenes-trabajo/ordenes-trabajo.service';
 import { OtInspeccionesRepository } from './modules/ordenes-trabajo/ot-inspecciones.repository';
 import { OtItemsRepository } from './modules/ordenes-trabajo/ot-items.repository';
+import { ItemsPresupuestoRepository } from './modules/presupuestos/items.repository';
+import { PresupuestosController } from './modules/presupuestos/presupuestos.controller';
 import { PresupuestosRepository } from './modules/presupuestos/presupuestos.repository';
 import { PresupuestosService } from './modules/presupuestos/presupuestos.service';
+import { RenglonesRepository } from './modules/presupuestos/renglones.repository';
 import { UsuariosController } from './modules/usuarios/usuarios.controller';
 import { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import { UsuariosService } from './modules/usuarios/usuarios.service';
@@ -84,6 +89,7 @@ export function crearContenedor({
     db,
     new ConfiguracionRepository(db),
     new SubsistemasRepository(db),
+    new RepuestosRepository(db),
   );
   const eventos = new EventBus(logger);
   const agendaService = new AgendaService(
@@ -110,7 +116,14 @@ export function crearContenedor({
     logger,
   }).registrar(eventos);
 
-  const presupuestosService = new PresupuestosService(new PresupuestosRepository(db), catalogoService, reloj);
+  const presupuestosService = new PresupuestosService(
+    db,
+    new PresupuestosRepository(db),
+    new RenglonesRepository(db),
+    new ItemsPresupuestoRepository(db),
+    catalogoService,
+    reloj,
+  );
   const ordenesTrabajoService = new OrdenesTrabajoService(
     db,
     new OrdenesTrabajoRepository(db),
@@ -160,6 +173,7 @@ export function crearContenedor({
     vehiculosController: new VehiculosController(clientesVehiculosService),
     configuracionController: new ConfiguracionController(catalogoService),
     subsistemasController: new SubsistemasController(catalogoService),
+    repuestosController: new RepuestosController(catalogoService),
     puestosController: new PuestosController(agendaService),
     horariosHabilesController: new HorariosHabilesController(agendaService),
     bloqueosController: new BloqueosController(agendaService),
@@ -167,6 +181,7 @@ export function crearContenedor({
     turnosController: new TurnosController(agendaService),
     notificacionesController: new NotificacionesController(notificacionesService),
     ordenesTrabajoController: new OrdenesTrabajoController(ordenesTrabajoService),
+    presupuestosController: new PresupuestosController(presupuestosService),
   };
 }
 

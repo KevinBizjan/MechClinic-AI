@@ -223,7 +223,8 @@ describe('recepción (ADMIN)', () => {
         const { vehiculo } = await crearClienteConVehiculo();
         const fechas =
           estado === 'FINALIZADO' ? { ingresadoEn: dia(1), finalizadoEn: dia(2) } : { ingresadoEn: dia(1) };
-        await crearOt({ vehiculoId: vehiculo.id, estado, ...fechas });
+        // Mismo km que la OT bloqueante: así el 409 de unicidad no queda tapado por un 422 KM_MENOR.
+        await crearOt({ vehiculoId: vehiculo.id, estado, kmIngreso: 0, ...fechas });
 
         const res = await admin.post('', { vehiculoId: vehiculo.id, kmIngreso: 0, motivoIngreso: 'Service' });
 
@@ -240,6 +241,7 @@ describe('recepción (ADMIN)', () => {
       await crearOt({
         vehiculoId: vehiculo.id,
         estado: 'ENTREGADO',
+        kmIngreso: 0,
         ingresadoEn: dia(1),
         finalizadoEn: dia(2),
         entregadoEn: dia(3),

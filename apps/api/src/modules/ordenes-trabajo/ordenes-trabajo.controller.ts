@@ -7,11 +7,13 @@ import type {
   OrdenTrabajoDetalleDTO,
   otAltaSchema,
   PaginaOrdenesTrabajoDTO,
+  PresupuestoDTO,
   pausarEsperaRepuestosSchema,
 } from '@taller/shared';
 import type { Response } from 'express';
 import { actorDe } from '../../shared/http/autenticacion';
 import type { RequestValidado } from '../../shared/http/validate';
+import { aPresupuestoDTO } from '../presupuestos/presupuestos.mapper';
 import { aEstadoMotorDTO, aOrdenTrabajoDetalleDTO, aOrdenTrabajoDTO } from './ordenes-trabajo.mapper';
 import type { OrdenesTrabajoService } from './ordenes-trabajo.service';
 
@@ -38,6 +40,11 @@ export class OrdenesTrabajoController {
   crear = async (req: RequestValidado<{ body: typeof otAltaSchema }>, res: Response) => {
     const detalle = await this.ordenesTrabajo.crear(actorDe(req), req.body);
     res.status(201).json(aOrdenTrabajoDetalleDTO(detalle) satisfies OrdenTrabajoDetalleDTO);
+  };
+
+  crearPresupuesto = async (req: ConId, res: Response) => {
+    const presupuesto = await this.ordenesTrabajo.crearPresupuesto(actorDe(req), req.params.id);
+    res.status(201).json(aPresupuestoDTO(presupuesto) satisfies PresupuestoDTO);
   };
 
   pausar = async (

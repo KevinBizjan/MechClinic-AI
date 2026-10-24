@@ -60,6 +60,10 @@ const otNoModificable = () =>
   new BusinessRuleError('No se puede cargar el estado del motor de una OT entregada o cancelada.', {
     code: 'REGLA_VIOLADA',
   });
+const otNoAdmitePresupuesto = (estado: EstadoOT) =>
+  new BusinessRuleError(`No se puede presupuestar una OT ${ETIQUETAS_OT[estado]}.`, {
+    code: 'REGLA_VIOLADA',
+  });
 
 const ETIQUETAS_OT: Record<EstadoOT, string> = {
   PENDIENTE: 'pendiente',
@@ -160,6 +164,19 @@ export class OrdenesTrabajoService {
     }
 
     return this.detalleDeOt(actor, otId);
+  }
+
+  /**
+   * Crea el borrador de un presupuesto para esta OT (MECANICO, PR-1 de docs/requisitos/02): sólo si está
+   * PENDIENTE o EN_REPARACION; 409 si ya hay uno en curso (lo traduce `PresupuestosService.crearBorrador`).
+   */
+  async crearPresupuesto(actor: Actor, otId: number) {
+    if (actor.rol === 'CLIENTE') throw new Error('Integridad: esta acción requiere un actor de personal.');
+    return this.db.transaction(async (tx) => {
+      const ot = await this.otBloqueada(otId, tx);
+      if (ot.estado !== 'PENDIENTE' && ot.estado !== 'EN_REPARACION') throw otNoAdmitePresupuesto(ot.estado);
+      return this.presupuestos.crearBorrador({ otId, mecanicoId: actor.empleadoId }, tx);
+    });
   }
 
   // --- Comandos de estado (MECANICO: pausar/reanudar/finalizar; ADMIN: entregar/cancelar) ---

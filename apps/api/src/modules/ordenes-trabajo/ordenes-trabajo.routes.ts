@@ -14,7 +14,15 @@ import type { OrdenesTrabajoController } from './ordenes-trabajo.controller';
 /**
  * /api/v1/ordenes-trabajo (docs/requisitos/02 §3): el detalle por id lo puede pedir cualquier rol autenticado
  * (un CLIENTE sólo ve las suyas: lo decide el servicio); el tablero y el estado del motor son del taller
- * (ADMIN, MECANICO); pausar/reanudar/finalizar son de MECANICO; recepción, entregar y cancelar, de ADMIN.
+ * (ADMIN, MECANICO); pausar/reanudar/finalizar/presupuestar son de MECANICO; recepción, entregar y cancelar,
+ * de ADMIN.
+ *
+ * MECANICO-only y ADMIN-only no pueden compartir un único sub-router con `requireRole` en un `.use()` sin
+ * ruta: ambos grupos son excluyentes entre sí, y el primero que aparezca bloquearía con un 403 al rol que
+ * necesita llegar al segundo (su `.use()` corre para cualquier método/ruta que llegue al sub-router, no sólo
+ * para las rutas que declara). Por eso cada uno va con `requireRole` en un `.use(ruta, …)` acotado a su propia
+ * ruta — nunca junto con `validate`/el controlador en la misma llamada, que rompe la inferencia de sobrecargas
+ * de Express (ver la nota de clientes.routes.ts).
  */
 export function crearRutasOrdenesTrabajo(
   controller: OrdenesTrabajoController,
@@ -35,27 +43,36 @@ export function crearRutasOrdenesTrabajo(
   );
   router.use(soloTaller);
 
-  const soloMecanico = Router();
-  soloMecanico.use(requireRole('MECANICO'));
-  soloMecanico.post(
+  router.use('/:id/presupuestos', requireRole('MECANICO'));
+  router.post('/:id/presupuestos', validate({ params: idParamsSchema }), controller.crearPresupuesto);
+
+  router.use('/:id/pausar-espera-repuestos', requireRole('MECANICO'));
+  router.post(
     '/:id/pausar-espera-repuestos',
     validate({ params: idParamsSchema, body: pausarEsperaRepuestosSchema }),
     controller.pausar,
   );
-  soloMecanico.post('/:id/reanudar', validate({ params: idParamsSchema }), controller.reanudar);
-  soloMecanico.post('/:id/finalizar', validate({ params: idParamsSchema }), controller.finalizar);
-  router.use(soloMecanico);
 
-  const soloAdmin = Router();
-  soloAdmin.use(requireRole('ADMIN'));
-  soloAdmin.post('/', validate({ body: otAltaSchema }), controller.crear);
-  soloAdmin.post('/:id/entregar', validate({ params: idParamsSchema }), controller.entregar);
-  soloAdmin.post(
+  router.use('/:id/reanudar', requireRole('MECANICO'));
+  router.post('/:id/reanudar', validate({ params: idParamsSchema }), controller.reanudar);
+
+  router.use('/:id/finalizar', requireRole('MECANICO'));
+  router.post('/:id/finalizar', validate({ params: idParamsSchema }), controller.finalizar);
+
+  router.use('/:id/entregar', requireRole('ADMIN'));
+  router.post('/:id/entregar', validate({ params: idParamsSchema }), controller.entregar);
+
+  router.use('/:id/cancelar', requireRole('ADMIN'));
+  router.post(
     '/:id/cancelar',
     validate({ params: idParamsSchema, body: cancelarOtSchema }),
     controller.cancelar,
   );
-  router.use(soloAdmin);
+
+  // `/` no se puede acotar como las anteriores: como prefijo, calza con cualquier ruta. Va al final, donde no
+  // queda nada después que pueda "tragarse" por error.
+  router.use('/', requireRole('ADMIN'));
+  router.post('/', validate({ body: otAltaSchema }), controller.crear);
 
   return router;
 }

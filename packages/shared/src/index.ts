@@ -8,6 +8,7 @@ export * from './schemas/comun';
 export * from './schemas/configuracion';
 export * from './schemas/notificaciones';
 export * from './schemas/ordenes-trabajo';
+export * from './schemas/presupuestos';
 export * from './schemas/turnos';
 export * from './schemas/usuarios';
 export * from './schemas/vehiculos';
