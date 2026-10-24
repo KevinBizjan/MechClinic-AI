@@ -12,6 +12,7 @@ import { crearRutasSubsistemas } from './modules/catalogo/subsistemas.routes';
 import { crearRutasClientes } from './modules/clientes-vehiculos/clientes.routes';
 import { crearRutasVehiculos } from './modules/clientes-vehiculos/vehiculos.routes';
 import { crearRutasNotificaciones } from './modules/notificaciones/notificaciones.routes';
+import { crearRutasOrdenesTrabajo } from './modules/ordenes-trabajo/ordenes-trabajo.routes';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes';
 import { errorHandler, rutaNoEncontrada } from './shared/http/error-handler';
 import { limiteGeneral } from './shared/http/rate-limit';
@@ -55,6 +56,10 @@ export function crearApp(contenedor: Contenedor): Express {
   v1.use(
     '/notificaciones',
     crearRutasNotificaciones(contenedor.notificacionesController, contenedor.authenticate),
+  );
+  v1.use(
+    '/ordenes-trabajo',
+    crearRutasOrdenesTrabajo(contenedor.ordenesTrabajoController, contenedor.authenticate),
   );
   app.use('/api/v1', v1);
 

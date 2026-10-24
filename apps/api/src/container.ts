@@ -35,6 +35,9 @@ import { type Mailer, NodemailerMailer } from './modules/notificaciones/mailer';
 import { NotificacionesController } from './modules/notificaciones/notificaciones.controller';
 import { NotificacionesRepository } from './modules/notificaciones/notificaciones.repository';
 import { NotificacionesService } from './modules/notificaciones/notificaciones.service';
+import { OrdenesTrabajoController } from './modules/ordenes-trabajo/ordenes-trabajo.controller';
+import { OrdenesTrabajoRepository } from './modules/ordenes-trabajo/ordenes-trabajo.repository';
+import { OrdenesTrabajoService } from './modules/ordenes-trabajo/ordenes-trabajo.service';
 import { PresupuestosRepository } from './modules/presupuestos/presupuestos.repository';
 import { PresupuestosService } from './modules/presupuestos/presupuestos.service';
 import { UsuariosController } from './modules/usuarios/usuarios.controller';
@@ -106,6 +109,13 @@ export function crearContenedor({
   }).registrar(eventos);
 
   const presupuestosService = new PresupuestosService(new PresupuestosRepository(db), catalogoService, reloj);
+  const ordenesTrabajoService = new OrdenesTrabajoService(
+    db,
+    new OrdenesTrabajoRepository(db),
+    clientesVehiculosService,
+    agendaService,
+    presupuestosService,
+  );
   const conversacionesService = new ConversacionesService(new ConversacionesRepository(db), reloj);
 
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
@@ -151,6 +161,7 @@ export function crearContenedor({
     disponibilidadController: new DisponibilidadController(agendaService),
     turnosController: new TurnosController(agendaService),
     notificacionesController: new NotificacionesController(notificacionesService),
+    ordenesTrabajoController: new OrdenesTrabajoController(ordenesTrabajoService),
   };
 }
 

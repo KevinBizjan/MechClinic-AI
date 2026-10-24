@@ -87,11 +87,16 @@ const turnoSuperpuesto = () =>
   new ConflictError('El horario elegido ya no está disponible.', { code: 'TURNO_SUPERPUESTO' });
 const vehiculoNoEsDelCliente = () =>
   new BusinessRuleError('Ese vehículo no pertenece a ese cliente.', { code: 'VEHICULO_NO_ES_DEL_CLIENTE' });
+const turnoVehiculoDistinto = () =>
+  new BusinessRuleError('Ese turno no corresponde al vehículo que se está recibiendo.', {
+    code: 'TURNO_VEHICULO_DISTINTO',
+  });
 
 const VERBOS: Partial<Record<AccionTurno, string>> = {
   CONFIRMAR: 'confirmar',
   CANCELAR: 'cancelar',
   MARCAR_AUSENTE: 'marcar como ausente',
+  INGRESAR: 'recibir',
 };
 
 /** Convierte el alta de un bloqueo en el intervalo que se guarda: días enteros (`hasta` incluido) o un tramo. */
@@ -538,6 +543,17 @@ export class AgendaService {
       await this.turnos.actualizar(id, { estado }, tx);
     });
     return this.detalleDeTurno(id);
+  }
+
+  /**
+   * El taller recibe el vehículo (M5): el turno pasa a INGRESADO en la misma transacción que crea la OT. Lo
+   * llama `OrdenesTrabajoService.crear` con su propia transacción en curso, nunca fuera de una.
+   */
+  async ingresarTurno(id: number, vehiculoId: number, ex: DbExecutor): Promise<void> {
+    const actual = await this.turnoBloqueado(id, ex);
+    if (actual.vehiculoId !== vehiculoId) throw turnoVehiculoDistinto();
+    const estado = this.transicion(actual.estado, 'INGRESAR');
+    await this.turnos.actualizar(id, { estado }, ex);
   }
 
   /**

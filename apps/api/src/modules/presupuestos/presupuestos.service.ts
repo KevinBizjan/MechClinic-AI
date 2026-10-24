@@ -1,6 +1,7 @@
 import { fechaLocalDe } from '../../shared/time';
+import type { DbExecutor } from '../../shared/types';
 import type { CatalogoService } from '../catalogo/catalogo.service';
-import type { PresupuestosRepository } from './presupuestos.repository';
+import type { FilaPresupuesto, PresupuestosRepository } from './presupuestos.repository';
 
 /** API pública del módulo presupuestos (docs/02 §4). M5 suma el editor, la emisión y la respuesta del cliente. */
 export class PresupuestosService {
@@ -18,5 +19,15 @@ export class PresupuestosService {
   async vencerPresupuestosVencidos(): Promise<number> {
     const { zonaHoraria } = await this.catalogo.obtenerConfiguracion();
     return this.presupuestos.vencerEmitidosVencidos(fechaLocalDe(this.reloj(), zonaHoraria));
+  }
+
+  /** El presupuesto en curso de una OT, para `estadoVisibleOT` (ADR-017); `null` si no hay uno. */
+  enCursoDeOt(otId: number, ex?: DbExecutor): Promise<FilaPresupuesto | null> {
+    return this.presupuestos.enCursoDeOt(otId, ex);
+  }
+
+  /** Igual que `enCursoDeOt`, para varias OT a la vez (tablero del taller). */
+  enCursoDeOts(otIds: number[], ex?: DbExecutor): Promise<Map<number, FilaPresupuesto>> {
+    return this.presupuestos.enCursoDeOts(otIds, ex);
   }
 }

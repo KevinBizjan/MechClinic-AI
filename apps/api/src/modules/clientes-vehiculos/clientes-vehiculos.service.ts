@@ -61,6 +61,12 @@ export interface ResumenVehiculo {
   modelo: string;
 }
 
+/** Vehículo y su titular vigente, para el snapshot de `cliente_id` al recibir una OT (M5, S3 de docs/03 §5.2). */
+export interface VehiculoConTitular {
+  vehiculo: ResumenVehiculo;
+  titular: ResumenCliente | null;
+}
+
 const clienteInexistente = () => new NotFoundError('No existe ese cliente.');
 const documentoEnUso = () =>
   new ConflictError('Ya existe un cliente con ese documento. Buscalo en vez de crearlo de nuevo.', {
@@ -250,6 +256,22 @@ export class ClientesVehiculosService {
     return {
       ...ficha,
       historialTitularidad: actor.rol === 'CLIENTE' ? historial.filter((t) => t.hasta === null) : historial,
+    };
+  }
+
+  /** Vehículo y su titular vigente para una recepción de OT (M5); `null` si el vehículo no existe. */
+  async vehiculoConTitularVigente(id: number, ex: DbExecutor = this.db): Promise<VehiculoConTitular | null> {
+    const ficha = await this.vehiculos.conTitularVigente(id, ex);
+    if (!ficha) return null;
+    const { vehiculo, titular } = ficha;
+    return {
+      vehiculo: {
+        id: vehiculo.id,
+        patente: vehiculo.patente,
+        marca: vehiculo.marca,
+        modelo: vehiculo.modelo,
+      },
+      titular: titular && { id: titular.clienteId, nombre: titular.nombre, apellido: titular.apellido },
     };
   }
 
