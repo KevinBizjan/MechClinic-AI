@@ -97,6 +97,7 @@ const VERBOS: Partial<Record<AccionTurno, string>> = {
   CANCELAR: 'cancelar',
   MARCAR_AUSENTE: 'marcar como ausente',
   INGRESAR: 'recibir',
+  COMPLETAR: 'completar',
 };
 
 /** Convierte el alta de un bloqueo en el intervalo que se guarda: días enteros (`hasta` incluido) o un tramo. */
@@ -553,6 +554,15 @@ export class AgendaService {
     const actual = await this.turnoBloqueado(id, ex);
     if (actual.vehiculoId !== vehiculoId) throw turnoVehiculoDistinto();
     const estado = this.transicion(actual.estado, 'INGRESAR');
+    await this.turnos.actualizar(id, { estado }, ex);
+  }
+
+  /**
+   * El taller termina los trabajos (M5): el turno pasa a COMPLETADO en la misma transacción que finaliza la OT.
+   */
+  async completarTurno(id: number, ex: DbExecutor): Promise<void> {
+    const actual = await this.turnoBloqueado(id, ex);
+    const estado = this.transicion(actual.estado, 'COMPLETAR');
     await this.turnos.actualizar(id, { estado }, ex);
   }
 

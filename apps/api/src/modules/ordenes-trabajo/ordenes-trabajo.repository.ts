@@ -1,5 +1,5 @@
 import type { EstadoOT } from '@taller/shared';
-import { and, asc, count, desc, eq, inArray, max } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, max, sql } from 'drizzle-orm';
 import { ordenesTrabajo, otHistorialEstados } from '../../db/schema';
 import type { Db, DbExecutor } from '../../shared/types';
 
@@ -51,6 +51,15 @@ export class OrdenesTrabajoRepository {
     const [fila] = await ex.insert(ordenesTrabajo).values(datos).returning();
     if (!fila) throw new Error('El INSERT de ordenes_trabajo no devolvió la fila.');
     return fila;
+  }
+
+  /** Las transiciones de estado pasan por acá: `cambios` siempre incluye `estado` y, cuando corresponde, sus fechas. */
+  async actualizar(id: number, cambios: Partial<NuevaOT>, ex: DbExecutor = this.db): Promise<void> {
+    if (Object.keys(cambios).length === 0) return;
+    await ex
+      .update(ordenesTrabajo)
+      .set({ ...cambios, actualizadoEn: sql`now()` })
+      .where(eq(ordenesTrabajo.id, id));
   }
 
   async agregarHistorial(datos: NuevoHistorialOT, ex: DbExecutor = this.db): Promise<void> {

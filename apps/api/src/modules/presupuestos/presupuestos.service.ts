@@ -30,4 +30,9 @@ export class PresupuestosService {
   enCursoDeOts(otIds: number[], ex?: DbExecutor): Promise<Map<number, FilaPresupuesto>> {
     return this.presupuestos.enCursoDeOts(otIds, ex);
   }
+
+  /** Ids de ítems aprobados de la OT, para que `OrdenesTrabajoService.finalizar` exija su ejecución (OT-4). */
+  itemsAprobadosDeOt(otId: number, ex?: DbExecutor): Promise<number[]> {
+    return this.presupuestos.itemsAprobadosDeOt(otId, ex);
+  }
 }

@@ -1,6 +1,15 @@
-import type { EstadoVisibleOT, ListarOrdenesTrabajoQuery, OtAlta } from '@taller/shared';
+import type {
+  CancelarOt,
+  EstadoMotorAlta,
+  EstadoOT,
+  EstadoVisibleOT,
+  ListarOrdenesTrabajoQuery,
+  OtAlta,
+  PausarEsperaRepuestos,
+} from '@taller/shared';
 import { BusinessRuleError, ConflictError, NotFoundError } from '../../shared/errors/app-error';
 import { datosErrorPostgres } from '../../shared/errors/postgres';
+import type { EventBus } from '../../shared/events';
 import type { Actor, Db, DbExecutor } from '../../shared/types';
 import type { AgendaService } from '../agenda/agenda.service';
 import type {
@@ -10,7 +19,15 @@ import type {
 } from '../clientes-vehiculos/clientes-vehiculos.service';
 import type { PresupuestosService } from '../presupuestos/presupuestos.service';
 import { estadoVisibleOT } from './domain/estado-visible';
-import type { FilaHistorialOT, FilaOT, OrdenesTrabajoRepository } from './ordenes-trabajo.repository';
+import { type AccionOT, siguienteEstadoOT } from './domain/ot-estados';
+import type {
+  FilaHistorialOT,
+  FilaOT,
+  NuevaOT,
+  OrdenesTrabajoRepository,
+} from './ordenes-trabajo.repository';
+import type { FilaInspeccion, OtInspeccionesRepository } from './ot-inspecciones.repository';
+import type { OtItemsRepository } from './ot-items.repository';
 
 export interface OrdenTrabajoDetallada {
   ot: FilaOT;
@@ -21,6 +38,8 @@ export interface OrdenTrabajoDetallada {
 
 export interface OrdenTrabajoConHistorial extends OrdenTrabajoDetallada {
   historial: FilaHistorialOT[];
+  /** `undefined` para un CLIENTE (el mapper la omite); `null` si ADMIN/MECANICO todavía no la cargaron. */
+  estadoMotor: FilaInspeccion | null | undefined;
 }
 
 const otInexistente = () => new NotFoundError('No existe esa orden de trabajo.');
@@ -32,15 +51,56 @@ const kmMenor = (kmIngreso: number, ultimoKm: number) =>
     `El kilometraje ingresado (${kmIngreso}) es menor al último registrado (${ultimoKm}). Un ADMIN puede confirmarlo con una nota.`,
     { code: 'KM_MENOR', details: { ultimoKm } },
   );
+const itemsAprobadosSinEjecutar = (ids: number[]) =>
+  new BusinessRuleError(
+    'Hay ítems aprobados sin ejecutar: cargalos como consumo real o anulalos antes de finalizar.',
+    { code: 'ITEMS_APROBADOS_SIN_EJECUTAR', details: { presupuestoItemIds: ids } },
+  );
+const otNoModificable = () =>
+  new BusinessRuleError('No se puede cargar el estado del motor de una OT entregada o cancelada.', {
+    code: 'REGLA_VIOLADA',
+  });
 
-/** API pública del módulo ordenes-trabajo (docs/02 §4). M5-P2 suma la recepción y la consulta. */
+const ETIQUETAS_OT: Record<EstadoOT, string> = {
+  PENDIENTE: 'pendiente',
+  EN_REPARACION: 'en reparación',
+  ESPERA_REPUESTOS: 'en espera de repuestos',
+  FINALIZADO: 'finalizada',
+  ENTREGADO: 'entregada',
+  CANCELADA: 'cancelada',
+};
+const VERBOS_OT: Record<AccionOT, string> = {
+  APROBAR_PRESUPUESTO: 'aprobar el presupuesto de',
+  PAUSAR_ESPERA_REPUESTOS: 'pasar a espera de repuestos',
+  REANUDAR: 'reanudar',
+  FINALIZAR: 'finalizar',
+  ENTREGAR: 'entregar',
+  CANCELAR: 'cancelar',
+};
+const comandoInvalido = (accion: AccionOT, estado: EstadoOT) =>
+  new BusinessRuleError(`No se puede ${VERBOS_OT[accion]} una OT ${ETIQUETAS_OT[estado]}.`, {
+    code: 'REGLA_VIOLADA',
+  });
+
+interface OpcionesComando {
+  nota?: string | null;
+  fechas?: Partial<NuevaOT>;
+  completarTurno?: boolean;
+  /** Corre dentro de la misma transacción, después del lock y antes de escribir el nuevo estado. */
+  validar?: (ot: FilaOT, tx: DbExecutor) => Promise<void>;
+}
+
+/** API pública del módulo ordenes-trabajo (docs/02 §4). M5-P3 suma los comandos y el estado del motor. */
 export class OrdenesTrabajoService {
   constructor(
     private readonly db: Db,
     private readonly ordenes: OrdenesTrabajoRepository,
+    private readonly inspecciones: OtInspeccionesRepository,
+    private readonly otItems: OtItemsRepository,
     private readonly clientesVehiculos: ClientesVehiculosService,
     private readonly agenda: AgendaService,
     private readonly presupuestos: PresupuestosService,
+    private readonly eventos: EventBus,
   ) {}
 
   /**
@@ -99,8 +159,114 @@ export class OrdenesTrabajoService {
       throw error;
     }
 
-    return this.detalleDeOt(otId);
+    return this.detalleDeOt(actor, otId);
   }
+
+  // --- Comandos de estado (MECANICO: pausar/reanudar/finalizar; ADMIN: entregar/cancelar) ---
+
+  /** OT-3: sub-fase de EN_REPARACION. El motivo es obligatorio y queda como nota del historial. */
+  pausarEsperaRepuestos(
+    actor: Actor,
+    id: number,
+    datos: PausarEsperaRepuestos,
+  ): Promise<OrdenTrabajoConHistorial> {
+    const nota = datos.fechaEstimada
+      ? `${datos.motivo} (repuesto estimado para ${datos.fechaEstimada})`
+      : datos.motivo;
+    return this.ejecutarComando(id, 'PAUSAR_ESPERA_REPUESTOS', actor, { nota });
+  }
+
+  /** OT-3: sólo vuelve a EN_REPARACION, nunca directo a FINALIZADO. */
+  reanudar(actor: Actor, id: number): Promise<OrdenTrabajoConHistorial> {
+    return this.ejecutarComando(id, 'REANUDAR', actor);
+  }
+
+  /**
+   * OT-4: ningún renglón `APROBADO` de cualquier presupuesto de la OT puede quedar sin su `ot_item`. El turno,
+   * si hay uno, pasa a COMPLETADO en la misma transacción.
+   */
+  finalizar(actor: Actor, id: number): Promise<OrdenTrabajoConHistorial> {
+    return this.ejecutarComando(id, 'FINALIZAR', actor, {
+      fechas: { finalizadoEn: new Date() },
+      completarTurno: true,
+      validar: async (ot, tx) => {
+        const aprobados = await this.presupuestos.itemsAprobadosDeOt(ot.id, tx);
+        if (aprobados.length === 0) return;
+        const ejecutados = await this.otItems.presupuestoItemIdsEjecutados(aprobados, tx);
+        const sinEjecutar = aprobados.filter((itemId) => !ejecutados.has(itemId));
+        if (sinEjecutar.length > 0) throw itemsAprobadosSinEjecutar(sinEjecutar);
+      },
+    });
+  }
+
+  /** OT-5: el mostrador entrega y cobra; exige haber finalizado antes (lo refuerza también `ck_ot_entregada`). */
+  entregar(actor: Actor, id: number): Promise<OrdenTrabajoConHistorial> {
+    return this.ejecutarComando(id, 'ENTREGAR', actor, { fechas: { entregadoEn: new Date() } });
+  }
+
+  /** Sólo desde PENDIENTE, con motivo obligatorio (OT-6 la dispara también automáticamente desde M5-P5). */
+  cancelar(actor: Actor, id: number, datos: CancelarOt): Promise<OrdenTrabajoConHistorial> {
+    return this.ejecutarComando(id, 'CANCELAR', actor, { nota: datos.motivo });
+  }
+
+  /** `SELECT … FOR UPDATE`, valida la transición con `domain/ot-estados.ts`, historial y evento post-commit. */
+  private async ejecutarComando(
+    id: number,
+    accion: AccionOT,
+    actor: Actor,
+    opciones: OpcionesComando = {},
+  ): Promise<OrdenTrabajoConHistorial> {
+    const { desde, hacia } = await this.db.transaction(async (tx) => {
+      const ot = await this.otBloqueada(id, tx);
+      const siguiente = siguienteEstadoOT(ot.estado, accion);
+      if (!siguiente) throw comandoInvalido(accion, ot.estado);
+      if (opciones.validar) await opciones.validar(ot, tx);
+
+      await this.ordenes.actualizar(id, { estado: siguiente, ...opciones.fechas }, tx);
+      await this.ordenes.agregarHistorial(
+        {
+          otId: id,
+          estadoAnterior: ot.estado,
+          estadoNuevo: siguiente,
+          usuarioId: actor.usuarioId,
+          nota: opciones.nota ?? null,
+        },
+        tx,
+      );
+      if (opciones.completarTurno && ot.turnoId !== null) await this.agenda.completarTurno(ot.turnoId, tx);
+
+      return { desde: ot.estado, hacia: siguiente };
+    });
+
+    this.eventos.publicar({ tipo: 'ot.estado_cambiado', otId: id, desde, hacia });
+    return this.detalleDeOt(actor, id);
+  }
+
+  // --- Estado del motor (OT-7, ADR-020): informativo, no toca la máquina de estados ni el historial ---
+
+  /**
+   * Crea o reemplaza la inspección de ingreso (MECANICO, ADMIN) mientras la OT no esté ENTREGADO ni CANCELADA.
+   * `SELECT … FOR UPDATE` sobre la OT evita una carrera con `entregar`/`cancelar`.
+   */
+  async actualizarEstadoMotor(actor: Actor, id: number, datos: EstadoMotorAlta): Promise<FilaInspeccion> {
+    return this.db.transaction(async (tx) => {
+      const ot = await this.otBloqueada(id, tx);
+      if (ot.estado === 'ENTREGADO' || ot.estado === 'CANCELADA') throw otNoModificable();
+      return this.inspecciones.guardar(
+        {
+          otId: id,
+          temperaturaRefrigeranteC: datos.temperaturaRefrigeranteC,
+          presionAceiteBar: datos.presionAceiteBar.toFixed(1),
+          voltajeBateriaV: datos.voltajeBateriaV.toFixed(1),
+          codigosObd: datos.codigosObd,
+          registradoPor: actor.usuarioId,
+        },
+        tx,
+      );
+    });
+  }
+
+  // --- Consulta ---
 
   /** Tablero del taller (ADMIN, MECANICO): filtra por estado y mecánico, con el estado visible de cada OT. */
   async listar(
@@ -119,21 +285,48 @@ export class OrdenesTrabajoService {
   async obtener(actor: Actor, id: number): Promise<OrdenTrabajoConHistorial> {
     const fila = await this.ordenes.buscarPorId(id);
     if (!fila || (actor.rol === 'CLIENTE' && fila.clienteId !== actor.clienteId)) throw otInexistente();
-    return this.armarConHistorial(fila);
+    return this.armarConHistorial(actor, fila);
   }
 
-  /** Una OT recién creada, armada con todos sus datos; sin chequeo de dueño (la pide el propio `crear`). */
-  private async detalleDeOt(id: number, ex: DbExecutor = this.db): Promise<OrdenTrabajoConHistorial> {
+  /** Una OT recién creada o recién transicionada, armada con todos sus datos; sin chequeo de dueño. */
+  private async detalleDeOt(
+    actor: Actor,
+    id: number,
+    ex: DbExecutor = this.db,
+  ): Promise<OrdenTrabajoConHistorial> {
     const fila = await this.ordenes.buscarPorId(id, ex);
-    if (!fila) throw new Error(`Integridad: la OT ${id} no se encontró después de crearla.`);
-    return this.armarConHistorial(fila, ex);
+    if (!fila) throw new Error(`Integridad: la OT ${id} no se encontró después de escribirla.`);
+    return this.armarConHistorial(actor, fila, ex);
   }
 
-  private async armarConHistorial(fila: FilaOT, ex: DbExecutor = this.db): Promise<OrdenTrabajoConHistorial> {
+  private async otBloqueada(id: number, tx: DbExecutor): Promise<FilaOT> {
+    const ot = await this.ordenes.buscarPorId(id, tx, { bloquear: true });
+    if (!ot) throw otInexistente();
+    return ot;
+  }
+
+  private async armarConHistorial(
+    actor: Actor,
+    fila: FilaOT,
+    ex: DbExecutor = this.db,
+  ): Promise<OrdenTrabajoConHistorial> {
     const [detallada] = await this.detallar([fila], ex);
     if (!detallada) throw new Error(`Integridad: no se pudo armar la OT ${fila.id}.`);
-    const historial = await this.ordenes.historialDe(fila.id, ex);
-    return { ...detallada, historial };
+    const [historial, estadoMotor] = await Promise.all([
+      this.ordenes.historialDe(fila.id, ex),
+      this.estadoMotorPara(actor, fila.id, ex),
+    ]);
+    return { ...detallada, historial, estadoMotor };
+  }
+
+  /** `undefined` para un CLIENTE (el mapper la omite); el resto ve la inspección cargada, o `null`. */
+  private async estadoMotorPara(
+    actor: Actor,
+    otId: number,
+    ex: DbExecutor,
+  ): Promise<FilaInspeccion | null | undefined> {
+    if (actor.rol === 'CLIENTE') return undefined;
+    return this.inspecciones.buscarPorOt(otId, ex);
   }
 
   /** Suma al vehículo y al cliente, que viven en otro módulo, y calcula el estado visible (ADR-017). */

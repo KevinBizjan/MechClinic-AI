@@ -1,4 +1,5 @@
 export * from './enums';
+export * from './estado-motor';
 export * from './schemas/agenda';
 export * from './schemas/auth';
 export * from './schemas/catalogo';

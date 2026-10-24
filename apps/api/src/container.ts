@@ -38,6 +38,8 @@ import { NotificacionesService } from './modules/notificaciones/notificaciones.s
 import { OrdenesTrabajoController } from './modules/ordenes-trabajo/ordenes-trabajo.controller';
 import { OrdenesTrabajoRepository } from './modules/ordenes-trabajo/ordenes-trabajo.repository';
 import { OrdenesTrabajoService } from './modules/ordenes-trabajo/ordenes-trabajo.service';
+import { OtInspeccionesRepository } from './modules/ordenes-trabajo/ot-inspecciones.repository';
+import { OtItemsRepository } from './modules/ordenes-trabajo/ot-items.repository';
 import { PresupuestosRepository } from './modules/presupuestos/presupuestos.repository';
 import { PresupuestosService } from './modules/presupuestos/presupuestos.service';
 import { UsuariosController } from './modules/usuarios/usuarios.controller';
@@ -112,9 +114,12 @@ export function crearContenedor({
   const ordenesTrabajoService = new OrdenesTrabajoService(
     db,
     new OrdenesTrabajoRepository(db),
+    new OtInspeccionesRepository(db),
+    new OtItemsRepository(db),
     clientesVehiculosService,
     agendaService,
     presupuestosService,
+    eventos,
   );
   const conversacionesService = new ConversacionesService(new ConversacionesRepository(db), reloj);
 

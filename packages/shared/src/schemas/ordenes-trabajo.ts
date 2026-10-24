@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { estadoOTSchema, estadoVisibleOTSchema } from '../enums';
+import { estadoMotorSchema } from '../estado-motor';
 import { paginacionQuerySchema, paginado } from './comun';
 
-// Contrato de órdenes de trabajo (M5-P2, docs/requisitos/02 §3, docs/03 §7.2).
+// Contrato de órdenes de trabajo (M5-P2/P3, docs/requisitos/02 §3, docs/03 §7.2).
 
 const instanteSchema = z.iso.datetime({ offset: true });
 
@@ -32,6 +33,32 @@ export const otAltaSchema = z.object({
 });
 export type OtAltaInput = z.input<typeof otAltaSchema>;
 export type OtAlta = z.output<typeof otAltaSchema>;
+
+/**
+ * `POST /ordenes-trabajo/:id/pausar-espera-repuestos` (MECANICO, OT-3). `motivo` es obligatorio y se guarda
+ * como nota en `ot_historial_estados`; `fechaEstimada` no tiene columna dedicada en el MVP y se suma al texto.
+ */
+export const pausarEsperaRepuestosSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(1, 'El motivo es obligatorio.')
+    .max(500, 'No puede superar los 500 caracteres.'),
+  fechaEstimada: z.iso.date().optional(),
+});
+export type PausarEsperaRepuestosInput = z.input<typeof pausarEsperaRepuestosSchema>;
+export type PausarEsperaRepuestos = z.output<typeof pausarEsperaRepuestosSchema>;
+
+/** `POST /ordenes-trabajo/:id/cancelar` (ADMIN, sólo desde PENDIENTE). El motivo es obligatorio. */
+export const cancelarOtSchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(1, 'El motivo es obligatorio.')
+    .max(500, 'No puede superar los 500 caracteres.'),
+});
+export type CancelarOtInput = z.input<typeof cancelarOtSchema>;
+export type CancelarOt = z.output<typeof cancelarOtSchema>;
 
 /** Estados separados por coma: `?estado=PENDIENTE,EN_REPARACION`. */
 const estadosOtQuerySchema = z
@@ -81,9 +108,14 @@ export const ordenTrabajoSchema = z.object({
 });
 export type OrdenTrabajoDTO = z.infer<typeof ordenTrabajoSchema>;
 
-/** `GET /ordenes-trabajo/:id`: suma el historial de estados (presupuestos e ítems llegan en M5-P3/P4). */
+/**
+ * `GET /ordenes-trabajo/:id`: suma el historial de estados y, sólo para ADMIN y MECANICO, `estadoMotor`
+ * (`null` si no se cargó); el mapper del CLIENTE omite esta clave por completo (docs/requisitos/02 OT-7).
+ * Los presupuestos e ítems llegan en M5-P4.
+ */
 export const ordenTrabajoDetalleSchema = ordenTrabajoSchema.extend({
   historialEstados: z.array(otHistorialEstadoSchema),
+  estadoMotor: estadoMotorSchema.nullable().optional(),
 });
 export type OrdenTrabajoDetalleDTO = z.infer<typeof ordenTrabajoDetalleSchema>;
 

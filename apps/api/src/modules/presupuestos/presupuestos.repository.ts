@@ -1,5 +1,5 @@
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
-import { presupuestos } from '../../db/schema';
+import { presupuestoItems, presupuestoRenglones, presupuestos } from '../../db/schema';
 import type { FechaLocal } from '../../shared/time';
 import type { Db, DbExecutor } from '../../shared/types';
 
@@ -40,5 +40,19 @@ export class PresupuestosRepository {
       .from(presupuestos)
       .where(and(inArray(presupuestos.otId, otIds), inArray(presupuestos.estado, EN_CURSO)));
     return new Map(filas.map((fila) => [fila.otId, fila]));
+  }
+
+  /**
+   * Ids de `presupuesto_items` de renglones `APROBADO` de cualquier presupuesto de la OT (OT-4 de
+   * docs/requisitos/02): `finalizar` exige que cada uno tenga su `ot_item` cargado.
+   */
+  async itemsAprobadosDeOt(otId: number, ex: DbExecutor = this.db): Promise<number[]> {
+    const filas = await ex
+      .select({ id: presupuestoItems.id })
+      .from(presupuestoItems)
+      .innerJoin(presupuestoRenglones, eq(presupuestoRenglones.id, presupuestoItems.renglonId))
+      .innerJoin(presupuestos, eq(presupuestos.id, presupuestoRenglones.presupuestoId))
+      .where(and(eq(presupuestos.otId, otId), eq(presupuestoRenglones.decision, 'APROBADO')));
+    return filas.map(({ id }) => id);
   }
 }

@@ -1,5 +1,7 @@
-import type { OrdenTrabajoDetalleDTO, OrdenTrabajoDTO } from '@taller/shared';
+import type { EstadoMotorDTO, OrdenTrabajoDetalleDTO, OrdenTrabajoDTO } from '@taller/shared';
+import { evaluarLectura } from '@taller/shared';
 import type { OrdenTrabajoConHistorial, OrdenTrabajoDetallada } from './ordenes-trabajo.service';
+import type { FilaInspeccion } from './ot-inspecciones.repository';
 
 // Campos elegidos uno por uno: nunca se devuelve una fila cruda de la BD.
 
@@ -28,6 +30,23 @@ export const aOrdenTrabajoDTO = ({
   actualizadoEn: ot.actualizadoEn.toISOString(),
 });
 
+// "Dentro/Fuera de rango" se deriva con evaluarLectura, nunca se guarda (ADR-009, OT-7).
+export const aEstadoMotorDTO = (fila: FilaInspeccion): EstadoMotorDTO => {
+  const presionAceite = Number(fila.presionAceiteBar);
+  const voltajeBateria = Number(fila.voltajeBateriaV);
+  return {
+    temperaturaRefrigerante: {
+      valor: fila.temperaturaRefrigeranteC,
+      enRango: evaluarLectura('temperaturaRefrigeranteC', fila.temperaturaRefrigeranteC),
+    },
+    presionAceite: { valor: presionAceite, enRango: evaluarLectura('presionAceiteBar', presionAceite) },
+    voltajeBateria: { valor: voltajeBateria, enRango: evaluarLectura('voltajeBateriaV', voltajeBateria) },
+    codigosObd: fila.codigosObd,
+    actualizadoEn: fila.actualizadoEn.toISOString(),
+  };
+};
+
+/** El CLIENTE no recibe `estadoMotor` en absoluto (OT-7): `estadoMotor === undefined` deja la clave fuera del JSON. */
 export const aOrdenTrabajoDetalleDTO = (detalle: OrdenTrabajoConHistorial): OrdenTrabajoDetalleDTO => ({
   ...aOrdenTrabajoDTO(detalle),
   historialEstados: detalle.historial.map((fila) => ({
@@ -37,4 +56,6 @@ export const aOrdenTrabajoDetalleDTO = (detalle: OrdenTrabajoConHistorial): Orde
     nota: fila.nota,
     creadoEn: fila.creadoEn.toISOString(),
   })),
+  // undefined (CLIENTE) y null (sin cargar) se pasan tal cual; una fila cargada se convierte a DTO.
+  estadoMotor: detalle.estadoMotor ? aEstadoMotorDTO(detalle.estadoMotor) : detalle.estadoMotor,
 });
