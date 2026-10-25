@@ -8,6 +8,7 @@ import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
 import { PaginaOrdenes } from '@/features/ordenes/pages/PaginaOrdenes';
+import { PaginaPresupuesto } from '@/features/presupuestos/pages/PaginaPresupuesto';
 import { PaginaMisTurnos } from '@/features/turnos/pages/PaginaMisTurnos';
 import { PaginaPedirTurno } from '@/features/turnos/pages/PaginaPedirTurno';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
@@ -110,6 +111,11 @@ export const rutas: RouteObject[] = [
         path: 'ordenes',
         element: <PaginaOrdenes />,
         handle: { titulo: 'Órdenes de trabajo' } satisfies HandleRuta,
+      },
+      {
+        path: 'presupuestos/:id',
+        element: <PaginaPresupuesto />,
+        handle: { titulo: 'Presupuesto', volver: '/taller/ordenes' } satisfies HandleRuta,
       },
       ...secciones([
         { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
