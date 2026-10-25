@@ -1,7 +1,11 @@
 import {
+  type CancelarOtInput,
+  type EstadoMotorAltaInput,
+  estadoMotorSchema,
   type OrdenTrabajoDTO,
   type OtAltaInput,
   ordenTrabajoDetalleSchema,
+  type PausarEsperaRepuestosInput,
   paginaOrdenesTrabajoSchema,
   paginaTurnosSchema,
   turnoSchema,
@@ -10,8 +14,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { hoyEnElTaller } from '@/lib/fechas';
 import { http } from '@/lib/http';
 
-// Hooks de órdenes de trabajo (M5-P6, docs/02 §12): tablero y recepción. El detalle de OT y sus comandos
-// suman sus propios hooks en el próximo paso de este hito.
+// Hooks de órdenes de trabajo (M5-P6, docs/02 §12): tablero, recepción, detalle, comandos y estado del motor.
 
 /** Todo lo que todavía no se entregó ni se canceló: las 5 columnas del tablero (docs/requisitos/02 §2). */
 const ESTADOS_ABIERTOS = 'PENDIENTE,EN_REPARACION,ESPERA_REPUESTOS,FINALIZADO';
@@ -21,6 +24,7 @@ const claves = {
   tableroTodos: ['ordenes', 'tablero'] as const,
   turno: (id: number) => ['ordenes', 'turno-de-ot', id] as const,
   turnosConfirmadosHoy: ['ordenes', 'turnos-confirmados-hoy'] as const,
+  detalle: (id: number) => ['ordenes', 'detalle', id] as const,
 };
 
 /** Las OTs abiertas del tablero; las columnas las agrupa la página por `estadoVisible` (ADR-017). */
@@ -57,6 +61,91 @@ export function useRecibirVehiculo() {
     mutationFn: (datos: OtAltaInput) =>
       http('/ordenes-trabajo', { method: 'POST', body: datos, schema: ordenTrabajoDetalleSchema }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: claves.tableroTodos }),
+  });
+}
+
+/** El detalle completo de una OT, para el modal de detalle (M5-P6); `null` lo deja deshabilitado. */
+export const useOrdenTrabajo = (id: number | null) =>
+  useQuery({
+    queryKey: claves.detalle(id ?? -1),
+    queryFn: () => http(`/ordenes-trabajo/${id}`, { schema: ordenTrabajoDetalleSchema }),
+    enabled: id !== null,
+  });
+
+/** Una OT que cambia mueve el tablero y, si ya se pidió, su propio detalle. */
+function useInvalidarOt() {
+  const queryClient = useQueryClient();
+  return (id: number) => {
+    queryClient.invalidateQueries({ queryKey: claves.tableroTodos });
+    queryClient.invalidateQueries({ queryKey: claves.detalle(id) });
+  };
+}
+
+/** OT-3: pasa a espera de repuestos (MECANICO), con motivo obligatorio. */
+export function usePausarEsperaRepuestos() {
+  const invalidar = useInvalidarOt();
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: PausarEsperaRepuestosInput }) =>
+      http(`/ordenes-trabajo/${id}/pausar-espera-repuestos`, {
+        method: 'POST',
+        body: datos,
+        schema: ordenTrabajoDetalleSchema,
+      }),
+    onSuccess: (ot) => invalidar(ot.id),
+  });
+}
+
+/** OT-3: vuelve a EN_REPARACION (MECANICO). */
+export function useReanudarOt() {
+  const invalidar = useInvalidarOt();
+  return useMutation({
+    mutationFn: (id: number) =>
+      http(`/ordenes-trabajo/${id}/reanudar`, { method: 'POST', schema: ordenTrabajoDetalleSchema }),
+    onSuccess: (ot) => invalidar(ot.id),
+  });
+}
+
+/** OT-4: finaliza el trabajo técnico (MECANICO). */
+export function useFinalizarOt() {
+  const invalidar = useInvalidarOt();
+  return useMutation({
+    mutationFn: (id: number) =>
+      http(`/ordenes-trabajo/${id}/finalizar`, { method: 'POST', schema: ordenTrabajoDetalleSchema }),
+    onSuccess: (ot) => invalidar(ot.id),
+  });
+}
+
+/** OT-5: entrega y cobra (ADMIN). */
+export function useEntregarOt() {
+  const invalidar = useInvalidarOt();
+  return useMutation({
+    mutationFn: (id: number) =>
+      http(`/ordenes-trabajo/${id}/entregar`, { method: 'POST', schema: ordenTrabajoDetalleSchema }),
+    onSuccess: (ot) => invalidar(ot.id),
+  });
+}
+
+/** Sólo desde PENDIENTE (ADMIN), con motivo obligatorio. */
+export function useCancelarOt() {
+  const invalidar = useInvalidarOt();
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: CancelarOtInput }) =>
+      http(`/ordenes-trabajo/${id}/cancelar`, {
+        method: 'POST',
+        body: datos,
+        schema: ordenTrabajoDetalleSchema,
+      }),
+    onSuccess: (ot) => invalidar(ot.id),
+  });
+}
+
+/** OT-7 (ADMIN, MECANICO): crea o reemplaza la inspección de ingreso de la OT. */
+export function useActualizarEstadoMotor() {
+  const invalidar = useInvalidarOt();
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: EstadoMotorAltaInput }) =>
+      http(`/ordenes-trabajo/${id}/estado-motor`, { method: 'PUT', body: datos, schema: estadoMotorSchema }),
+    onSuccess: (_estadoMotor, { id }) => invalidar(id),
   });
 }
 

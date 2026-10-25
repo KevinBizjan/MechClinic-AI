@@ -9,17 +9,19 @@ interface TarjetaOrdenProps {
   orden: OrdenTrabajoDTO;
   conTriajeIA: boolean;
   ahora: Date;
+  onAbrir: (id: number) => void;
 }
 
-/**
- * Tarjeta de una OT en el tablero (app/ordenes-tablero.png). Todavía no abre nada al tocarla: el modal de
- * detalle es un paso siguiente de M5-P6.
- */
-export function TarjetaOrden({ orden, conTriajeIA, ahora }: TarjetaOrdenProps) {
+/** Tarjeta de una OT en el tablero (app/ordenes-tablero.png): abre el modal de detalle al tocarla. */
+export function TarjetaOrden({ orden, conTriajeIA, ahora, onAbrir }: TarjetaOrdenProps) {
   const resumen = orden.diagnostico ?? orden.motivoIngreso;
 
   return (
-    <div className="flex w-full flex-col gap-2 rounded-card border border-line bg-surface p-4 text-left shadow-card">
+    <button
+      type="button"
+      onClick={() => onAbrir(orden.id)}
+      className="flex w-full flex-col gap-2 rounded-card border border-line bg-surface p-4 text-left shadow-card transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-elevada"
+    >
       <div className="flex items-center justify-between gap-2">
         <PatenteBadge patente={orden.vehiculo.patente} />
         {conTriajeIA && <AiChip etiqueta="Triaje" />}
@@ -42,6 +44,6 @@ export function TarjetaOrden({ orden, conTriajeIA, ahora }: TarjetaOrdenProps) {
           {orden.mecanicoId !== null && <Wrench className="size-3.5" aria-hidden="true" />}
         </span>
       </div>
-    </div>
+    </button>
   );
 }

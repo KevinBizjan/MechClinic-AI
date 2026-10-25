@@ -7,10 +7,11 @@ interface ColumnaOrdenesProps {
   ordenes: OrdenTrabajoDTO[];
   conTriaje: Set<number>;
   ahora: Date;
+  onAbrir: (id: number) => void;
 }
 
 /** Una columna del tablero (app/ordenes-tablero.png): cabecera con el punto del estado y el conteo. */
-export function ColumnaOrdenes({ estado, ordenes, conTriaje, ahora }: ColumnaOrdenesProps) {
+export function ColumnaOrdenes({ estado, ordenes, conTriaje, ahora, onAbrir }: ColumnaOrdenesProps) {
   return (
     <div className="flex min-w-[260px] flex-1 flex-col gap-3 rounded-card bg-column p-3">
       <div className="flex items-center gap-2 px-1">
@@ -29,7 +30,13 @@ export function ColumnaOrdenes({ estado, ordenes, conTriaje, ahora }: ColumnaOrd
           </div>
         ) : (
           ordenes.map((orden) => (
-            <TarjetaOrden key={orden.id} orden={orden} conTriajeIA={conTriaje.has(orden.id)} ahora={ahora} />
+            <TarjetaOrden
+              key={orden.id}
+              orden={orden}
+              conTriajeIA={conTriaje.has(orden.id)}
+              ahora={ahora}
+              onAbrir={onAbrir}
+            />
           ))
         )}
       </div>

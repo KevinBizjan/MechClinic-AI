@@ -13,6 +13,7 @@ import { useTableroDeOrdenes, useTriajeDeOrdenes } from '../api';
 import { ColumnaOrdenes } from '../components/ColumnaOrdenes';
 import { DialogoRecepcion } from '../components/DialogoRecepcion';
 import { FiltrosOrdenes, type FiltroTablero } from '../components/FiltrosOrdenes';
+import { ModalDetalleOt } from '../components/ModalDetalleOt';
 import { SelectorEstadoMovil } from '../components/SelectorEstadoMovil';
 import { TarjetaOrden } from '../components/TarjetaOrden';
 import { COLUMNAS_TABLERO } from '../constantes';
@@ -42,8 +43,7 @@ function agruparPorColumna(ordenes: OrdenTrabajoDTO[]): Map<EstadoVisibleOT, Ord
 
 /**
  * /taller/ordenes (M5-P6, docs/requisitos/02 §2/§3): tablero por estado visible, con los filtros de arriba, el
- * selector de chips en móvil y la recepción de vehículo. El detalle de OT (al tocar una tarjeta) es el
- * próximo paso de este hito: las tarjetas todavía no abren nada.
+ * selector de chips en móvil, la recepción de vehículo y el modal de detalle de cada OT.
  */
 export function PaginaOrdenes() {
   const yo = useUsuarioActual();
@@ -56,13 +56,17 @@ export function PaginaOrdenes() {
   const [soloMias, setSoloMias] = useState(false);
   const [estadoMovil, setEstadoMovil] = useState<EstadoVisibleOT>('BORRADOR');
   const [recepcionAbierta, setRecepcionAbierta] = useState(false);
+  const [otAbiertaId, setOtAbiertaId] = useState<number | null>(null);
 
   const filtraPorMi = movil ? soloMias : filtro === 'MIS_ORDENES';
   const tablero = useTableroDeOrdenes(filtraPorMi ? yo.empleadoId : null);
   const conTriaje = useTriajeDeOrdenes(tablero.data ?? []);
 
-  const dialogoRecepcion = (
-    <DialogoRecepcion abierto={recepcionAbierta} onCerrar={() => setRecepcionAbierta(false)} />
+  const dialogos = (
+    <>
+      <DialogoRecepcion abierto={recepcionAbierta} onCerrar={() => setRecepcionAbierta(false)} />
+      <ModalDetalleOt otId={otAbiertaId} onCerrar={() => setOtAbiertaId(null)} />
+    </>
   );
 
   if (tablero.isPending) return <CargandoTablero />;
@@ -96,7 +100,7 @@ export function PaginaOrdenes() {
             )
           }
         />
-        {dialogoRecepcion}
+        {dialogos}
       </>
     );
   }
@@ -148,6 +152,7 @@ export function PaginaOrdenes() {
                   orden={orden}
                   conTriajeIA={conTriaje.has(orden.id)}
                   ahora={ahora}
+                  onAbrir={setOtAbiertaId}
                 />
               ))
           )}
@@ -161,12 +166,13 @@ export function PaginaOrdenes() {
               ordenes={porColumna.get(columna) ?? []}
               conTriaje={conTriaje}
               ahora={ahora}
+              onAbrir={setOtAbiertaId}
             />
           ))}
         </div>
       )}
 
-      {dialogoRecepcion}
+      {dialogos}
     </div>
   );
 }
