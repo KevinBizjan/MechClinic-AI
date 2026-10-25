@@ -1,26 +1,100 @@
-import { Car, ClipboardList, Download, Plus, Sparkles } from 'lucide-react';
+import { Car, Download, Info, Lock, Sparkles } from 'lucide-react';
 import { useParams } from 'react-router';
+import { toast } from 'sonner';
 import { EstadoPresupuestoBadge } from '@/components/EstadoPresupuestoBadge';
-import { EstadoVacio } from '@/components/estados/EstadoVacio';
+import { EstadoError } from '@/components/estados/EstadoError';
 import { Money } from '@/components/Money';
 import { Semaforo } from '@/components/Semaforo';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { mensajeDeError } from '@/lib/formularios';
+import { ErrorApi } from '@/lib/http';
+import { useEmitirPresupuesto, usePresupuesto } from '../api';
+import { calcularTotales } from '../calculos';
+import { FormularioRenglonNuevo } from '../components/FormularioRenglonNuevo';
+import { RenglonCard } from '../components/RenglonCard';
 
-// Totales en cero: cáscara visual sin conexión a la API todavía (se cablea en el siguiente paso de M5-P7).
-const TOTAL_CERO = '0.00';
+function CargandoPresupuesto() {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Cargando el presupuesto"
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_352px] lg:items-start lg:gap-5"
+    >
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-[88px] rounded-card" />
+        <Skeleton className="h-40 rounded-card" />
+        <Skeleton className="h-28 rounded-card" />
+      </div>
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-28 rounded-panel" />
+        <Skeleton className="h-72 rounded-card" />
+      </div>
+    </div>
+  );
+}
 
 /**
  * /taller/presupuestos/:id (M5-P7, app/presupuesto-borrador.png): editor de presupuesto dentro del detalle de
- * la OT. Por ahora, sólo la cáscara visual: renglones vacíos, totales en cero y el panel de triaje IA como
- * placeholder (se completa en M7-P6).
+ * la OT. Renglones expandibles con criticidad e ítems, totales calculados en el frontend (PR-5) y la emisión
+ * con la validación de PR-3.
  */
 export function PaginaPresupuesto() {
   const { id } = useParams();
+  const presupuestoId = Number(id);
+  const consulta = usePresupuesto(presupuestoId);
+  const emitir = useEmitirPresupuesto(presupuestoId);
+
+  if (consulta.isPending) return <CargandoPresupuesto />;
+
+  if (consulta.isError || !consulta.data) {
+    const error = consulta.error;
+    return (
+      <EstadoError
+        titulo="No pudimos cargar el presupuesto"
+        texto="Los totales se calculan en el servidor y no llegaron. No se aprobó ni se rechazó nada."
+        code={error instanceof ErrorApi ? error.code : 'ERROR_INESPERADO'}
+        requestId={error instanceof ErrorApi ? error.requestId : null}
+        onReintentar={() => consulta.refetch()}
+      />
+    );
+  }
+
+  const detalle = consulta.data;
+  const editable = detalle.estado === 'BORRADOR';
+  const renglones = [...detalle.renglones].sort((a, b) => a.orden - b.orden);
+  const totales = calcularTotales(renglones);
+
+  const renglonesSinItems = renglones.filter((r) => r.items.length === 0);
+  // Defensivo (PR-3): la criticidad ya es obligatoria desde que se crea el renglón, pero el botón Emitir nunca
+  // debe depender sólo de eso.
+  const renglonesSinCriticidad = renglones.filter((r) => !r.criticidad);
+  const puedeEmitir =
+    editable && renglones.length > 0 && renglonesSinItems.length === 0 && renglonesSinCriticidad.length === 0;
+
+  const motivoBloqueo = !editable
+    ? 'Este presupuesto ya no está en borrador.'
+    : renglones.length === 0
+      ? 'Agregá al menos un renglón para poder emitir.'
+      : renglonesSinCriticidad.length > 0
+        ? 'Asigná la criticidad de cada renglón para poder emitir.'
+        : renglonesSinItems.length > 0
+          ? 'Agregá al menos un ítem a cada renglón para poder emitir.'
+          : undefined;
+
+  const alEmitir = () =>
+    emitir.mutate(undefined, {
+      onSuccess: () => toast.success('Presupuesto emitido.'),
+      onError: (error) => toast.error(mensajeDeError(error)),
+    });
+
+  const totalPorFranja = (valor: string) =>
+    Number(totales.totalGeneral) > 0 ? (Number(valor) / Number(totales.totalGeneral)) * 100 : 0;
 
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_352px] lg:items-start lg:gap-5">
       <div className="flex min-w-0 flex-col gap-4">
-        {/* Cabecera: datos reales del vehículo y de la OT se suman cuando este presupuesto se conecte a la API. */}
         <div className="rounded-card border border-line bg-surface p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3.5">
@@ -32,13 +106,14 @@ export function PaginaPresupuesto() {
               </span>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-xl font-semibold text-ink">Presupuesto #{id}</h1>
-                  <EstadoPresupuestoBadge estado="BORRADOR" />
+                  <h1 className="font-display text-xl font-semibold text-ink">
+                    OT-{String(detalle.otId).padStart(6, '0')}
+                  </h1>
+                  <EstadoPresupuestoBadge estado={detalle.estado} />
                 </div>
-                <p className="mt-1 text-[13px] text-ink-2">
-                  Borrador en edición. Cada renglón necesita una criticidad y al menos un ítem antes de poder
-                  emitirse.
-                </p>
+                {detalle.validoHasta && (
+                  <p className="mt-1 text-[13px] text-ink-2">Válido hasta el {detalle.validoHasta}</p>
+                )}
               </div>
             </div>
             <Button type="button" variant="outline" disabled title="La descarga de PDF se habilita en M5-P9">
@@ -48,24 +123,36 @@ export function PaginaPresupuesto() {
           </div>
         </div>
 
-        {/* Renglones: tabla vacía hasta que el editor se conecte a GET /presupuestos/:id. */}
-        <div className="rounded-card border border-line bg-surface">
-          <EstadoVacio
-            icono={ClipboardList}
-            titulo="Todavía no hay renglones cargados"
-            texto="Agregá un renglón con su criticidad y sus ítems (repuestos del catálogo, un ítem libre o mano de obra) para empezar a armar el presupuesto."
-            acciones={
-              <Button type="button" disabled title="La carga de renglones se habilita en el siguiente paso">
-                <Plus className="size-4" aria-hidden="true" />
-                Agregar renglón
-              </Button>
-            }
-          />
+        {editable ? (
+          <div className="flex items-start gap-3 rounded-control border border-line bg-surface-2 px-4 py-3.5 text-[13.5px] text-ink-2">
+            <Info className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
+            <p>
+              Borrador en edición. Cada renglón necesita una criticidad y al menos un ítem antes de poder
+              emitirse.
+            </p>
+          </div>
+        ) : (
+          <div className="flex items-start gap-3 rounded-control bg-brand-soft px-4 py-3.5 text-[13.5px] text-brand-ink">
+            <Lock className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
+            <p>Presupuesto emitido: es inmutable. Para corregirlo hay que anularlo y crear uno nuevo.</p>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-3">
+          {renglones.map((renglon) => (
+            <RenglonCard
+              key={renglon.id}
+              presupuestoId={presupuestoId}
+              renglon={renglon}
+              editable={editable}
+            />
+          ))}
         </div>
+
+        {editable && <FormularioRenglonNuevo presupuestoId={presupuestoId} />}
       </div>
 
       <div className="flex flex-col gap-4">
-        {/* Panel lateral reservado para el informe de triaje del asistente (placeholder, se completa en M7-P6). */}
         <div className="borde-ia rounded-panel bg-ai-soft-3 p-5">
           <div className="flex items-center gap-2 text-ai-titulo">
             <Sparkles className="size-[18px]" aria-hidden="true" />
@@ -77,43 +164,63 @@ export function PaginaPresupuesto() {
           </p>
         </div>
 
-        {/* Totales: vista previa en cero hasta que haya renglones cargados (vista previa local, PR-5). */}
         <div className="rounded-card border border-line bg-surface p-5">
           <p className="text-[13px] text-ink-2">Total del presupuesto</p>
-          <Money value={TOTAL_CERO} className="mt-1 block text-[28px] font-semibold text-ink" />
+          <Money value={totales.totalGeneral} className="mt-1 block text-[28px] font-semibold text-ink" />
 
-          <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-line-soft" aria-hidden="true" />
+          <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-line-soft" aria-hidden="true">
+            <span className="bg-semaforo-rojo" style={{ width: `${totalPorFranja(totales.totalRojo)}%` }} />
+            <span
+              className="bg-semaforo-amarillo"
+              style={{ width: `${totalPorFranja(totales.totalAmarillo)}%` }}
+            />
+            <span className="bg-semaforo-verde" style={{ width: `${totalPorFranja(totales.totalVerde)}%` }} />
+          </div>
 
           <dl className="mt-4 flex flex-col gap-2 border-t border-line-soft pt-4">
-            {(['ROJO', 'AMARILLO', 'VERDE'] as const).map((criticidad) => (
-              <div key={criticidad} className="flex items-center justify-between gap-2">
-                <dt>
-                  <Semaforo criticidad={criticidad} />
-                </dt>
-                <dd>
-                  <Money value={TOTAL_CERO} className="text-[13.5px] text-ink" />
-                </dd>
-              </div>
-            ))}
+            <div className="flex items-center justify-between gap-2">
+              <dt>
+                <Semaforo criticidad="ROJO" />
+              </dt>
+              <dd>
+                <Money value={totales.totalRojo} className="text-[13.5px] text-ink" />
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt>
+                <Semaforo criticidad="AMARILLO" />
+              </dt>
+              <dd>
+                <Money value={totales.totalAmarillo} className="text-[13.5px] text-ink" />
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt>
+                <Semaforo criticidad="VERDE" />
+              </dt>
+              <dd>
+                <Money value={totales.totalVerde} className="text-[13.5px] text-ink" />
+              </dd>
+            </div>
           </dl>
 
           <dl className="mt-4 flex flex-col gap-2 border-t border-line-soft pt-4 text-[13.5px]">
             <div className="flex items-center justify-between gap-2 text-ink-2">
               <dt>Repuestos</dt>
               <dd>
-                <Money value={TOTAL_CERO} />
+                <Money value={totales.totalRepuestos} />
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2 text-ink-2">
               <dt>Mano de obra</dt>
               <dd>
-                <Money value={TOTAL_CERO} />
+                <Money value={totales.totalManoObra} />
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2 font-semibold text-ink">
               <dt>Total aprobado</dt>
               <dd>
-                <Money value={TOTAL_CERO} />
+                <Money value={totales.totalAprobado} />
               </dd>
             </div>
           </dl>
@@ -122,14 +229,17 @@ export function PaginaPresupuesto() {
             Precios con IVA incluido. Los subtotales y totales se calculan en el servidor.
           </p>
 
-          <Button
-            type="button"
-            className="mt-5 w-full"
-            disabled
-            title="Agregá al menos un renglón con criticidad e ítems para poder emitir"
-          >
-            Emitir presupuesto
-          </Button>
+          {editable && (
+            <Button
+              type="button"
+              className="mt-5 w-full"
+              disabled={!puedeEmitir || emitir.isPending}
+              title={motivoBloqueo}
+              onClick={alEmitir}
+            >
+              Emitir presupuesto
+            </Button>
+          )}
         </div>
       </div>
     </div>
