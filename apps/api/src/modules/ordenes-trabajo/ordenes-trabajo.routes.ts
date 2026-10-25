@@ -32,6 +32,8 @@ export function crearRutasOrdenesTrabajo(
   router.use(authenticate);
 
   router.get('/:id', validate({ params: idParamsSchema }), controller.obtener);
+  // Mismo acceso que `/:id` (docs/02 §9.4): el PDF reusa la propiedad que ya valida `OrdenesTrabajoService.obtener`.
+  router.get('/:id/pdf', validate({ params: idParamsSchema }), controller.descargarPdf);
 
   const soloTaller = Router();
   soloTaller.use(requireRole('ADMIN', 'MECANICO'));

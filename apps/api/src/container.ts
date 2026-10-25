@@ -47,6 +47,7 @@ import { PresupuestosController } from './modules/presupuestos/presupuestos.cont
 import { PresupuestosRepository } from './modules/presupuestos/presupuestos.repository';
 import { PresupuestosService } from './modules/presupuestos/presupuestos.service';
 import { RenglonesRepository } from './modules/presupuestos/renglones.repository';
+import { ReportesService } from './modules/reportes/reportes.service';
 import { UsuariosController } from './modules/usuarios/usuarios.controller';
 import { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import { UsuariosService } from './modules/usuarios/usuarios.service';
@@ -135,6 +136,7 @@ export function crearContenedor({
     presupuestosService,
     eventos,
   );
+  const reportesService = new ReportesService(ordenesTrabajoService, presupuestosService, catalogoService);
   const conversacionesService = new ConversacionesService(new ConversacionesRepository(db), reloj);
 
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
@@ -181,8 +183,12 @@ export function crearContenedor({
     disponibilidadController: new DisponibilidadController(agendaService),
     turnosController: new TurnosController(agendaService),
     notificacionesController: new NotificacionesController(notificacionesService),
-    ordenesTrabajoController: new OrdenesTrabajoController(ordenesTrabajoService),
-    presupuestosController: new PresupuestosController(presupuestosService, ordenesTrabajoService),
+    ordenesTrabajoController: new OrdenesTrabajoController(ordenesTrabajoService, reportesService),
+    presupuestosController: new PresupuestosController(
+      presupuestosService,
+      ordenesTrabajoService,
+      reportesService,
+    ),
   };
 }
 

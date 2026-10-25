@@ -14,6 +14,7 @@ import type { Response } from 'express';
 import { actorDe } from '../../shared/http/autenticacion';
 import type { RequestValidado } from '../../shared/http/validate';
 import type { Actor } from '../../shared/types';
+import type { ReportesService } from '../reportes/reportes.service';
 import { aPresupuestoDetalleDTO } from './presupuestos.mapper';
 import type { PresupuestoConDetalle, PresupuestosService } from './presupuestos.service';
 
@@ -35,12 +36,20 @@ export class PresupuestosController {
   constructor(
     private readonly presupuestos: PresupuestosService,
     private readonly respuestas: GestorRespuestaPresupuesto,
+    private readonly reportes: ReportesService,
   ) {}
 
   obtener = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {
     const detalle = await this.presupuestos.obtenerDetalle(req.params.id);
     await this.respuestas.propietarioDePresupuesto(actorDe(req), detalle.presupuesto.otId);
     res.json(aPresupuestoDetalleDTO(detalle) satisfies PresupuestoDetalleDTO);
+  };
+
+  /** PDF streameado (docs/02 §9.4): misma propiedad que `obtener`, vía `ReportesService`. */
+  descargarPdf = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="presupuesto-${req.params.id}.pdf"`);
+    await this.reportes.generarPresupuestoPdf(actorDe(req), req.params.id, res);
   };
 
   emitir = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {

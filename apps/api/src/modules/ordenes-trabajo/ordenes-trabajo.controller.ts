@@ -14,13 +14,17 @@ import type { Response } from 'express';
 import { actorDe } from '../../shared/http/autenticacion';
 import type { RequestValidado } from '../../shared/http/validate';
 import { aPresupuestoDTO } from '../presupuestos/presupuestos.mapper';
+import type { ReportesService } from '../reportes/reportes.service';
 import { aEstadoMotorDTO, aOrdenTrabajoDetalleDTO, aOrdenTrabajoDTO } from './ordenes-trabajo.mapper';
 import type { OrdenesTrabajoService } from './ordenes-trabajo.service';
 
 type ConId = RequestValidado<{ params: typeof idParamsSchema }>;
 
 export class OrdenesTrabajoController {
-  constructor(private readonly ordenesTrabajo: OrdenesTrabajoService) {}
+  constructor(
+    private readonly ordenesTrabajo: OrdenesTrabajoService,
+    private readonly reportes: ReportesService,
+  ) {}
 
   listar = async (req: RequestValidado<{ query: typeof listarOrdenesTrabajoQuerySchema }>, res: Response) => {
     const { ordenes, total } = await this.ordenesTrabajo.listar(req.query);
@@ -84,5 +88,12 @@ export class OrdenesTrabajoController {
   ) => {
     const fila = await this.ordenesTrabajo.actualizarEstadoMotor(actorDe(req), req.params.id, req.body);
     res.json(aEstadoMotorDTO(fila) satisfies EstadoMotorDTO);
+  };
+
+  /** PDF streameado (docs/02 §9.4): ownership por propiedad, la misma que `obtener` (CLAUDE.md §6). */
+  descargarPdf = async (req: ConId, res: Response) => {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="ot-${req.params.id}.pdf"`);
+    await this.reportes.generarOrdenTrabajoPdf(actorDe(req), req.params.id, res);
   };
 }

@@ -78,6 +78,10 @@ export function crearRutasPresupuestos(
     controller.responder,
   );
 
+  // Mismo acceso que `/:id` (docs/02 §9.4): el PDF reusa la propiedad que ya valida `propietarioDePresupuesto`.
+  router.use('/:id/pdf', requireRole('ADMIN', 'MECANICO', 'CLIENTE'));
+  router.get('/:id/pdf', validate({ params: idParamsSchema }), controller.descargarPdf);
+
   // El CLIENTE sólo llega hasta acá si es dueño (ownership por servicio, CLAUDE.md §6): el controlador la
   // valida vía GestorRespuestaPresupuesto.propietarioDePresupuesto antes de responder.
   router.use('/:id', requireRole('ADMIN', 'MECANICO', 'CLIENTE'));

@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { otItems } from '../../db/schema';
 import type { Db, DbExecutor } from '../../shared/types';
 
@@ -28,5 +28,20 @@ export class OtItemsRepository {
     const [fila] = await ex.insert(otItems).values(datos).returning();
     if (!fila) throw new Error('El INSERT de ot_items no devolvió la fila.');
     return fila;
+  }
+
+  /** Los consumos reales de una OT, para el PDF (M5-P9, docs/02 §9.4 `OrdenTrabajoPdf`). */
+  async listarDeOt(otId: number, ex: DbExecutor = this.db): Promise<FilaOtItem[]> {
+    return ex.select().from(otItems).where(eq(otItems.otId, otId));
+  }
+
+  /** Suma de `subtotal` en SQL (nunca en JS): evita precisión de punto flotante en el total del PDF. */
+  async totalDe(otId: number, ex: DbExecutor = this.db): Promise<string> {
+    const { rows } = await ex.execute(sql`
+      SELECT COALESCE(SUM(subtotal), 0)::numeric(14,2)::text AS total
+      FROM ot_items
+      WHERE ot_id = ${otId}
+    `);
+    return (rows[0] as { total: string } | undefined)?.total ?? '0.00';
   }
 }

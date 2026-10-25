@@ -33,7 +33,7 @@ import type {
   OrdenesTrabajoRepository,
 } from './ordenes-trabajo.repository';
 import type { FilaInspeccion, OtInspeccionesRepository } from './ot-inspecciones.repository';
-import type { OtItemsRepository } from './ot-items.repository';
+import type { FilaOtItem, OtItemsRepository } from './ot-items.repository';
 
 export interface OrdenTrabajoDetallada {
   ot: FilaOT;
@@ -407,6 +407,16 @@ export class OrdenesTrabajoService {
     const fila = await this.ordenes.buscarPorId(id);
     if (!fila || (actor.rol === 'CLIENTE' && fila.clienteId !== actor.clienteId)) throw otInexistente();
     return this.armarConHistorial(actor, fila);
+  }
+
+  /** Los consumos reales de la OT, para `OrdenTrabajoPdf` (M5-P9). Sin chequeo de dueño: lo hace `obtener`. */
+  itemsDeOt(otId: number): Promise<FilaOtItem[]> {
+    return this.otItems.listarDeOt(otId);
+  }
+
+  /** Suma de `ot_items.subtotal` calculada en SQL (nunca en JS), para el total del PDF. */
+  totalDeItemsDeOt(otId: number): Promise<string> {
+    return this.otItems.totalDe(otId);
   }
 
   /** Una OT recién creada o recién transicionada, armada con todos sus datos; sin chequeo de dueño. */
