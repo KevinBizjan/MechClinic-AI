@@ -7,6 +7,7 @@ import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
+import { PaginaOrdenes } from '@/features/ordenes/pages/PaginaOrdenes';
 import { PaginaMisTurnos } from '@/features/turnos/pages/PaginaMisTurnos';
 import { PaginaPedirTurno } from '@/features/turnos/pages/PaginaPedirTurno';
 import { PaginaUsuarios } from '@/features/usuarios/pages/PaginaUsuarios';
@@ -105,8 +106,12 @@ export const rutas: RouteObject[] = [
         element: <PaginaAgenda />,
         handle: { titulo: 'Agenda y puestos' } satisfies HandleRuta,
       },
+      {
+        path: 'ordenes',
+        element: <PaginaOrdenes />,
+        handle: { titulo: 'Órdenes de trabajo' } satisfies HandleRuta,
+      },
       ...secciones([
-        { path: 'ordenes', titulo: 'Órdenes de trabajo', hito: 'M5-P6' },
         { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
         { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: null },
