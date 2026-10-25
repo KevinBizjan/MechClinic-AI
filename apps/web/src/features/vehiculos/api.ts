@@ -38,6 +38,16 @@ export function useBuscarVehiculoPorPatente() {
   });
 }
 
+/** Búsqueda en vivo por patente (dialogos/recepcion-por-patente.png, M5-P6): `habilitada` sólo con una patente válida. */
+export function useVehiculoPorPatente(patente: string, habilitada: boolean) {
+  return useQuery({
+    queryKey: ['vehiculos', 'por-patente', patente],
+    queryFn: () => http(`/vehiculos?patente=${encodeURIComponent(patente)}`, { schema: vehiculoSchema }),
+    enabled: habilitada,
+    retry: false,
+  });
+}
+
 export function useCrearVehiculo() {
   const invalidar = useInvalidarVehiculos();
   return useMutation({

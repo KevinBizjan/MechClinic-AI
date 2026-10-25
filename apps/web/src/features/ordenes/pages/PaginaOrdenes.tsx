@@ -11,6 +11,7 @@ import { useAhora } from '@/lib/use-ahora';
 import { CONSULTA_MOVIL, useMediaQuery } from '@/lib/use-media-query';
 import { useTableroDeOrdenes, useTriajeDeOrdenes } from '../api';
 import { ColumnaOrdenes } from '../components/ColumnaOrdenes';
+import { DialogoRecepcion } from '../components/DialogoRecepcion';
 import { FiltrosOrdenes, type FiltroTablero } from '../components/FiltrosOrdenes';
 import { SelectorEstadoMovil } from '../components/SelectorEstadoMovil';
 import { TarjetaOrden } from '../components/TarjetaOrden';
@@ -40,9 +41,9 @@ function agruparPorColumna(ordenes: OrdenTrabajoDTO[]): Map<EstadoVisibleOT, Ord
 }
 
 /**
- * /taller/ordenes (M5-P6, docs/requisitos/02 §2/§3): tablero por estado visible, con los filtros de arriba y
- * el selector de chips en móvil. La recepción y el detalle de OT son los próximos pasos de este hito: el
- * botón ya está acá, preparado, pero todavía no abre nada.
+ * /taller/ordenes (M5-P6, docs/requisitos/02 §2/§3): tablero por estado visible, con los filtros de arriba, el
+ * selector de chips en móvil y la recepción de vehículo. El detalle de OT (al tocar una tarjeta) es el
+ * próximo paso de este hito: las tarjetas todavía no abren nada.
  */
 export function PaginaOrdenes() {
   const yo = useUsuarioActual();
@@ -54,10 +55,15 @@ export function PaginaOrdenes() {
   const [filtro, setFiltro] = useState<FiltroTablero>('TODAS');
   const [soloMias, setSoloMias] = useState(false);
   const [estadoMovil, setEstadoMovil] = useState<EstadoVisibleOT>('BORRADOR');
+  const [recepcionAbierta, setRecepcionAbierta] = useState(false);
 
   const filtraPorMi = movil ? soloMias : filtro === 'MIS_ORDENES';
   const tablero = useTableroDeOrdenes(filtraPorMi ? yo.empleadoId : null);
   const conTriaje = useTriajeDeOrdenes(tablero.data ?? []);
+
+  const dialogoRecepcion = (
+    <DialogoRecepcion abierto={recepcionAbierta} onCerrar={() => setRecepcionAbierta(false)} />
+  );
 
   if (tablero.isPending) return <CargandoTablero />;
 
@@ -79,18 +85,19 @@ export function PaginaOrdenes() {
 
   if (ordenes.length === 0 && sinFiltros) {
     return (
-      <EstadoVacio
-        icono={ClipboardList}
-        titulo="No hay órdenes abiertas"
-        texto="El tablero se llena cuando se recepciona un vehículo en mostrador."
-        acciones={
-          puedeRecepcionar && (
-            <Button disabled title="La recepción se habilita en el próximo paso de M5-P6">
-              Recepción de vehículo
-            </Button>
-          )
-        }
-      />
+      <>
+        <EstadoVacio
+          icono={ClipboardList}
+          titulo="No hay órdenes abiertas"
+          texto="El tablero se llena cuando se recepciona un vehículo en mostrador."
+          acciones={
+            puedeRecepcionar && (
+              <Button onClick={() => setRecepcionAbierta(true)}>Recepción de vehículo</Button>
+            )
+          }
+        />
+        {dialogoRecepcion}
+      </>
     );
   }
 
@@ -117,7 +124,7 @@ export function PaginaOrdenes() {
           <div className="flex items-center justify-between gap-3">
             <FiltrosOrdenes valor={filtro} onCambiar={setFiltro} puedeFiltrarPorMi={puedeFiltrarPorMi} />
             {puedeRecepcionar && (
-              <Button disabled title="La recepción se habilita en el próximo paso de M5-P6">
+              <Button onClick={() => setRecepcionAbierta(true)}>
                 <Plus aria-hidden="true" />
                 Recepción de vehículo
               </Button>
@@ -158,6 +165,8 @@ export function PaginaOrdenes() {
           ))}
         </div>
       )}
+
+      {dialogoRecepcion}
     </div>
   );
 }
