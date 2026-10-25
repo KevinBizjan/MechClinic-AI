@@ -4,6 +4,7 @@ import {
   presupuestoDetalleSchema,
   type RenglonAltaInput,
   type RenglonEdicionInput,
+  type RespuestaPresupuestoInput,
 } from '@taller/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '@/lib/http';
@@ -97,6 +98,24 @@ export function useEmitirPresupuesto(presupuestoId: number) {
   return useMutation({
     mutationFn: () =>
       http(`/presupuestos/${presupuestoId}/emitir`, { method: 'POST', schema: presupuestoDetalleSchema }),
+    onSuccess: actualizar,
+  });
+}
+
+/**
+ * `POST /presupuestos/:id/respuesta` (M5-P8, CLIENTE dueño o ADMIN con nota telefónica): una decisión por cada
+ * renglón pendiente, en un único envío atómico (PR-2) — no hay forma de reenviar ni de corregir una decisión
+ * ya enviada.
+ */
+export function useResponderPresupuesto(presupuestoId: number) {
+  const actualizar = useActualizarPresupuesto();
+  return useMutation({
+    mutationFn: (datos: RespuestaPresupuestoInput) =>
+      http(`/presupuestos/${presupuestoId}/respuesta`, {
+        method: 'POST',
+        body: datos,
+        schema: presupuestoDetalleSchema,
+      }),
     onSuccess: actualizar,
   });
 }

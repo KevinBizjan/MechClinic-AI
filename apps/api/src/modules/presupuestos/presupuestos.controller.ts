@@ -27,6 +27,8 @@ export interface GestorRespuestaPresupuesto {
     presupuestoId: number,
     datos: RespuestaPresupuesto,
   ): Promise<PresupuestoConDetalle>;
+  /** 404 si la OT del presupuesto es de otro CLIENTE; no-op para ADMIN y MECANICO (M5-P8). */
+  propietarioDePresupuesto(actor: Actor, otId: number): Promise<void>;
 }
 
 export class PresupuestosController {
@@ -37,6 +39,7 @@ export class PresupuestosController {
 
   obtener = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {
     const detalle = await this.presupuestos.obtenerDetalle(req.params.id);
+    await this.respuestas.propietarioDePresupuesto(actorDe(req), detalle.presupuesto.otId);
     res.json(aPresupuestoDetalleDTO(detalle) satisfies PresupuestoDetalleDTO);
   };
 

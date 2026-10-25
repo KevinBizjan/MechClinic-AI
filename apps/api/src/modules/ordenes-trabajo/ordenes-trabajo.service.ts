@@ -189,6 +189,19 @@ export class OrdenesTrabajoService {
   }
 
   /**
+   * `GET /presupuestos/:id` (CLIENTE dueño, docs/requisitos/02 §3): 404 si la OT del presupuesto es de otro
+   * cliente, igual que un presupuesto inexistente (CLAUDE.md §6). No-op para ADMIN y MECANICO. Vive acá, no en
+   * `PresupuestosService`, para que las dependencias entre los dos módulos sigan siendo acíclicas (docs/02 §4)
+   * — el mismo motivo por el que `responderPresupuesto` vive en este servicio y no en el otro; `presupuestos`
+   * ya depende de nada de `ordenes-trabajo`, así que este chequeo entra por `GestorRespuestaPresupuesto`.
+   */
+  async propietarioDePresupuesto(actor: Actor, otId: number): Promise<void> {
+    if (actor.rol !== 'CLIENTE') return;
+    const ot = await this.ordenes.buscarPorId(otId);
+    if (!ot || ot.clienteId !== actor.clienteId) throw presupuestoInexistente();
+  }
+
+  /**
    * `POST /presupuestos/:id/respuesta` (CLIENTE dueño, o ADMIN con nota telefónica obligatoria; PR-2): exige
    * una decisión por cada renglón pendiente y deriva el estado del presupuesto (lo hace `PresupuestosService`,
    * acá sólo se orquesta). En la MISMA transacción (OT-2): si queda algún renglón `APROBADO`, copia sus ítems a

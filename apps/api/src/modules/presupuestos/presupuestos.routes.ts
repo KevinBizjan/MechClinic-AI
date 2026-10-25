@@ -14,9 +14,10 @@ import { validate } from '../../shared/http/validate';
 import type { PresupuestosController } from './presupuestos.controller';
 
 /**
- * /api/v1/presupuestos (docs/requisitos/02 §3): la lectura es del taller (ADMIN, MECANICO); el editor de
- * renglones e ítems, sólo mientras el presupuesto esté BORRADOR (PR-1), y emitir son de MECANICO; anular es de
- * MECANICO o ADMIN; responder es del CLIENTE dueño o del ADMIN (nota telefónica obligatoria), M5-P5.
+ * /api/v1/presupuestos (docs/requisitos/02 §3): la lectura es del taller (ADMIN, MECANICO) o del CLIENTE dueño
+ * (M5-P8); el editor de renglones e ítems, sólo mientras el presupuesto esté BORRADOR (PR-1), y emitir son de
+ * MECANICO; anular es de MECANICO o ADMIN; responder es del CLIENTE dueño o del ADMIN (nota telefónica
+ * obligatoria), M5-P5.
  *
  * Cada `requireRole` va en su propio `router.use(ruta, …)`, nunca en el `.use()` sin ruta de un sub-router (ese
  * corre para cualquier método/ruta que llegue, no sólo para las que declara) ni junto con `validate`/el
@@ -77,7 +78,9 @@ export function crearRutasPresupuestos(
     controller.responder,
   );
 
-  router.use('/:id', requireRole('ADMIN', 'MECANICO'));
+  // El CLIENTE sólo llega hasta acá si es dueño (ownership por servicio, CLAUDE.md §6): el controlador la
+  // valida vía GestorRespuestaPresupuesto.propietarioDePresupuesto antes de responder.
+  router.use('/:id', requireRole('ADMIN', 'MECANICO', 'CLIENTE'));
   router.get('/:id', validate({ params: idParamsSchema }), controller.obtener);
 
   return router;

@@ -163,11 +163,28 @@ describe('GET /api/v1/presupuestos/:id', () => {
     expect(typeof res.body.totales.totalGeneral).toBe('string');
   });
 
-  it('un CLIENTE no puede leerlo', async () => {
+  it('un CLIENTE ajeno recibe 404, igual que uno inexistente (CLAUDE.md §6)', async () => {
     const presupuesto = await crearPresupuesto();
-    const cliente = await sesionDe('presupuestos', crearCuentaCliente());
+    const ajeno = await sesionDe('presupuestos', crearCuentaCliente());
 
-    expect((await cliente.get(`/${presupuesto.id}`)).status).toBe(403);
+    expect((await ajeno.get(`/${presupuesto.id}`)).status).toBe(404);
+  });
+
+  it('el CLIENTE dueño de la OT puede leer su presupuesto', async () => {
+    const cuenta = await crearClienteConVehiculo();
+    const ot = await crearOt({ vehiculoId: cuenta.vehiculo.id, clienteId: cuenta.cliente.id });
+    const presupuesto = await crearPresupuesto({
+      otId: ot.id,
+      estado: 'EMITIDO',
+      emitidoEn: new Date(),
+      validoHasta: '2030-01-17',
+    });
+    const dueño = await sesionDe('presupuestos', Promise.resolve(cuenta));
+
+    const res = await dueño.get(`/${presupuesto.id}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: presupuesto.id, otId: ot.id });
   });
 
   it('un presupuesto inexistente responde 404', async () => {
