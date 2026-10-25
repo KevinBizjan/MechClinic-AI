@@ -1,4 +1,5 @@
-import { Car, Download, Info, Lock, Sparkles } from 'lucide-react';
+import { Car, Download, Info, Lock, Phone, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
 import { EstadoPresupuestoBadge } from '@/components/EstadoPresupuestoBadge';
@@ -9,8 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
+import { useUsuarioActual } from '@/lib/sesion';
 import { useEmitirPresupuesto, usePresupuesto } from '../api';
 import { calcularTotales } from '../calculos';
+import { DialogoRespuestaTelefonica } from '../components/DialogoRespuestaTelefonica';
 import { FormularioRenglonNuevo } from '../components/FormularioRenglonNuevo';
 import { RenglonCard } from '../components/RenglonCard';
 
@@ -43,8 +46,10 @@ function CargandoPresupuesto() {
 export function PaginaPresupuesto() {
   const { id } = useParams();
   const presupuestoId = Number(id);
+  const yo = useUsuarioActual();
   const consulta = usePresupuesto(presupuestoId);
   const emitir = useEmitirPresupuesto(presupuestoId);
+  const [registrandoRespuesta, setRegistrandoRespuesta] = useState(false);
 
   if (consulta.isPending) return <CargandoPresupuesto />;
 
@@ -132,9 +137,23 @@ export function PaginaPresupuesto() {
             </p>
           </div>
         ) : (
-          <div className="flex items-start gap-3 rounded-control bg-brand-soft px-4 py-3.5 text-[13.5px] text-brand-ink">
-            <Lock className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
-            <p>Presupuesto emitido: es inmutable. Para corregirlo hay que anularlo y crear uno nuevo.</p>
+          <div className="flex flex-col gap-3 rounded-control bg-brand-soft px-4 py-3.5 text-[13.5px] text-brand-ink sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              <Lock className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
+              <p>Presupuesto emitido: es inmutable. Para corregirlo hay que anularlo y crear uno nuevo.</p>
+            </div>
+            {yo.rol === 'ADMIN' && detalle.estado === 'EMITIDO' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0 bg-surface"
+                onClick={() => setRegistrandoRespuesta(true)}
+              >
+                <Phone className="size-4" aria-hidden="true" />
+                Registrar respuesta telefónica
+              </Button>
+            )}
           </div>
         )}
 
@@ -242,6 +261,13 @@ export function PaginaPresupuesto() {
           )}
         </div>
       </div>
+
+      <DialogoRespuestaTelefonica
+        presupuestoId={presupuestoId}
+        renglones={renglones}
+        abierto={registrandoRespuesta}
+        onCerrar={() => setRegistrandoRespuesta(false)}
+      />
     </div>
   );
 }
