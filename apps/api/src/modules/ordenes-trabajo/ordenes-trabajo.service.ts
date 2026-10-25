@@ -6,8 +6,14 @@ import type {
   ListarOrdenesTrabajoQuery,
   OtAlta,
   PausarEsperaRepuestos,
+  RespuestaPresupuesto,
 } from '@taller/shared';
-import { BusinessRuleError, ConflictError, NotFoundError } from '../../shared/errors/app-error';
+import {
+  BusinessRuleError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from '../../shared/errors/app-error';
 import { datosErrorPostgres } from '../../shared/errors/postgres';
 import type { EventBus } from '../../shared/events';
 import type { Actor, Db, DbExecutor } from '../../shared/types';
@@ -17,7 +23,7 @@ import type {
   ResumenCliente,
   ResumenVehiculo,
 } from '../clientes-vehiculos/clientes-vehiculos.service';
-import type { PresupuestosService } from '../presupuestos/presupuestos.service';
+import type { PresupuestoConDetalle, PresupuestosService } from '../presupuestos/presupuestos.service';
 import { estadoVisibleOT } from './domain/estado-visible';
 import { type AccionOT, siguienteEstadoOT } from './domain/ot-estados';
 import type {
@@ -64,6 +70,9 @@ const otNoAdmitePresupuesto = (estado: EstadoOT) =>
   new BusinessRuleError(`No se puede presupuestar una OT ${ETIQUETAS_OT[estado]}.`, {
     code: 'REGLA_VIOLADA',
   });
+const presupuestoInexistente = () => new NotFoundError('No existe ese presupuesto.');
+const notaTelefonicaObligatoria = () =>
+  new ValidationError('La nota es obligatoria para registrar una respuesta telefónica.');
 
 const ETIQUETAS_OT: Record<EstadoOT, string> = {
   PENDIENTE: 'pendiente',
@@ -177,6 +186,88 @@ export class OrdenesTrabajoService {
       if (ot.estado !== 'PENDIENTE' && ot.estado !== 'EN_REPARACION') throw otNoAdmitePresupuesto(ot.estado);
       return this.presupuestos.crearBorrador({ otId, mecanicoId: actor.empleadoId }, tx);
     });
+  }
+
+  /**
+   * `POST /presupuestos/:id/respuesta` (CLIENTE dueño, o ADMIN con nota telefónica obligatoria; PR-2): exige
+   * una decisión por cada renglón pendiente y deriva el estado del presupuesto (lo hace `PresupuestosService`,
+   * acá sólo se orquesta). En la MISMA transacción (OT-2): si queda algún renglón `APROBADO`, copia sus ítems a
+   * `ot_items` y, si la OT está `PENDIENTE`, la pasa a `EN_REPARACION`; si el rechazo es total y la OT sigue
+   * `PENDIENTE`, la cancela (OT-6). Una OT que ya está `EN_REPARACION` por un presupuesto previo sólo suma
+   * ítems: `siguienteEstadoOT` no tiene a `APROBAR_PRESUPUESTO` ni a `CANCELAR` saliendo de ese estado, así que
+   * no hace nada ahí.
+   *
+   * Vive acá, y no en `PresupuestosService`, para que las dependencias entre los dos módulos sigan siendo
+   * acíclicas (docs/02 §4): esta OT ya depende de Presupuestos, nunca al revés.
+   */
+  async responderPresupuesto(
+    actor: Actor,
+    presupuestoId: number,
+    datos: RespuestaPresupuesto,
+  ): Promise<PresupuestoConDetalle> {
+    const { otId, estadoAnterior, estadoNuevo } = await this.db.transaction(async (tx) => {
+      const presupuesto = await this.presupuestos.presupuestoBloqueado(presupuestoId, tx);
+      const ot = await this.otBloqueada(presupuesto.otId, tx);
+      if (actor.rol === 'CLIENTE' && ot.clienteId !== actor.clienteId) throw presupuestoInexistente();
+      if (actor.rol !== 'CLIENTE' && !datos.nota) throw notaTelefonicaObligatoria();
+
+      const { renglonesAprobadosConItems, totalmenteRechazado } = await this.presupuestos.aplicarRespuesta(
+        presupuesto,
+        datos,
+        actor,
+        tx,
+      );
+
+      let siguiente: EstadoOT | null = null;
+      if (renglonesAprobadosConItems.length > 0) {
+        siguiente = siguienteEstadoOT(ot.estado, 'APROBAR_PRESUPUESTO');
+        for (const { renglon, item } of renglonesAprobadosConItems) {
+          await this.otItems.crear(
+            {
+              otId: ot.id,
+              presupuestoItemId: item.id,
+              subsistemaId: renglon.subsistemaId,
+              tipo: item.tipo,
+              repuestoId: item.repuestoId,
+              descripcion: item.descripcion,
+              cantidad: item.cantidad,
+              precioUnitario: item.precioUnitario,
+              registradoPor: actor.usuarioId,
+            },
+            tx,
+          );
+        }
+      } else if (totalmenteRechazado) {
+        siguiente = siguienteEstadoOT(ot.estado, 'CANCELAR');
+      }
+
+      if (siguiente) {
+        await this.ordenes.actualizar(ot.id, { estado: siguiente }, tx);
+        await this.ordenes.agregarHistorial(
+          {
+            otId: ot.id,
+            estadoAnterior: ot.estado,
+            estadoNuevo: siguiente,
+            usuarioId: actor.usuarioId,
+            nota: totalmenteRechazado ? 'Rechazo total del presupuesto.' : null,
+          },
+          tx,
+        );
+      }
+
+      return { otId: ot.id, estadoAnterior: ot.estado, estadoNuevo: siguiente ?? ot.estado };
+    });
+
+    const detalle = await this.presupuestos.obtenerDetalle(presupuestoId);
+    this.eventos.publicar({
+      tipo: 'presupuesto.respondido',
+      presupuestoId,
+      estado: detalle.presupuesto.estado,
+    });
+    if (estadoAnterior !== estadoNuevo) {
+      this.eventos.publicar({ tipo: 'ot.estado_cambiado', otId, desde: estadoAnterior, hacia: estadoNuevo });
+    }
+    return detalle;
   }
 
   // --- Comandos de estado (MECANICO: pausar/reanudar/finalizar; ADMIN: entregar/cancelar) ---

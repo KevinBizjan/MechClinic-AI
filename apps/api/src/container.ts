@@ -122,6 +122,7 @@ export function crearContenedor({
     new RenglonesRepository(db),
     new ItemsPresupuestoRepository(db),
     catalogoService,
+    eventos,
     reloj,
   );
   const ordenesTrabajoService = new OrdenesTrabajoService(
@@ -181,7 +182,7 @@ export function crearContenedor({
     turnosController: new TurnosController(agendaService),
     notificacionesController: new NotificacionesController(notificacionesService),
     ordenesTrabajoController: new OrdenesTrabajoController(ordenesTrabajoService),
-    presupuestosController: new PresupuestosController(presupuestosService),
+    presupuestosController: new PresupuestosController(presupuestosService, ordenesTrabajoService),
   };
 }
 

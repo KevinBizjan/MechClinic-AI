@@ -146,3 +146,36 @@ export const presupuestoDetalleSchema = presupuestoSchema.extend({
   totales: totalesPresupuestoSchema,
 });
 export type PresupuestoDetalleDTO = z.infer<typeof presupuestoDetalleSchema>;
+
+// Contrato de emisión, anulación y respuesta (M5-P5, docs/requisitos/02 OT-2/OT-6/PR-1/PR-2/PR-3).
+
+/** Una decisión final nunca deja un renglón `PENDIENTE` (PR-2): la responde el cliente, nunca el sistema. */
+const decisionFinalSchema = decisionRenglonSchema.exclude(['PENDIENTE']);
+
+const decisionDeRenglonSchema = z.object({
+  renglonId: z.number().int().positive(),
+  decision: decisionFinalSchema,
+});
+
+/**
+ * `POST /presupuestos/:id/respuesta` (CLIENTE dueño, o ADMIN con nota telefónica obligatoria, PR-2): una
+ * decisión por cada renglón pendiente, sin repetir ninguno.
+ */
+export const respuestaPresupuestoSchema = z
+  .object({
+    decisiones: z.array(decisionDeRenglonSchema).min(1, 'Ingresá al menos una decisión.'),
+    nota: z
+      .string()
+      .trim()
+      .min(1, 'La nota no puede estar vacía.')
+      .max(500, 'No puede superar los 500 caracteres.')
+      .optional(),
+  })
+  .superRefine(({ decisiones }, ctx) => {
+    const ids = decisiones.map((d) => d.renglonId);
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({ code: 'custom', message: 'No repitas el mismo renglón en la respuesta.' });
+    }
+  });
+export type RespuestaPresupuestoInput = z.input<typeof respuestaPresupuestoSchema>;
+export type RespuestaPresupuesto = z.output<typeof respuestaPresupuestoSchema>;

@@ -6,6 +6,7 @@ import {
   renglonAltaSchema,
   renglonEdicionSchema,
   renglonParamsSchema,
+  respuestaPresupuestoSchema,
 } from '@taller/shared';
 import { type RequestHandler, Router } from 'express';
 import { requireRole } from '../../shared/http/autenticacion';
@@ -14,7 +15,15 @@ import type { PresupuestosController } from './presupuestos.controller';
 
 /**
  * /api/v1/presupuestos (docs/requisitos/02 §3): la lectura es del taller (ADMIN, MECANICO); el editor de
- * renglones e ítems, sólo mientras el presupuesto esté BORRADOR (PR-1), es de MECANICO.
+ * renglones e ítems, sólo mientras el presupuesto esté BORRADOR (PR-1), y emitir son de MECANICO; anular es de
+ * MECANICO o ADMIN; responder es del CLIENTE dueño o del ADMIN (nota telefónica obligatoria), M5-P5.
+ *
+ * Cada `requireRole` va en su propio `router.use(ruta, …)`, nunca en el `.use()` sin ruta de un sub-router (ese
+ * corre para cualquier método/ruta que llegue, no sólo para las que declara) ni junto con `validate`/el
+ * controlador en la misma llamada (rompe la inferencia de sobrecargas de Express) — ver ordenes-trabajo.routes.ts.
+ * `/:id` sola, como prefijo, calza con cualquier ruta de este router: va al final, donde no queda nada después
+ * que pueda "tragarse" por error (ningún rol de los grupos anteriores es subconjunto de otro, así que no se
+ * puede confiar en que el que venga antes "deje pasar" al que sigue).
  */
 export function crearRutasPresupuestos(
   controller: PresupuestosController,
@@ -23,44 +32,53 @@ export function crearRutasPresupuestos(
   const router = Router();
   router.use(authenticate);
 
-  const soloTaller = Router();
-  soloTaller.use(requireRole('ADMIN', 'MECANICO'));
-  soloTaller.get('/:id', validate({ params: idParamsSchema }), controller.obtener);
-  router.use(soloTaller);
-
-  const soloMecanico = Router();
-  soloMecanico.use(requireRole('MECANICO'));
-  soloMecanico.post(
+  router.use('/:id/renglones', requireRole('MECANICO'));
+  router.post(
     '/:id/renglones',
     validate({ params: idParamsSchema, body: renglonAltaSchema }),
     controller.crearRenglon,
   );
-  soloMecanico.patch(
+  router.patch(
     '/:id/renglones/:renglonId',
     validate({ params: renglonParamsSchema, body: renglonEdicionSchema }),
     controller.editarRenglon,
   );
-  soloMecanico.delete(
+  router.delete(
     '/:id/renglones/:renglonId',
     validate({ params: renglonParamsSchema }),
     controller.eliminarRenglon,
   );
-  soloMecanico.post(
+  router.post(
     '/:id/renglones/:renglonId/items',
     validate({ params: renglonParamsSchema, body: itemAltaSchema }),
     controller.crearItem,
   );
-  soloMecanico.patch(
+  router.patch(
     '/:id/renglones/:renglonId/items/:itemId',
     validate({ params: itemParamsSchema, body: itemEdicionSchema }),
     controller.editarItem,
   );
-  soloMecanico.delete(
+  router.delete(
     '/:id/renglones/:renglonId/items/:itemId',
     validate({ params: itemParamsSchema }),
     controller.eliminarItem,
   );
-  router.use(soloMecanico);
+
+  router.use('/:id/emitir', requireRole('MECANICO'));
+  router.post('/:id/emitir', validate({ params: idParamsSchema }), controller.emitir);
+
+  router.use('/:id/anular', requireRole('MECANICO', 'ADMIN'));
+  router.post('/:id/anular', validate({ params: idParamsSchema }), controller.anular);
+
+  router.use('/:id/respuesta', requireRole('CLIENTE', 'ADMIN'));
+  router.post(
+    '/:id/respuesta',
+    validate({ params: idParamsSchema, body: respuestaPresupuestoSchema }),
+    controller.responder,
+  );
+
+  router.use('/:id', requireRole('ADMIN', 'MECANICO'));
+  router.get('/:id', validate({ params: idParamsSchema }), controller.obtener);
 
   return router;
 }

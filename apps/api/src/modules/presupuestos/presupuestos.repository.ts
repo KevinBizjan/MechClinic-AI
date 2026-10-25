@@ -42,6 +42,15 @@ export class PresupuestosRepository {
     return fila;
   }
 
+  /** Emitir, anular y responder pasan por acá: `cambios` siempre incluye `estado` (M5-P5). */
+  async actualizar(id: number, cambios: Partial<NuevoPresupuesto>, ex: DbExecutor = this.db): Promise<void> {
+    if (Object.keys(cambios).length === 0) return;
+    await ex
+      .update(presupuestos)
+      .set({ ...cambios, actualizadoEn: sql`now()` })
+      .where(eq(presupuestos.id, id));
+  }
+
   /**
    * Totales de `v_presupuesto_totales` (PR-5: siempre calculados, nunca tipeados). La vista parte de los
    * renglones: un presupuesto sin ninguno no tiene fila, y acá se devuelve `null` (el mapper lo deja en cero).

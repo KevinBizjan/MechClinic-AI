@@ -1,5 +1,8 @@
+import { eq } from 'drizzle-orm';
 import type { Express } from 'express';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../../src/db/client';
+import { presupuestos } from '../../src/db/schema';
 import { crearClienteConVehiculo } from '../agenda/escenario';
 import { appDeTest } from '../app';
 import { conSesion, crearCuentaCliente, crearCuentaEmpleado, tokenDe } from '../auth/cuentas';
@@ -498,5 +501,167 @@ describe('cambiar la tarifa de mano de obra no afecta los ítems ya guardados (P
 
     const releido = await mecanico.get(`/${presupuesto.id}`);
     expect(unicoItem(renglonEnRespuesta(releido.body, renglon.id)).precioUnitario).toBe('5000.00');
+  });
+});
+
+async function presupuestoGuardado(id: number) {
+  const [fila] = await db.select().from(presupuestos).where(eq(presupuestos.id, id));
+  if (!fila) throw new Error(`No existe el presupuesto ${id}.`);
+  return fila;
+}
+
+describe('POST /api/v1/presupuestos/:id/emitir (MECANICO, PR-3)', () => {
+  it('fija emitidoEn y validoHasta (dias_validez_presupuesto) y pasa a EMITIDO', async () => {
+    const AHORA = new Date('2030-01-10T15:00:00Z');
+    app = appDeTest({}, () => AHORA);
+    const presupuesto = await crearPresupuesto();
+    const renglon = await crearRenglon({ presupuestoId: presupuesto.id });
+    await crearItemPresupuesto({ renglonId: renglon.id });
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+
+    const res = await mecanico.post(`/${presupuesto.id}/emitir`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.estado).toBe('EMITIDO');
+    expect(res.body.emitidoEn).toBe(AHORA.toISOString());
+    // zona_horaria por defecto es America/Argentina/Buenos_Aires (UTC-3): 2030-01-10T15:00Z es el 10 local.
+    expect(res.body.validoHasta).toBe('2030-01-17');
+  });
+
+  it('un renglón sin ítems responde 422 RENGLON_SIN_ITEMS', async () => {
+    const presupuesto = await crearPresupuesto();
+    const sinItems = await crearRenglon({ presupuestoId: presupuesto.id });
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+
+    const res = await mecanico.post(`/${presupuesto.id}/emitir`);
+
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('RENGLON_SIN_ITEMS');
+    expect(res.body.details.renglonIds).toEqual([sinItems.id]);
+  });
+
+  it('un presupuesto que no está en BORRADOR no se puede emitir', async () => {
+    const presupuesto = await crearPresupuesto({ estado: 'ANULADO' });
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+
+    const res = await mecanico.post(`/${presupuesto.id}/emitir`);
+
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('REGLA_VIOLADA');
+  });
+
+  it('un ADMIN o un CLIENTE no pueden emitir: la ruta es de MECANICO', async () => {
+    const presupuesto = await crearPresupuesto();
+    const renglon = await crearRenglon({ presupuestoId: presupuesto.id });
+    await crearItemPresupuesto({ renglonId: renglon.id });
+    const admin = await sesionDe('presupuestos', crearCuentaEmpleado('ADMIN'));
+    const cliente = await sesionDe('presupuestos', crearCuentaCliente());
+
+    expect((await admin.post(`/${presupuesto.id}/emitir`)).status).toBe(403);
+    expect((await cliente.post(`/${presupuesto.id}/emitir`)).status).toBe(403);
+  });
+
+  it('una vez emitido, cualquier escritura de renglones o ítems responde 409/422 (PR-1, inmutable)', async () => {
+    const presupuesto = await crearPresupuesto({
+      estado: 'EMITIDO',
+      emitidoEn: new Date(),
+      validoHasta: '2030-01-17',
+    });
+    const renglon = await crearRenglon({ presupuestoId: presupuesto.id });
+    const item = await crearItemPresupuesto({ renglonId: renglon.id });
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+
+    const crearRenglonRes = await mecanico.post(`/${presupuesto.id}/renglones`, {
+      descripcion: 'Otro',
+      subsistemaId: renglon.subsistemaId,
+      criticidad: 'VERDE',
+    });
+    const editarRenglonRes = await mecanico.patch(`/${presupuesto.id}/renglones/${renglon.id}`, {
+      criticidad: 'ROJO',
+    });
+    const eliminarRenglonRes = await mecanico.delete(`/${presupuesto.id}/renglones/${renglon.id}`);
+    const crearItemRes = await mecanico.post(`/${presupuesto.id}/renglones/${renglon.id}/items`, {
+      tipo: 'MANO_OBRA',
+      cantidad: 1,
+    });
+    const editarItemRes = await mecanico.patch(
+      `/${presupuesto.id}/renglones/${renglon.id}/items/${item.id}`,
+      { cantidad: 2 },
+    );
+    const eliminarItemRes = await mecanico.delete(
+      `/${presupuesto.id}/renglones/${renglon.id}/items/${item.id}`,
+    );
+
+    for (const res of [
+      crearRenglonRes,
+      editarRenglonRes,
+      eliminarRenglonRes,
+      crearItemRes,
+      editarItemRes,
+      eliminarItemRes,
+    ]) {
+      expect([409, 422]).toContain(res.status);
+    }
+    expect((await presupuestoGuardado(presupuesto.id)).estado).toBe('EMITIDO');
+  });
+
+  it('un presupuesto inexistente responde 404', async () => {
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+    expect((await mecanico.post('/99999/emitir')).status).toBe(404);
+  });
+});
+
+describe('POST /api/v1/presupuestos/:id/anular (MECANICO, ADMIN)', () => {
+  it('anula un BORRADOR', async () => {
+    const presupuesto = await crearPresupuesto();
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+
+    const res = await mecanico.post(`/${presupuesto.id}/anular`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.estado).toBe('ANULADO');
+  });
+
+  it('anula un EMITIDO; también puede hacerlo un ADMIN', async () => {
+    const presupuesto = await crearPresupuesto({
+      estado: 'EMITIDO',
+      emitidoEn: new Date(),
+      validoHasta: '2030-01-17',
+    });
+    const admin = await sesionDe('presupuestos', crearCuentaEmpleado('ADMIN'));
+
+    const res = await admin.post(`/${presupuesto.id}/anular`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.estado).toBe('ANULADO');
+  });
+
+  it('un presupuesto ya respondido no se puede anular', async () => {
+    const cliente = await crearCuentaCliente();
+    const presupuesto = await crearPresupuesto({
+      estado: 'APROBADO',
+      emitidoEn: new Date(),
+      validoHasta: '2030-01-17',
+      respondidoEn: new Date(),
+      respondidoPor: cliente.usuario.id,
+    });
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+
+    const res = await mecanico.post(`/${presupuesto.id}/anular`);
+
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe('REGLA_VIOLADA');
+  });
+
+  it('un CLIENTE no puede anular', async () => {
+    const presupuesto = await crearPresupuesto();
+    const cliente = await sesionDe('presupuestos', crearCuentaCliente());
+
+    expect((await cliente.post(`/${presupuesto.id}/anular`)).status).toBe(403);
+  });
+
+  it('un presupuesto inexistente responde 404', async () => {
+    const mecanico = await sesionDe('presupuestos', crearCuentaEmpleado('MECANICO'));
+    expect((await mecanico.post('/99999/anular')).status).toBe(404);
   });
 });

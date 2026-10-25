@@ -4,20 +4,57 @@ import type {
   itemEdicionSchema,
   itemParamsSchema,
   PresupuestoDetalleDTO,
+  RespuestaPresupuesto,
   renglonAltaSchema,
   renglonEdicionSchema,
   renglonParamsSchema,
+  respuestaPresupuestoSchema,
 } from '@taller/shared';
 import type { Response } from 'express';
+import { actorDe } from '../../shared/http/autenticacion';
 import type { RequestValidado } from '../../shared/http/validate';
+import type { Actor } from '../../shared/types';
 import { aPresupuestoDetalleDTO } from './presupuestos.mapper';
-import type { PresupuestosService } from './presupuestos.service';
+import type { PresupuestoConDetalle, PresupuestosService } from './presupuestos.service';
+
+/**
+ * Lo que `OrdenesTrabajoService` provee para `responder()`: una interfaz propia, igual que `CierreDeSesiones`
+ * en `usuarios.service.ts`, para no importar ese módulo acá y mantener acíclicas las dependencias (docs/02 §4).
+ */
+export interface GestorRespuestaPresupuesto {
+  responderPresupuesto(
+    actor: Actor,
+    presupuestoId: number,
+    datos: RespuestaPresupuesto,
+  ): Promise<PresupuestoConDetalle>;
+}
 
 export class PresupuestosController {
-  constructor(private readonly presupuestos: PresupuestosService) {}
+  constructor(
+    private readonly presupuestos: PresupuestosService,
+    private readonly respuestas: GestorRespuestaPresupuesto,
+  ) {}
 
   obtener = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {
     const detalle = await this.presupuestos.obtenerDetalle(req.params.id);
+    res.json(aPresupuestoDetalleDTO(detalle) satisfies PresupuestoDetalleDTO);
+  };
+
+  emitir = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {
+    const detalle = await this.presupuestos.emitir(req.params.id);
+    res.json(aPresupuestoDetalleDTO(detalle) satisfies PresupuestoDetalleDTO);
+  };
+
+  anular = async (req: RequestValidado<{ params: typeof idParamsSchema }>, res: Response) => {
+    const detalle = await this.presupuestos.anular(req.params.id);
+    res.json(aPresupuestoDetalleDTO(detalle) satisfies PresupuestoDetalleDTO);
+  };
+
+  responder = async (
+    req: RequestValidado<{ params: typeof idParamsSchema; body: typeof respuestaPresupuestoSchema }>,
+    res: Response,
+  ) => {
+    const detalle = await this.respuestas.responderPresupuesto(actorDe(req), req.params.id, req.body);
     res.json(aPresupuestoDetalleDTO(detalle) satisfies PresupuestoDetalleDTO);
   };
 
