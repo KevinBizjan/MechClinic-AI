@@ -40,6 +40,8 @@ export interface OrdenTrabajoDetallada {
   vehiculo: ResumenVehiculo;
   cliente: ResumenCliente;
   estadoVisible: EstadoVisibleOT;
+  /** El presupuesto en curso de la OT (BORRADOR o EMITIDO, ADR-017); `null` si no hay uno. */
+  presupuestoVigenteId: number | null;
 }
 
 export interface OrdenTrabajoConHistorial extends OrdenTrabajoDetallada {
@@ -478,7 +480,14 @@ export class OrdenesTrabajoService {
       if (!vehiculo || !cliente) {
         throw new Error(`Integridad: la OT ${ot.id} referencia un vehículo o cliente inexistente.`);
       }
-      return { ot, vehiculo, cliente, estadoVisible: estadoVisibleOT(ot, enCurso.get(ot.id) ?? null) };
+      const vigente = enCurso.get(ot.id) ?? null;
+      return {
+        ot,
+        vehiculo,
+        cliente,
+        estadoVisible: estadoVisibleOT(ot, vigente),
+        presupuestoVigenteId: vigente?.id ?? null,
+      };
     });
   }
 }

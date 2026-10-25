@@ -93,6 +93,8 @@ export const ordenTrabajoSchema = z.object({
     modelo: z.string(),
   }),
   cliente: z.object({ id: z.number().int(), nombre: z.string(), apellido: z.string().nullable() }),
+  /** El presupuesto `BORRADOR` o `EMITIDO` de esta OT (ADR-017); `null` si no hay uno en curso. */
+  presupuestoVigenteId: z.number().int().nullable(),
   turnoId: z.number().int().nullable(),
   mecanicoId: z.number().int().nullable(),
   kmIngreso: z.number().int(),

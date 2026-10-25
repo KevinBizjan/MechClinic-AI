@@ -8,6 +8,7 @@ import {
   type PausarEsperaRepuestosInput,
   paginaOrdenesTrabajoSchema,
   paginaTurnosSchema,
+  presupuestoSchema,
   turnoSchema,
 } from '@taller/shared';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -80,6 +81,16 @@ function useInvalidarOt() {
     queryClient.invalidateQueries({ queryKey: claves.tableroTodos });
     queryClient.invalidateQueries({ queryKey: claves.detalle(id) });
   };
+}
+
+/** Crea el borrador de presupuesto de la OT (MECANICO, PR-1): 409 si ya hay uno en curso. */
+export function useCrearPresupuesto() {
+  const invalidar = useInvalidarOt();
+  return useMutation({
+    mutationFn: (otId: number) =>
+      http(`/ordenes-trabajo/${otId}/presupuestos`, { method: 'POST', schema: presupuestoSchema }),
+    onSuccess: (_presupuesto, otId) => invalidar(otId),
+  });
 }
 
 /** OT-3: pasa a espera de repuestos (MECANICO), con motivo obligatorio. */

@@ -1,6 +1,7 @@
 import type { EstadoOT, OrdenTrabajoDetalleDTO, OtHistorialEstadoDTO } from '@taller/shared';
 import { Car, ClipboardList, Download, Hourglass, Loader2, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { EstadoOtBadge } from '@/components/EstadoOtBadge';
 import { EstadoError } from '@/components/estados/EstadoError';
@@ -16,7 +17,14 @@ import { formatearDiaCorto, partesEnElTaller } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { useUsuarioActual } from '@/lib/sesion';
-import { useDescargarOtPdf, useEntregarOt, useFinalizarOt, useOrdenTrabajo, useReanudarOt } from '../api';
+import {
+  useCrearPresupuesto,
+  useDescargarOtPdf,
+  useEntregarOt,
+  useFinalizarOt,
+  useOrdenTrabajo,
+  useReanudarOt,
+} from '../api';
 import { DialogoCancelarOt } from './DialogoCancelarOt';
 import { DialogoPausarEsperaRepuestos } from './DialogoPausarEsperaRepuestos';
 import { EstadoDelMotor } from './EstadoDelMotor';
@@ -47,6 +55,7 @@ export function ModalDetalleOt({ otId, onCerrar }: ModalDetalleOtProps) {
 function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => void }) {
   const consulta = useOrdenTrabajo(otId);
   const yo = useUsuarioActual();
+  const navigate = useNavigate();
   const [pausando, setPausando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
 
@@ -54,6 +63,7 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
   const finalizar = useFinalizarOt();
   const entregar = useEntregarOt();
   const descargarPdf = useDescargarOtPdf();
+  const crearPresupuesto = useCrearPresupuesto();
 
   if (consulta.isPending) {
     return (
@@ -92,6 +102,24 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
   const esMecanico = yo.rol === 'MECANICO';
   const enPresupuesto = ot.estadoVisible === 'BORRADOR' || ot.estadoVisible === 'PRESUPUESTADO';
   const puedeCancelar = esAdmin && enPresupuesto;
+  const tienePresupuestoVigente = ot.presupuestoVigenteId !== null;
+  // Ver un presupuesto en curso es de ADMIN y MECANICO; crear uno (POST .../presupuestos) es sólo de MECANICO
+  // (docs/requisitos/02 §3), y sólo si la OT está en un estado que todavía admite presupuestar (PENDIENTE o
+  // EN_REPARACION: ahí entra un presupuesto adicional, OT-2).
+  const puedeAbrirPresupuesto = tienePresupuestoVigente
+    ? esAdmin || esMecanico
+    : esMecanico && (ot.estado === 'PENDIENTE' || ot.estado === 'EN_REPARACION');
+
+  const alAbrirPresupuesto = () => {
+    if (ot.presupuestoVigenteId !== null) {
+      navigate(`/taller/presupuestos/${ot.presupuestoVigenteId}`);
+      return;
+    }
+    crearPresupuesto.mutate(ot.id, {
+      onSuccess: (presupuesto) => navigate(`/taller/presupuestos/${presupuesto.id}`),
+      onError: (error) => toast.error(mensajeDeError(error)),
+    });
+  };
 
   const alReanudar = () =>
     reanudar.mutate(ot.id, {
@@ -170,9 +198,10 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
               Cancelar orden
             </Button>
           )}
-          {enPresupuesto && (
-            <Button type="button" disabled title="El editor de presupuesto se habilita en M5-P7">
-              {ot.estadoVisible === 'BORRADOR' ? 'Crear presupuesto' : 'Ver presupuesto'}
+          {puedeAbrirPresupuesto && (
+            <Button type="button" disabled={crearPresupuesto.isPending} onClick={alAbrirPresupuesto}>
+              {crearPresupuesto.isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {tienePresupuestoVigente ? 'Ver presupuesto' : 'Crear presupuesto'}
             </Button>
           )}
           {esMecanico && ot.estadoVisible === 'EN_REPARACION' && (
