@@ -11,8 +11,9 @@ import {
   turnoSchema,
 } from '@taller/shared';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { descargarBlobComoArchivo } from '@/lib/descargas';
 import { hoyEnElTaller } from '@/lib/fechas';
-import { http } from '@/lib/http';
+import { descargarArchivo, http } from '@/lib/http';
 
 // Hooks de órdenes de trabajo (M5-P6, docs/02 §12): tablero, recepción, detalle, comandos y estado del motor.
 
@@ -146,6 +147,16 @@ export function useActualizarEstadoMotor() {
     mutationFn: ({ id, datos }: { id: number; datos: EstadoMotorAltaInput }) =>
       http(`/ordenes-trabajo/${id}/estado-motor`, { method: 'PUT', body: datos, schema: estadoMotorSchema }),
     onSuccess: (_estadoMotor, { id }) => invalidar(id),
+  });
+}
+
+/** `GET /ordenes-trabajo/:id/pdf` (docs/02 §9.4): descarga el PDF y lo guarda en el navegador. */
+export function useDescargarOtPdf() {
+  return useMutation({
+    mutationFn: async (otId: number) => {
+      const blob = await descargarArchivo(`/ordenes-trabajo/${otId}/pdf`);
+      descargarBlobComoArchivo(blob, `ot-${otId}.pdf`);
+    },
   });
 }
 

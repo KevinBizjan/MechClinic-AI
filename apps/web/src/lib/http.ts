@@ -106,6 +106,23 @@ export async function http<S extends z.ZodType = z.ZodUnknown>(
   return procesar(respuesta, opciones.schema);
 }
 
+/**
+ * Descarga un archivo binario (PDF) con el mismo Bearer y la misma renovación de sesión que `http()`, pero sin
+ * pasar por `procesar` (que espera JSON): una respuesta ok se resuelve a un `Blob`.
+ */
+export async function descargarArchivo(ruta: string): Promise<Blob> {
+  let respuesta = await enviar(ruta, {});
+  if (respuesta.status === 401) {
+    respuesta = (await refrescarSesion()) ? await enviar(ruta, {}) : respuesta;
+    if (respuesta.status === 401) limpiarSesion();
+  }
+  if (!respuesta.ok) {
+    const cuerpo: unknown = await respuesta.json().catch(() => null);
+    throw aErrorApi(respuesta, cuerpo);
+  }
+  return respuesta.blob();
+}
+
 let refrescoEnCurso: Promise<boolean> | null = null;
 
 /**

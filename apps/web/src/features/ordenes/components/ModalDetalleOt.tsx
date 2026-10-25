@@ -1,5 +1,5 @@
 import type { EstadoOT, OrdenTrabajoDetalleDTO, OtHistorialEstadoDTO } from '@taller/shared';
-import { Car, ClipboardList, Download, Hourglass, Sparkles, X } from 'lucide-react';
+import { Car, ClipboardList, Download, Hourglass, Loader2, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EstadoOtBadge } from '@/components/EstadoOtBadge';
@@ -16,7 +16,7 @@ import { formatearDiaCorto, partesEnElTaller } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { useUsuarioActual } from '@/lib/sesion';
-import { useEntregarOt, useFinalizarOt, useOrdenTrabajo, useReanudarOt } from '../api';
+import { useDescargarOtPdf, useEntregarOt, useFinalizarOt, useOrdenTrabajo, useReanudarOt } from '../api';
 import { DialogoCancelarOt } from './DialogoCancelarOt';
 import { DialogoPausarEsperaRepuestos } from './DialogoPausarEsperaRepuestos';
 import { EstadoDelMotor } from './EstadoDelMotor';
@@ -53,6 +53,7 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
   const reanudar = useReanudarOt();
   const finalizar = useFinalizarOt();
   const entregar = useEntregarOt();
+  const descargarPdf = useDescargarOtPdf();
 
   if (consulta.isPending) {
     return (
@@ -100,6 +101,10 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
   const alFinalizar = () =>
     finalizar.mutate(ot.id, {
       onSuccess: () => toast.success('Orden finalizada.'),
+      onError: (error) => toast.error(mensajeDeError(error)),
+    });
+  const alDescargarPdf = () =>
+    descargarPdf.mutate(ot.id, {
       onError: (error) => toast.error(mensajeDeError(error)),
     });
   const alEntregar = () =>
@@ -151,8 +156,12 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-line px-6 py-4">
-        <Button type="button" variant="outline" disabled title="La descarga de PDF se habilita en M5-P9">
-          <Download className="size-4" aria-hidden="true" />
+        <Button type="button" variant="outline" disabled={descargarPdf.isPending} onClick={alDescargarPdf}>
+          {descargarPdf.isPending ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="size-4" aria-hidden="true" />
+          )}
           PDF de la orden
         </Button>
         <div className="flex gap-2.5">

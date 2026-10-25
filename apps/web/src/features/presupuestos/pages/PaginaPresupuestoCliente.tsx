@@ -1,6 +1,6 @@
 import type { Criticidad, DecisionRenglon, RenglonPresupuestoDTO } from '@taller/shared';
 import { CRITICIDADES } from '@taller/shared';
-import { Check, X } from 'lucide-react';
+import { Check, Download, Loader2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -16,7 +16,7 @@ import { sumarMontos } from '@/lib/dinero';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { cn } from '@/lib/utils';
-import { usePresupuesto, useResponderPresupuesto } from '../api';
+import { useDescargarPresupuestoPdf, usePresupuesto, useResponderPresupuesto } from '../api';
 import { calcularSubtotalRenglon, calcularTotales } from '../calculos';
 
 function CargandoPresupuestoCliente() {
@@ -110,6 +110,7 @@ export function PaginaPresupuestoCliente() {
   const consulta = usePresupuesto(presupuestoId);
   const ot = useOrdenTrabajo(consulta.data?.otId ?? null);
   const responder = useResponderPresupuesto(presupuestoId);
+  const descargarPdf = useDescargarPresupuestoPdf();
   const [decisiones, setDecisiones] = useState<Map<number, 'APROBADO' | 'RECHAZADO'>>(new Map());
 
   if (consulta.isPending || (consulta.data && ot.isPending)) return <CargandoPresupuestoCliente />;
@@ -176,6 +177,11 @@ export function PaginaPresupuestoCliente() {
     );
   };
 
+  const alDescargarPdf = () =>
+    descargarPdf.mutate(presupuestoId, {
+      onError: (error) => toast.error(mensajeDeError(error)),
+    });
+
   const aprobados = renglones.filter((r) => r.decision === 'APROBADO').length;
   const mensajeRespondido =
     aprobados === 0
@@ -190,7 +196,23 @@ export function PaginaPresupuestoCliente() {
             <span className="font-mono text-[12.5px] text-ink-2">
               OT-{String(detalle.otId).padStart(6, '0')}
             </span>
-            <EstadoOtBadge estado={ot.data.estadoVisible} />
+            <div className="flex items-center gap-2">
+              <EstadoOtBadge estado={ot.data.estadoVisible} />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Descargar PDF del presupuesto"
+                disabled={descargarPdf.isPending}
+                onClick={alDescargarPdf}
+              >
+                {descargarPdf.isPending ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="size-4" aria-hidden="true" />
+                )}
+              </Button>
+            </div>
           </div>
         )}
         {ot.data && (

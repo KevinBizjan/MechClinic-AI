@@ -1,4 +1,4 @@
-import { Car, Download, Info, Lock, Phone, Sparkles } from 'lucide-react';
+import { Car, Download, Info, Loader2, Lock, Phone, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { useUsuarioActual } from '@/lib/sesion';
-import { useEmitirPresupuesto, usePresupuesto } from '../api';
+import { useDescargarPresupuestoPdf, useEmitirPresupuesto, usePresupuesto } from '../api';
 import { calcularTotales } from '../calculos';
 import { DialogoRespuestaTelefonica } from '../components/DialogoRespuestaTelefonica';
 import { FormularioRenglonNuevo } from '../components/FormularioRenglonNuevo';
@@ -49,6 +49,7 @@ export function PaginaPresupuesto() {
   const yo = useUsuarioActual();
   const consulta = usePresupuesto(presupuestoId);
   const emitir = useEmitirPresupuesto(presupuestoId);
+  const descargarPdf = useDescargarPresupuestoPdf();
   const [registrandoRespuesta, setRegistrandoRespuesta] = useState(false);
 
   if (consulta.isPending) return <CargandoPresupuesto />;
@@ -93,6 +94,10 @@ export function PaginaPresupuesto() {
       onSuccess: () => toast.success('Presupuesto emitido.'),
       onError: (error) => toast.error(mensajeDeError(error)),
     });
+  const alDescargarPdf = () =>
+    descargarPdf.mutate(presupuestoId, {
+      onError: (error) => toast.error(mensajeDeError(error)),
+    });
 
   const totalPorFranja = (valor: string) =>
     Number(totales.totalGeneral) > 0 ? (Number(valor) / Number(totales.totalGeneral)) * 100 : 0;
@@ -121,8 +126,17 @@ export function PaginaPresupuesto() {
                 )}
               </div>
             </div>
-            <Button type="button" variant="outline" disabled title="La descarga de PDF se habilita en M5-P9">
-              <Download className="size-4" aria-hidden="true" />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={descargarPdf.isPending}
+              onClick={alDescargarPdf}
+            >
+              {descargarPdf.isPending ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="size-4" aria-hidden="true" />
+              )}
               PDF
             </Button>
           </div>

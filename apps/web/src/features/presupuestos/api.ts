@@ -7,7 +7,8 @@ import {
   type RespuestaPresupuestoInput,
 } from '@taller/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { http } from '@/lib/http';
+import { descargarBlobComoArchivo } from '@/lib/descargas';
+import { descargarArchivo, http } from '@/lib/http';
 
 // Hooks del editor de presupuesto (M5-P7, docs/requisitos/02 §3): borrador y emisión. Cada mutación deja en
 // caché el `PresupuestoDetalleDTO` que devuelve la API, siempre la fuente de verdad de los totales (PR-5).
@@ -117,5 +118,15 @@ export function useResponderPresupuesto(presupuestoId: number) {
         schema: presupuestoDetalleSchema,
       }),
     onSuccess: actualizar,
+  });
+}
+
+/** `GET /presupuestos/:id/pdf` (docs/02 §9.4): descarga el PDF y lo guarda en el navegador. */
+export function useDescargarPresupuestoPdf() {
+  return useMutation({
+    mutationFn: async (presupuestoId: number) => {
+      const blob = await descargarArchivo(`/presupuestos/${presupuestoId}/pdf`);
+      descargarBlobComoArchivo(blob, `presupuesto-${presupuestoId}.pdf`);
+    },
   });
 }
