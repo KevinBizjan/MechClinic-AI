@@ -22,6 +22,8 @@ import { SesionesService } from './modules/auth/sesiones.service';
 import { CatalogoService } from './modules/catalogo/catalogo.service';
 import { ConfiguracionController } from './modules/catalogo/configuracion.controller';
 import { ConfiguracionRepository } from './modules/catalogo/configuracion.repository';
+import { RepuestosController } from './modules/catalogo/repuestos.controller';
+import { RepuestosRepository } from './modules/catalogo/repuestos.repository';
 import { SubsistemasController } from './modules/catalogo/subsistemas.controller';
 import { SubsistemasRepository } from './modules/catalogo/subsistemas.repository';
 import { ClientesController } from './modules/clientes-vehiculos/clientes.controller';
@@ -35,8 +37,17 @@ import { type Mailer, NodemailerMailer } from './modules/notificaciones/mailer';
 import { NotificacionesController } from './modules/notificaciones/notificaciones.controller';
 import { NotificacionesRepository } from './modules/notificaciones/notificaciones.repository';
 import { NotificacionesService } from './modules/notificaciones/notificaciones.service';
+import { OrdenesTrabajoController } from './modules/ordenes-trabajo/ordenes-trabajo.controller';
+import { OrdenesTrabajoRepository } from './modules/ordenes-trabajo/ordenes-trabajo.repository';
+import { OrdenesTrabajoService } from './modules/ordenes-trabajo/ordenes-trabajo.service';
+import { OtInspeccionesRepository } from './modules/ordenes-trabajo/ot-inspecciones.repository';
+import { OtItemsRepository } from './modules/ordenes-trabajo/ot-items.repository';
+import { ItemsPresupuestoRepository } from './modules/presupuestos/items.repository';
+import { PresupuestosController } from './modules/presupuestos/presupuestos.controller';
 import { PresupuestosRepository } from './modules/presupuestos/presupuestos.repository';
 import { PresupuestosService } from './modules/presupuestos/presupuestos.service';
+import { RenglonesRepository } from './modules/presupuestos/renglones.repository';
+import { ReportesService } from './modules/reportes/reportes.service';
 import { UsuariosController } from './modules/usuarios/usuarios.controller';
 import { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import { UsuariosService } from './modules/usuarios/usuarios.service';
@@ -79,6 +90,7 @@ export function crearContenedor({
     db,
     new ConfiguracionRepository(db),
     new SubsistemasRepository(db),
+    new RepuestosRepository(db),
   );
   const eventos = new EventBus(logger);
   const agendaService = new AgendaService(
@@ -105,7 +117,26 @@ export function crearContenedor({
     logger,
   }).registrar(eventos);
 
-  const presupuestosService = new PresupuestosService(new PresupuestosRepository(db), catalogoService, reloj);
+  const presupuestosService = new PresupuestosService(
+    db,
+    new PresupuestosRepository(db),
+    new RenglonesRepository(db),
+    new ItemsPresupuestoRepository(db),
+    catalogoService,
+    eventos,
+    reloj,
+  );
+  const ordenesTrabajoService = new OrdenesTrabajoService(
+    db,
+    new OrdenesTrabajoRepository(db),
+    new OtInspeccionesRepository(db),
+    new OtItemsRepository(db),
+    clientesVehiculosService,
+    agendaService,
+    presupuestosService,
+    eventos,
+  );
+  const reportesService = new ReportesService(ordenesTrabajoService, presupuestosService, catalogoService);
   const conversacionesService = new ConversacionesService(new ConversacionesRepository(db), reloj);
 
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
@@ -145,12 +176,19 @@ export function crearContenedor({
     vehiculosController: new VehiculosController(clientesVehiculosService),
     configuracionController: new ConfiguracionController(catalogoService),
     subsistemasController: new SubsistemasController(catalogoService),
+    repuestosController: new RepuestosController(catalogoService),
     puestosController: new PuestosController(agendaService),
     horariosHabilesController: new HorariosHabilesController(agendaService),
     bloqueosController: new BloqueosController(agendaService),
     disponibilidadController: new DisponibilidadController(agendaService),
     turnosController: new TurnosController(agendaService),
     notificacionesController: new NotificacionesController(notificacionesService),
+    ordenesTrabajoController: new OrdenesTrabajoController(ordenesTrabajoService, reportesService),
+    presupuestosController: new PresupuestosController(
+      presupuestosService,
+      ordenesTrabajoService,
+      reportesService,
+    ),
   };
 }
 

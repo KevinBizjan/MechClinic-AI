@@ -40,6 +40,7 @@ export const conSesion = (app: Express, token: string, base: string) => {
   return {
     get: (ruta = '') => autenticada(request(app).get(url(ruta))),
     post: (ruta = '', body?: object) => autenticada(request(app).post(url(ruta))).send(body),
+    put: (ruta: string, body?: object) => autenticada(request(app).put(url(ruta))).send(body),
     patch: (ruta: string, body?: object) => autenticada(request(app).patch(url(ruta))).send(body),
     delete: (ruta: string) => autenticada(request(app).delete(url(ruta))),
   };

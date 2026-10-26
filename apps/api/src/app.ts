@@ -8,10 +8,13 @@ import { crearRutasPuestos } from './modules/agenda/puestos.routes';
 import { crearRutasTurnos } from './modules/agenda/turnos.routes';
 import { crearRutasAuth } from './modules/auth/auth.routes';
 import { crearRutasConfiguracion } from './modules/catalogo/configuracion.routes';
+import { crearRutasRepuestos } from './modules/catalogo/repuestos.routes';
 import { crearRutasSubsistemas } from './modules/catalogo/subsistemas.routes';
 import { crearRutasClientes } from './modules/clientes-vehiculos/clientes.routes';
 import { crearRutasVehiculos } from './modules/clientes-vehiculos/vehiculos.routes';
 import { crearRutasNotificaciones } from './modules/notificaciones/notificaciones.routes';
+import { crearRutasOrdenesTrabajo } from './modules/ordenes-trabajo/ordenes-trabajo.routes';
+import { crearRutasPresupuestos } from './modules/presupuestos/presupuestos.routes';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes';
 import { errorHandler, rutaNoEncontrada } from './shared/http/error-handler';
 import { limiteGeneral } from './shared/http/rate-limit';
@@ -47,6 +50,7 @@ export function crearApp(contenedor: Contenedor): Express {
   );
   v1.use('/bloqueos', crearRutasBloqueos(contenedor.bloqueosController, contenedor.authenticate));
   v1.use('/subsistemas', crearRutasSubsistemas(contenedor.subsistemasController, contenedor.authenticate));
+  v1.use('/repuestos', crearRutasRepuestos(contenedor.repuestosController, contenedor.authenticate));
   v1.use(
     '/disponibilidad',
     crearRutasDisponibilidad(contenedor.disponibilidadController, contenedor.authenticate),
@@ -56,6 +60,11 @@ export function crearApp(contenedor: Contenedor): Express {
     '/notificaciones',
     crearRutasNotificaciones(contenedor.notificacionesController, contenedor.authenticate),
   );
+  v1.use(
+    '/ordenes-trabajo',
+    crearRutasOrdenesTrabajo(contenedor.ordenesTrabajoController, contenedor.authenticate),
+  );
+  v1.use('/presupuestos', crearRutasPresupuestos(contenedor.presupuestosController, contenedor.authenticate));
   app.use('/api/v1', v1);
 
   app.use(rutaNoEncontrada);
