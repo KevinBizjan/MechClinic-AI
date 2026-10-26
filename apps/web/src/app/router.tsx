@@ -1,5 +1,5 @@
 import type { RolUsuario } from '@taller/shared';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { PaginaAgenda } from '@/features/agenda/pages/PaginaAgenda';
 import { PaginaConfigAgenda } from '@/features/agenda/pages/PaginaConfigAgenda';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
@@ -118,8 +118,13 @@ export const rutas: RouteObject[] = [
         element: <PaginaPresupuesto />,
         handle: { titulo: 'Presupuesto', volver: '/taller/ordenes' } satisfies HandleRuta,
       },
+      {
+        // El menú trae "Presupuestos" suelto (design-tokens.md §6), pero nunca hubo una lista propia
+        // planeada (docs/plan/M5-ordenes-presupuestos.md): se entra siempre desde la orden de trabajo.
+        path: 'presupuestos',
+        element: <Navigate to="/taller/ordenes" replace />,
+      },
       ...secciones([
-        { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
         { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: null },
       ]),
@@ -160,8 +165,14 @@ export const rutas: RouteObject[] = [
         element: <PaginaPresupuestoCliente />,
         handle: { titulo: 'Presupuesto', volver: '/cliente/vehiculos' } satisfies HandleRuta,
       },
+      {
+        // Mismo caso que en /taller: el menú trae "Mis presupuestos" suelto (design-tokens.md §6), pero la
+        // lista propia nunca se planeó. El panel de "Mi panel" (M5-P8, app/panel-cliente.png) tampoco se
+        // implementó todavía, así que el destino más útil hoy son los vehículos (ya es su inicio en el celular).
+        path: 'presupuestos',
+        element: <Navigate to="/cliente/vehiculos" replace />,
+      },
       ...secciones([
-        { path: 'presupuestos', titulo: 'Mis presupuestos', hito: 'M5-P8' },
         { path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: 'M7-P7' },
       ]),
