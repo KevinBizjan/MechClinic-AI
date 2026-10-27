@@ -12,10 +12,10 @@ import { validate } from '../../shared/http/validate';
 import type { OrdenesTrabajoController } from './ordenes-trabajo.controller';
 
 /**
- * /api/v1/ordenes-trabajo (docs/requisitos/02 §3): el detalle por id lo puede pedir cualquier rol autenticado
- * (un CLIENTE sólo ve las suyas: lo decide el servicio); el tablero y el estado del motor son del taller
- * (ADMIN, MECANICO); pausar/reanudar/finalizar/presupuestar son de MECANICO; recepción, entregar y cancelar,
- * de ADMIN.
+ * /api/v1/ordenes-trabajo (docs/requisitos/02 §3): el detalle por id y el listado los puede pedir cualquier rol
+ * autenticado (un CLIENTE sólo ve las suyas: lo decide el servicio, M5-P8 `/cliente/ordenes`); el estado del
+ * motor es del taller (ADMIN, MECANICO); pausar/reanudar/finalizar/presupuestar son de MECANICO; recepción,
+ * entregar y cancelar, de ADMIN.
  *
  * MECANICO-only y ADMIN-only no pueden compartir un único sub-router con `requireRole` en un `.use()` sin
  * ruta: ambos grupos son excluyentes entre sí, y el primero que aparezca bloquearía con un 403 al rol que
@@ -34,10 +34,11 @@ export function crearRutasOrdenesTrabajo(
   router.get('/:id', validate({ params: idParamsSchema }), controller.obtener);
   // Mismo acceso que `/:id` (docs/02 §9.4): el PDF reusa la propiedad que ya valida `OrdenesTrabajoService.obtener`.
   router.get('/:id/pdf', validate({ params: idParamsSchema }), controller.descargarPdf);
+  // Tablero del taller o "mis órdenes" del cliente, según el rol (lo decide el servicio).
+  router.get('/', validate({ query: listarOrdenesTrabajoQuerySchema }), controller.listar);
 
   const soloTaller = Router();
   soloTaller.use(requireRole('ADMIN', 'MECANICO'));
-  soloTaller.get('/', validate({ query: listarOrdenesTrabajoQuerySchema }), controller.listar);
   soloTaller.put(
     '/:id/estado-motor',
     validate({ params: idParamsSchema, body: estadoMotorAltaSchema }),

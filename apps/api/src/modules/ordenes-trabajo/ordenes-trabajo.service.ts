@@ -116,6 +116,8 @@ export class OrdenesTrabajoService {
     private readonly agenda: AgendaService,
     private readonly presupuestos: PresupuestosService,
     private readonly eventos: EventBus,
+    // El reloj entra por constructor para fijarlo en los tests (mismo patrón que AgendaService/PresupuestosService).
+    private readonly reloj: () => Date = () => new Date(),
   ) {}
 
   /**
@@ -152,6 +154,10 @@ export class OrdenesTrabajoService {
             kmIngreso: datos.kmIngreso,
             motivoIngreso: datos.motivoIngreso,
             creadoPor: actor.usuarioId,
+            // Mismo reloj que finalizar()/entregar(): el default now() de la BD es del motor de Postgres, no
+            // de la app, y un desfasaje de reloj entre ambos puede violar ck_ot_cronologia (finalizado_en >=
+            // ingresado_en) si la OT se finaliza enseguida de creada.
+            ingresadoEn: this.reloj(),
           },
           tx,
         );
@@ -310,7 +316,7 @@ export class OrdenesTrabajoService {
    */
   finalizar(actor: Actor, id: number): Promise<OrdenTrabajoConHistorial> {
     return this.ejecutarComando(id, 'FINALIZAR', actor, {
-      fechas: { finalizadoEn: new Date() },
+      fechas: { finalizadoEn: this.reloj() },
       completarTurno: true,
       validar: async (ot, tx) => {
         const aprobados = await this.presupuestos.itemsAprobadosDeOt(ot.id, tx);
@@ -324,7 +330,7 @@ export class OrdenesTrabajoService {
 
   /** OT-5: el mostrador entrega y cobra; exige haber finalizado antes (lo refuerza también `ck_ot_entregada`). */
   entregar(actor: Actor, id: number): Promise<OrdenTrabajoConHistorial> {
-    return this.ejecutarComando(id, 'ENTREGAR', actor, { fechas: { entregadoEn: new Date() } });
+    return this.ejecutarComando(id, 'ENTREGAR', actor, { fechas: { entregadoEn: this.reloj() } });
   }
 
   /** Sólo desde PENDIENTE, con motivo obligatorio (OT-6 la dispara también automáticamente desde M5-P5). */
@@ -391,13 +397,19 @@ export class OrdenesTrabajoService {
 
   // --- Consulta ---
 
-  /** Tablero del taller (ADMIN, MECANICO): filtra por estado y mecánico, con el estado visible de cada OT. */
+  /**
+   * Tablero del taller (ADMIN, MECANICO) o "mis órdenes" de un CLIENTE (docs/plan/M5-ordenes-presupuestos.md
+   * M5-P8, `/cliente/ordenes`): filtra por estado y mecánico para el taller; un CLIENTE sólo ve las suyas, sin
+   * importar qué pida (CLAUDE.md §6), así que `estado`/`mecanicoId` se ignoran para ese rol.
+   */
   async listar(
+    actor: Actor,
     filtros: ListarOrdenesTrabajoQuery,
   ): Promise<{ ordenes: OrdenTrabajoDetallada[]; total: number }> {
     const { filas, total } = await this.ordenes.buscar({
-      estados: filtros.estado,
-      mecanicoId: filtros.mecanicoId,
+      estados: actor.rol === 'CLIENTE' ? undefined : filtros.estado,
+      mecanicoId: actor.rol === 'CLIENTE' ? undefined : filtros.mecanicoId,
+      clienteId: actor.rol === 'CLIENTE' ? actor.clienteId : undefined,
       page: filtros.page,
       pageSize: filtros.pageSize,
     });
@@ -414,6 +426,15 @@ export class OrdenesTrabajoService {
   /** Los consumos reales de la OT, para `OrdenTrabajoPdf` (M5-P9). Sin chequeo de dueño: lo hace `obtener`. */
   itemsDeOt(otId: number): Promise<FilaOtItem[]> {
     return this.otItems.listarDeOt(otId);
+  }
+
+  /** OT con vehículo y cliente, sin historial ni chequeo de dueño: lo usan los suscriptores de eventos. */
+  async detalleBasico(otId: number, ex: DbExecutor = this.db): Promise<OrdenTrabajoDetallada> {
+    const fila = await this.ordenes.buscarPorId(otId, ex);
+    if (!fila) throw new Error(`Integridad: la OT ${otId} no se encontró.`);
+    const [detallada] = await this.detallar([fila], ex);
+    if (!detallada) throw new Error(`Integridad: no se pudo armar la OT ${otId}.`);
+    return detallada;
   }
 
   /** Suma de `ot_items.subtotal` calculada en SQL (nunca en JS), para el total del PDF. */

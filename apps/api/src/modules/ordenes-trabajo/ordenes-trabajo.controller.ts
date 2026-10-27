@@ -26,8 +26,9 @@ export class OrdenesTrabajoController {
     private readonly reportes: ReportesService,
   ) {}
 
+  // Cualquier rol autenticado llega acá; el servicio decide qué ve cada uno (tablero completo o "mis órdenes").
   listar = async (req: RequestValidado<{ query: typeof listarOrdenesTrabajoQuerySchema }>, res: Response) => {
-    const { ordenes, total } = await this.ordenesTrabajo.listar(req.query);
+    const { ordenes, total } = await this.ordenesTrabajo.listar(actorDe(req), req.query);
     const { page, pageSize } = req.query;
     res.json({
       data: ordenes.map(aOrdenTrabajoDTO),

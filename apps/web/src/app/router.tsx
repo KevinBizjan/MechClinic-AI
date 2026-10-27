@@ -7,6 +7,7 @@ import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
+import { PaginaMisOrdenes } from '@/features/ordenes/pages/PaginaMisOrdenes';
 import { PaginaOrdenes } from '@/features/ordenes/pages/PaginaOrdenes';
 import { PaginaPresupuesto } from '@/features/presupuestos/pages/PaginaPresupuesto';
 import { PaginaPresupuestoCliente } from '@/features/presupuestos/pages/PaginaPresupuestoCliente';
@@ -166,11 +167,15 @@ export const rutas: RouteObject[] = [
         handle: { titulo: 'Presupuesto', volver: '/cliente/vehiculos' } satisfies HandleRuta,
       },
       {
-        // Mismo caso que en /taller: el menú trae "Mis presupuestos" suelto (design-tokens.md §6), pero la
-        // lista propia nunca se planeó. El panel de "Mi panel" (M5-P8, app/panel-cliente.png) tampoco se
-        // implementó todavía, así que el destino más útil hoy son los vehículos (ya es su inicio en el celular).
+        path: 'ordenes',
+        element: <PaginaMisOrdenes />,
+        handle: { titulo: 'Mis órdenes' } satisfies HandleRuta,
+      },
+      {
+        // El menú trae "Mis presupuestos" suelto a /cliente/presupuestos (design-tokens.md §6), pero nunca hubo
+        // una lista propia ahí: movil/m-ordenes.png muestra que ese destino es justamente "Mis órdenes" (M5-P8).
         path: 'presupuestos',
-        element: <Navigate to="/cliente/vehiculos" replace />,
+        element: <Navigate to="/cliente/ordenes" replace />,
       },
       ...secciones([
         { path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' },
