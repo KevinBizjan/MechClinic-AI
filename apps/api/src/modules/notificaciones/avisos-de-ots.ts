@@ -37,7 +37,8 @@ export class AvisosDeOts {
   registrar(bus: EventBus): void {
     bus.suscribir('presupuesto.emitido', (evento) => this.avisarPresupuestoListo(evento));
     bus.suscribir('ot.estado_cambiado', (evento) => {
-      if (evento.hacia === 'FINALIZADO') this.avisarVehiculoListo(evento.otId);
+      // El `return` es necesario: sin él, el bus no espera la promesa (queda huérfana) y `vaciar()` no la detecta.
+      if (evento.hacia === 'FINALIZADO') return this.avisarVehiculoListo(evento.otId);
     });
   }
 
