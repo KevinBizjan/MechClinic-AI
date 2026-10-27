@@ -1,10 +1,10 @@
 import type { Criticidad } from '@taller/shared';
 
 /**
- * Semáforo del reporte (docs/02 §9.4, RF6): en el PDF final 🔴🟡🟢 se dibujan como círculos vectoriales de color
- * más la etiqueta de texto (PDFKit no tiene emojis; accesible e imprimible en blanco y negro). `solido` queda
- * listo para esa implementación — por ahora el renderer es un mock de texto plano (ver `reporte-pdf.ts`).
- * Mismos valores que docs/wireframes/design-tokens.md §1 "Semáforo de criticidad" (uso exclusivo, CLAUDE.md §7).
+ * Semáforo del reporte (docs/02 §9.4, RF6): en el PDF 🔴🟡🟢 se dibujan como círculos vectoriales de color
+ * (`solido`) más la etiqueta de texto — PDFKit no tiene emojis, y así queda accesible e imprimible en blanco y
+ * negro. Mismos valores que docs/wireframes/design-tokens.md §1 "Semáforo de criticidad" (uso exclusivo,
+ * CLAUDE.md §7).
  */
 export const COLOR_CRITICIDAD: Record<Criticidad, { solido: string; etiqueta: string; explicacion: string }> =
   {

@@ -15,8 +15,8 @@ import {
 
 // GET /presupuestos/:id/pdf y GET /ordenes-trabajo/:id/pdf (M5-P9, docs/02 §9.4): streaming de
 // application/pdf, con la misma autorización por propiedad que ya validan los `GET` de detalle (CLAUDE.md §6).
-// El render es hoy un mock de texto plano con cabecera `%PDF-` (ver reporte-pdf.ts); estos tests verifican el
-// contrato HTTP (status, Content-Type, magic bytes), no un PDF real.
+// Estos tests verifican el contrato HTTP (status, Content-Type, magic bytes); el contenido del PDF en sí
+// (texto, orden de las criticidades) lo cubren los tests unitarios de `reporte-pdf.test.ts`.
 
 let app: Express;
 

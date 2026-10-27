@@ -1,4 +1,5 @@
 import { PassThrough } from 'node:stream';
+import { PDFParse } from 'pdf-parse';
 import { describe, expect, it } from 'vitest';
 import { OrdenTrabajoPdf } from '../orden-trabajo.pdf';
 import { PresupuestoSemaforoPdf } from '../presupuesto-semaforo.pdf';
@@ -6,9 +7,9 @@ import { ReporteFactory } from '../reporte-factory';
 import type { DatosOrdenTrabajoPdf, DatosPresupuestoPdf } from '../tipos';
 
 // Lógica pura (sin base de datos, M5-P9 docs/02 §9.4): el Factory Method instancia la clase correcta y el
-// Template Method (encabezado → cuerpo → pie) produce un documento válido para cualquier combinación de datos.
-// El render hoy es un mock de texto plano (`%PDF-...`, ver reporte-pdf.ts); estos tests verifican la forma del
-// documento (empieza con "%PDF-", trae el cuerpo esperado), no bytes de PDF reales.
+// Template Method (encabezado → cuerpo → pie) produce un PDF real (PDFKit) para cualquier combinación de datos.
+// PDFKit arma el texto con pares de kerning (varios fragmentos posicionados, no un string contiguo), así que
+// estos tests extraen el texto con `pdf-parse` en vez de buscar substrings en los bytes del PDF.
 
 const TALLER = { nombre: 'Taller Mecánico Rossi', telefono: '011 4555-1234' };
 
@@ -115,18 +116,32 @@ const DATOS_OT: DatosOrdenTrabajoPdf = {
 };
 
 /** Junta todo lo que `generar()` escribe en el destino, para inspeccionar el documento resultante. */
-function generarComoTexto<T>(
+function generarComoBuffer<T>(
   reporte: { generar(datos: T, destino: NodeJS.WritableStream): void },
   datos: T,
-): Promise<string> {
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const destino = new PassThrough();
     const partes: Buffer[] = [];
     destino.on('data', (parte: Buffer) => partes.push(parte));
-    destino.on('end', () => resolve(Buffer.concat(partes).toString('utf8')));
+    destino.on('end', () => resolve(Buffer.concat(partes)));
     destino.on('error', reject);
     reporte.generar(datos, destino);
   });
+}
+
+/** Texto real del PDF, en orden de lectura (PDFKit arma el contenido con kerning, no como un string plano). */
+async function generarComoTexto<T>(
+  reporte: { generar(datos: T, destino: NodeJS.WritableStream): void },
+  datos: T,
+): Promise<string> {
+  const buffer = await generarComoBuffer(reporte, datos);
+  const parser = new PDFParse({ data: buffer });
+  try {
+    return (await parser.getText()).text;
+  } finally {
+    await parser.destroy();
+  }
 }
 
 describe('ReporteFactory', () => {
@@ -140,9 +155,10 @@ describe('ReporteFactory', () => {
 });
 
 describe('PresupuestoSemaforoPdf (Template Method)', () => {
-  it('empieza con la cabecera del documento y trae los datos del taller', async () => {
+  it('empieza con la cabecera del documento (%PDF-) y trae los datos del taller', async () => {
+    const buffer = await generarComoBuffer(new PresupuestoSemaforoPdf(), DATOS_PRESUPUESTO);
+    expect(buffer.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     const texto = await generarComoTexto(new PresupuestoSemaforoPdf(), DATOS_PRESUPUESTO);
-    expect(texto.startsWith('%PDF-')).toBe(true);
     expect(texto).toContain(TALLER.nombre);
     expect(texto).toContain('Presupuesto');
   });
@@ -160,15 +176,16 @@ describe('PresupuestoSemaforoPdf (Template Method)', () => {
 
   it('no revienta con un presupuesto sin renglones', async () => {
     const sinRenglones: DatosPresupuestoPdf = { ...DATOS_PRESUPUESTO, renglones: [] };
-    const texto = await generarComoTexto(new PresupuestoSemaforoPdf(), sinRenglones);
-    expect(texto.startsWith('%PDF-')).toBe(true);
+    const buffer = await generarComoBuffer(new PresupuestoSemaforoPdf(), sinRenglones);
+    expect(buffer.subarray(0, 5).toString('latin1')).toBe('%PDF-');
   });
 });
 
 describe('OrdenTrabajoPdf (Template Method)', () => {
-  it('empieza con la cabecera del documento y trae los consumos con garantía', async () => {
+  it('empieza con la cabecera del documento (%PDF-) y trae los consumos con garantía', async () => {
+    const buffer = await generarComoBuffer(new OrdenTrabajoPdf(), DATOS_OT);
+    expect(buffer.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     const texto = await generarComoTexto(new OrdenTrabajoPdf(), DATOS_OT);
-    expect(texto.startsWith('%PDF-')).toBe(true);
     expect(texto).toContain('Orden de trabajo');
     expect(texto).toContain('Juego de pastillas delanteras');
     expect(texto).toContain('Garantía: 6 meses / 10.000 km');
@@ -177,8 +194,9 @@ describe('OrdenTrabajoPdf (Template Method)', () => {
 
   it('no revienta con una OT sin consumos cargados', async () => {
     const sinItems: DatosOrdenTrabajoPdf = { ...DATOS_OT, items: [], totalGeneral: '0.00' };
+    const buffer = await generarComoBuffer(new OrdenTrabajoPdf(), sinItems);
+    expect(buffer.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     const texto = await generarComoTexto(new OrdenTrabajoPdf(), sinItems);
-    expect(texto.startsWith('%PDF-')).toBe(true);
     expect(texto).toContain('Todavía no se cargaron consumos en esta orden.');
   });
 });

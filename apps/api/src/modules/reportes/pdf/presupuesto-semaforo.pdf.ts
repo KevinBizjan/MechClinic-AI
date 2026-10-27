@@ -20,64 +20,84 @@ const ETIQUETA_ESTADO_PRESUPUESTO: Record<DatosPresupuestoPdf['presupuesto']['es
 };
 
 const ETIQUETA_TIPO_ITEM = { REPUESTO: 'Repuesto', MANO_OBRA: 'Mano de obra' } as const;
+const TINTA = '#1a1c20';
+const TINTA_SUAVE = '#5e6169';
 
 const formatearMonto = (valor: string): string =>
   `$ ${Number(valor).toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
 
 /**
  * Presupuesto con semáforo (docs/02 §9.4, RF6): renglones agrupados por criticidad (🔴 primero), con ítems y
- * los totales de `v_presupuesto_totales` (nunca recalculados acá). El semáforo hoy es texto (`[CRÍTICO]`); la
- * versión con círculos vectoriales llega junto con PDFKit (ver nota en `reporte-pdf.ts`).
+ * los totales de `v_presupuesto_totales` (nunca recalculados acá). El semáforo se dibuja como un círculo
+ * vectorial de color más la etiqueta de texto (CLAUDE.md §7: rojo/amarillo/verde exclusivos de la criticidad).
  */
 export class PresupuestoSemaforoPdf extends ReportePdf<DatosPresupuestoPdf> {
-  protected cuerpo(destino: NodeJS.WritableStream, datos: DatosPresupuestoPdf): void {
-    this.datosDeLaOrden(destino, datos);
+  protected cuerpo(doc: PDFKit.PDFDocument, datos: DatosPresupuestoPdf): void {
+    this.datosDeLaOrden(doc, datos);
 
     for (const criticidad of CRITICIDADES) {
       const renglones = datos.renglones.filter((renglon) => renglon.criticidad === criticidad);
       if (renglones.length === 0) continue;
-      this.bandaCriticidad(destino, criticidad);
-      for (const renglon of renglones) this.renglon(destino, renglon);
+      this.bandaCriticidad(doc, criticidad);
+      for (const renglon of renglones) this.renglon(doc, renglon);
     }
 
-    this.totales(destino, datos);
+    this.totales(doc, datos);
   }
 
-  private datosDeLaOrden(destino: NodeJS.WritableStream, datos: DatosPresupuestoPdf): void {
-    this.linea(destino, `${datos.vehiculo.marca} ${datos.vehiculo.modelo} · ${datos.vehiculo.patente}`);
-    this.linea(destino, `${datos.cliente.nombre} ${datos.cliente.apellido ?? ''}`.trim());
-    this.linea(destino, `Estado: ${ETIQUETA_ESTADO_PRESUPUESTO[datos.presupuesto.estado]}`);
+  private datosDeLaOrden(doc: PDFKit.PDFDocument, datos: DatosPresupuestoPdf): void {
+    doc.font('Helvetica-Bold').fontSize(11).fillColor(TINTA);
+    doc.text(`${datos.vehiculo.marca} ${datos.vehiculo.modelo} · ${datos.vehiculo.patente}`);
+    doc.font('Helvetica').fontSize(10).fillColor(TINTA_SUAVE);
+    doc.text(`${datos.cliente.nombre} ${datos.cliente.apellido ?? ''}`.trim());
+    doc.text(`Estado: ${ETIQUETA_ESTADO_PRESUPUESTO[datos.presupuesto.estado]}`);
     if (datos.presupuesto.emitidoEl) {
-      this.linea(destino, `Emitido el ${datos.presupuesto.emitidoEl.toLocaleDateString('es-AR')}`);
+      doc.text(`Emitido el ${datos.presupuesto.emitidoEl.toLocaleDateString('es-AR')}`);
     }
     if (datos.presupuesto.validoHasta) {
-      this.linea(destino, `Válido hasta el ${datos.presupuesto.validoHasta}`);
+      doc.text(`Válido hasta el ${datos.presupuesto.validoHasta}`);
     }
-    this.linea(destino, '');
+    doc.moveDown(0.8);
   }
 
-  private bandaCriticidad(destino: NodeJS.WritableStream, criticidad: RenglonPdf['criticidad']): void {
+  private bandaCriticidad(doc: PDFKit.PDFDocument, criticidad: RenglonPdf['criticidad']): void {
     const info = COLOR_CRITICIDAD[criticidad];
-    this.linea(destino, `[${info.etiqueta.toUpperCase()}] ${info.explicacion}`);
+    const y = doc.y;
+    doc.circle(doc.page.margins.left + 5, y + 6, 5).fill(info.solido);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(11)
+      .fillColor(TINTA)
+      .text(info.etiqueta.toUpperCase(), doc.page.margins.left + 16, y, { continued: false });
+    doc
+      .font('Helvetica')
+      .fontSize(9)
+      .fillColor(TINTA_SUAVE)
+      .text(info.explicacion, doc.page.margins.left + 16);
+    doc.moveDown(0.3);
   }
 
-  private renglon(destino: NodeJS.WritableStream, renglon: RenglonPdf): void {
-    this.linea(destino, `  ${renglon.descripcion} — Subtotal: ${formatearMonto(renglon.subtotal)}`);
+  private renglon(doc: PDFKit.PDFDocument, renglon: RenglonPdf): void {
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(TINTA);
+    doc.text(`  ${renglon.descripcion} — Subtotal: ${formatearMonto(renglon.subtotal)}`);
+    doc.font('Helvetica').fontSize(9).fillColor(TINTA_SUAVE);
     for (const item of renglon.items) {
-      this.linea(
-        destino,
+      doc.text(
         `    • ${item.descripcion} (${ETIQUETA_TIPO_ITEM[item.tipo]}) — ${item.cantidad} x ${formatearMonto(item.precioUnitario)} = ${formatearMonto(item.subtotal)}`,
       );
     }
-    this.linea(destino, `    Decisión del cliente: ${ETIQUETA_DECISION[renglon.decision]}`);
+    doc.text(`    Decisión del cliente: ${ETIQUETA_DECISION[renglon.decision]}`);
+    doc.moveDown(0.5);
   }
 
-  private totales(destino: NodeJS.WritableStream, datos: DatosPresupuestoPdf): void {
+  private totales(doc: PDFKit.PDFDocument, datos: DatosPresupuestoPdf): void {
     const t = datos.totales;
-    this.separador(destino);
-    this.linea(destino, `Repuestos: ${formatearMonto(t.totalRepuestos)}`);
-    this.linea(destino, `Mano de obra: ${formatearMonto(t.totalManoObra)}`);
-    this.linea(destino, `Total aprobado: ${formatearMonto(t.totalAprobado)}`);
-    this.linea(destino, `Total general: ${formatearMonto(t.totalGeneral)}`);
+    this.separador(doc);
+    doc.moveDown(0.5);
+    doc.font('Helvetica').fontSize(10).fillColor(TINTA);
+    doc.text(`Repuestos: ${formatearMonto(t.totalRepuestos)}`);
+    doc.text(`Mano de obra: ${formatearMonto(t.totalManoObra)}`);
+    doc.text(`Total aprobado: ${formatearMonto(t.totalAprobado)}`);
+    doc.font('Helvetica-Bold').text(`Total general: ${formatearMonto(t.totalGeneral)}`);
   }
 }
