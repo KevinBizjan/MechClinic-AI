@@ -32,6 +32,7 @@ import { ClientesVehiculosService } from './modules/clientes-vehiculos/clientes-
 import { TitularidadesRepository } from './modules/clientes-vehiculos/titularidades.repository';
 import { VehiculosController } from './modules/clientes-vehiculos/vehiculos.controller';
 import { VehiculosRepository } from './modules/clientes-vehiculos/vehiculos.repository';
+import { AvisosDeOts } from './modules/notificaciones/avisos-de-ots';
 import { AvisosDeTurnos } from './modules/notificaciones/avisos-de-turnos';
 import { type Mailer, NodemailerMailer } from './modules/notificaciones/mailer';
 import { NotificacionesController } from './modules/notificaciones/notificaciones.controller';
@@ -106,13 +107,14 @@ export function crearContenedor({
   );
 
   const notificacionesService = new NotificacionesService(new NotificacionesRepository(db));
+  const elMailer = mailer ?? new NodemailerMailer(env.SMTP_URL, env.MAIL_FROM);
   new AvisosDeTurnos({
     agenda: agendaService,
     catalogo: catalogoService,
     clientesVehiculos: clientesVehiculosService,
     usuarios: usuariosService,
     notificaciones: notificacionesService,
-    mailer: mailer ?? new NodemailerMailer(env.SMTP_URL, env.MAIL_FROM),
+    mailer: elMailer,
     appUrl: env.APP_URL,
     logger,
   }).registrar(eventos);
@@ -135,7 +137,19 @@ export function crearContenedor({
     agendaService,
     presupuestosService,
     eventos,
+    reloj,
   );
+  new AvisosDeOts({
+    ordenesTrabajo: ordenesTrabajoService,
+    presupuestos: presupuestosService,
+    clientesVehiculos: clientesVehiculosService,
+    catalogo: catalogoService,
+    notificaciones: notificacionesService,
+    mailer: elMailer,
+    appUrl: env.APP_URL,
+    logger,
+  }).registrar(eventos);
+
   const reportesService = new ReportesService(ordenesTrabajoService, presupuestosService, catalogoService);
   const conversacionesService = new ConversacionesService(new ConversacionesRepository(db), reloj);
 
