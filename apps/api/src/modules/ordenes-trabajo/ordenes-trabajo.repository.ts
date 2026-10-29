@@ -11,6 +11,8 @@ export type NuevoHistorialOT = typeof otHistorialEstados.$inferInsert;
 export interface FiltrosOrdenesTrabajo {
   estados?: EstadoOT[] | undefined;
   mecanicoId?: number | undefined;
+  /** Un CLIENTE sólo ve las suyas (CLAUDE.md §6); `undefined` para ADMIN/MECANICO, que ven todas. */
+  clienteId?: number | undefined;
   page: number;
   pageSize: number;
 }
@@ -30,10 +32,11 @@ export class OrdenesTrabajoRepository {
     filtros: FiltrosOrdenesTrabajo,
     ex: DbExecutor = this.db,
   ): Promise<{ filas: FilaOT[]; total: number }> {
-    const { estados, mecanicoId, page, pageSize } = filtros;
+    const { estados, mecanicoId, clienteId, page, pageSize } = filtros;
     const donde = and(
       estados ? inArray(ordenesTrabajo.estado, estados) : undefined,
       mecanicoId === undefined ? undefined : eq(ordenesTrabajo.mecanicoId, mecanicoId),
+      clienteId === undefined ? undefined : eq(ordenesTrabajo.clienteId, clienteId),
     );
 
     const filas = await ex

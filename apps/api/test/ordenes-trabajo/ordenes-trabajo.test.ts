@@ -61,14 +61,26 @@ describe('permisos de /api/v1/ordenes-trabajo', () => {
     expect((await mecanico.post('', {})).status).toBe(403);
   });
 
-  it('un CLIENTE no ve el tablero ni recibe vehículos, pero ve el detalle de los suyos', async () => {
+  it('un CLIENTE no recibe vehículos ni crea OTs, pero ve el detalle de las suyas', async () => {
     const { usuario, cliente, vehiculo } = await crearClienteConVehiculo();
     const ot = await crearOt({ clienteId: cliente.id, vehiculoId: vehiculo.id });
     const sesion = await sesionDe(usuario.email);
 
-    expect((await sesion.get()).status).toBe(403);
     expect((await sesion.post('', {})).status).toBe(403);
     expect((await sesion.get(`/${ot.id}`)).status).toBe(200);
+  });
+
+  it('un CLIENTE ve "sus órdenes" en GET / (M5-P8), nunca las de otro cliente', async () => {
+    const propia = await crearClienteConVehiculo();
+    const otPropia = await crearOt({ clienteId: propia.cliente.id, vehiculoId: propia.vehiculo.id });
+    const ajena = await crearClienteConVehiculo();
+    await crearOt({ clienteId: ajena.cliente.id, vehiculoId: ajena.vehiculo.id });
+    const sesion = await sesionDe(propia.usuario.email);
+
+    const res = await sesion.get();
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((fila: { id: number }) => fila.id)).toEqual([otPropia.id]);
   });
 });
 

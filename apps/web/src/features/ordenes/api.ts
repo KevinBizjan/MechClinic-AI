@@ -24,6 +24,7 @@ const ESTADOS_ABIERTOS = 'PENDIENTE,EN_REPARACION,ESPERA_REPUESTOS,FINALIZADO';
 const claves = {
   tablero: (mecanicoId: number | null) => ['ordenes', 'tablero', mecanicoId] as const,
   tableroTodos: ['ordenes', 'tablero'] as const,
+  misOrdenes: ['ordenes', 'mis-ordenes'] as const,
   turno: (id: number) => ['ordenes', 'turno-de-ot', id] as const,
   turnosConfirmadosHoy: ['ordenes', 'turnos-confirmados-hoy'] as const,
   detalle: (id: number) => ['ordenes', 'detalle', id] as const,
@@ -40,6 +41,14 @@ export const useTableroDeOrdenes = (mecanicoId: number | null) =>
       ),
     select: (pagina) => pagina.data,
     refetchInterval: 60_000,
+  });
+
+/** "Mis órdenes" del cliente (M5-P8, `/cliente/ordenes`, movil/m-ordenes.png): el servicio ya filtra por dueño. */
+export const useMisOrdenes = () =>
+  useQuery({
+    queryKey: claves.misOrdenes,
+    queryFn: () => http('/ordenes-trabajo?pageSize=50', { schema: paginaOrdenesTrabajoSchema }),
+    select: (pagina) => pagina.data,
   });
 
 /** Los turnos CONFIRMADO de hoy, para la recepción "Desde un turno" (dialogos/recepcion.png). */

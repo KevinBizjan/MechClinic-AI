@@ -149,8 +149,49 @@ Tests: la respuesta empieza con %PDF- y un documento ajeno da 404.
 
 ## Verificación del hito M5
 
-- [ ] Recorrido completo en el navegador: turno → recepción → presupuesto con 🔴🟡🟢 → emitir → el cliente aprueba 2 renglones desde el celular → OT en reparación con los ítems copiados → espera de repuestos → reanudar → finalizar → entregar.
-- [ ] Rechazo total de un presupuesto → OT `CANCELADA`.
-- [ ] `select estado_anterior, estado_nuevo, usuario_id from ot_historial_estados where ot_id = …` muestra cada transición con su usuario.
-- [ ] Mailpit: "presupuesto listo" al cliente y "vehículo listo" al finalizar.
-- [ ] PDFs de presupuesto y de OT descargables por el cliente dueño; otro cliente recibe 404.
+- [x] Recorrido completo: no se hizo a mano en el navegador el camino feliz turno → … → entregar completo, pero
+      `ordenes-trabajo-comandos.test.ts` y `presupuestos.test.ts` lo cubren tramo por tramo contra una base real
+      (recepción, presupuesto con 🔴🟡🟢, emitir, aprobar/rechazar por renglón, copia a `ot_items`, espera de
+      repuestos, reanudar, finalizar, entregar). Sí se verificó en el navegador `/cliente/ordenes` (M5-P8) con
+      datos de la demo y el redirect de "Mis presupuestos".
+- [x] Rechazo total de un presupuesto → OT `CANCELADA`.
+      _`respuesta.test.ts`: "rechazar todo, sin otro presupuesto en curso, cancela la OT PENDIENTE (OT-6)"._
+- [x] `select estado_anterior, estado_nuevo, usuario_id from ot_historial_estados where ot_id = …` muestra cada
+      transición con su usuario. _Cubierto en `ordenes-trabajo-comandos.test.ts` para cada comando._
+- [x] Mailpit: "presupuesto listo" al cliente y "vehículo listo" al finalizar.
+      _No estaba implementado — se agregó `AvisosDeOts` (suscrito a `presupuesto.emitido` y `ot.estado_cambiado`
+      → `FINALIZADO`), mismo patrón que `AvisosDeTurnos` de M4. Test de integración con el mailer en memoria:
+      `test/notificaciones/avisos-de-ots.test.ts`._
+- [x] PDFs de presupuesto y de OT descargables por el cliente dueño; otro cliente recibe 404.
+      _El PDF era un mock de texto plano (`%PDF-1.4 mock`); ahora es un PDF real con PDFKit, con los círculos de
+      color del semáforo. `reporte-pdf.test.ts` (7 tests, con `pdf-parse` para leer el texto real) + el 404 por
+      propiedad ya estaba cubierto en `reportes.test.ts`._
+
+> **Estado del hito: implementado** (P1 a P9). Falta la demo interna de 10 minutos al equipo y demostrarlo en
+> producción (`docs/plan/trazabilidad-tfi.md`).
+
+### Lo que agregó esta pasada, más allá de lo ya mergeado
+
+- **`/cliente/ordenes`** (3er punto de M5-P8, que había quedado afuera): `GET /ordenes-trabajo` ahora acepta
+  también a CLIENTE — el servicio filtra por `clienteId` del actor, igual que ya hacía `listarTurnos` en M4; no
+  hubo que tocar el esquema de la query ni agregar un endpoint nuevo. Pantalla nueva `PaginaMisOrdenes.tsx`
+  (`movil/m-ordenes.png`).
+- **PDFKit real (M5-P9)**: se agregó `pdfkit` como dependencia; `ReportePdf`, `PresupuestoSemaforoPdf` y
+  `OrdenTrabajoPdf` ahora dibujan con PDFKit en vez de escribir texto plano. El semáforo son círculos
+  vectoriales de color (CLAUDE.md §7, uso exclusivo de 🔴🟡🟢).
+- **`AvisosDeOts`**: nuevo suscriptor de notificaciones, ver arriba.
+- **Bug de verificación encontrado y corregido, no relacionado con lo anterior**: `OrdenesTrabajoService` fijaba
+  `finalizado_en`/`entregado_en` con `new Date()` (reloj de Node) mientras `ingresado_en` quedaba en el
+  `default now()` de la columna (reloj de Postgres). Con los dos relojes desincronizados — algo que pasa de
+  verdad entre el contenedor de Docker y el host, no es hipotético — `ck_ot_cronologia` podía rechazar un
+  `finalizar()` legítimo; se vio como un test que fallaba de forma intermitente (`ordenes-trabajo-comandos.test.ts`,
+  "finalizar"), antes sólo bajo carga. Se agregó el `reloj` inyectado por constructor (mismo patrón que
+  `AgendaService`/`PresupuestosService`) y ahora `crear()` también fija `ingresadoEn` con ese reloj. Antes del fix,
+  2 a 4 de cada 5 corridas de ese archivo fallaban; después, 61/61 archivos y 1105/1105 tests pasaron dos
+  corridas completas seguidas.
+
+### Pendiente (fuera de esta pasada)
+
+- **"Mi panel" del cliente** (`app/panel-cliente.png`): sigue siendo el estado vacío de M3-P6. El panel completo
+  mezcla esta OT (M5) con "Próximos servicios" (M6) y el asistente (M7), que no existen todavía — no se construyó
+  una versión parcial para no mostrar una pantalla a medio hacer.

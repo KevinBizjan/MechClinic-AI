@@ -1,5 +1,5 @@
 import type { RolUsuario } from '@taller/shared';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { PaginaAgenda } from '@/features/agenda/pages/PaginaAgenda';
 import { PaginaConfigAgenda } from '@/features/agenda/pages/PaginaConfigAgenda';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
@@ -7,6 +7,7 @@ import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
 import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
+import { PaginaMisOrdenes } from '@/features/ordenes/pages/PaginaMisOrdenes';
 import { PaginaOrdenes } from '@/features/ordenes/pages/PaginaOrdenes';
 import { PaginaPresupuesto } from '@/features/presupuestos/pages/PaginaPresupuesto';
 import { PaginaPresupuestoCliente } from '@/features/presupuestos/pages/PaginaPresupuestoCliente';
@@ -118,8 +119,13 @@ export const rutas: RouteObject[] = [
         element: <PaginaPresupuesto />,
         handle: { titulo: 'Presupuesto', volver: '/taller/ordenes' } satisfies HandleRuta,
       },
+      {
+        // El menú trae "Presupuestos" suelto (design-tokens.md §6), pero nunca hubo una lista propia
+        // planeada (docs/plan/M5-ordenes-presupuestos.md): se entra siempre desde la orden de trabajo.
+        path: 'presupuestos',
+        element: <Navigate to="/taller/ordenes" replace />,
+      },
       ...secciones([
-        { path: 'presupuestos', titulo: 'Presupuestos', hito: 'M5-P7' },
         { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: null },
       ]),
@@ -160,8 +166,18 @@ export const rutas: RouteObject[] = [
         element: <PaginaPresupuestoCliente />,
         handle: { titulo: 'Presupuesto', volver: '/cliente/vehiculos' } satisfies HandleRuta,
       },
+      {
+        path: 'ordenes',
+        element: <PaginaMisOrdenes />,
+        handle: { titulo: 'Mis órdenes' } satisfies HandleRuta,
+      },
+      {
+        // El menú trae "Mis presupuestos" suelto a /cliente/presupuestos (design-tokens.md §6), pero nunca hubo
+        // una lista propia ahí: movil/m-ordenes.png muestra que ese destino es justamente "Mis órdenes" (M5-P8).
+        path: 'presupuestos',
+        element: <Navigate to="/cliente/ordenes" replace />,
+      },
       ...secciones([
-        { path: 'presupuestos', titulo: 'Mis presupuestos', hito: 'M5-P8' },
         { path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' },
         { path: 'asistente', titulo: 'Asistente IA', hito: 'M7-P7' },
       ]),

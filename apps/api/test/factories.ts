@@ -235,6 +235,10 @@ export async function crearOt(datos: Nuevo<typeof ordenesTrabajo> = {}) {
         creadoPor,
         kmIngreso: 1000,
         motivoIngreso: 'Ruido al frenar',
+        // Reloj de la app, no el default now() de la BD: igual que OrdenesTrabajoService, para que
+        // finalizar()/entregar() (que sí usan el reloj de la app) no puedan quedar "antes" por un desfasaje
+        // de reloj entre el proceso de Node y el contenedor de Postgres y violen ck_ot_cronologia.
+        ingresadoEn: new Date(),
         ...datos,
       })
       .returning(),
