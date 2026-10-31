@@ -21,11 +21,13 @@
 
 Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajustarlas tras cerrar M2 con la velocidad real.
 
-> **Reparto vigente (2026-10-27):** M3 (Valentino) y M4 (Sebastian) completos y en `main`. M5 (Valentino, P1 a
-> P9) también completo y en `main`: el PDF de M5-P9 pasó de mock a PDFKit real, se cerró `/cliente/ordenes`
-> (faltaba de P8) y se sumó el aviso de "presupuesto listo"/"vehículo listo" (Mailpit) que pedía el checklist
-> del hito. A los tres (M3, M4, M5) les falta la demo interna y demostrarlos en producción. Kevin sigue con
-> M7-P1…P4.
+> **Reparto vigente (2026-10-31):** M3 (Valentino), M4 (Sebastian) y M5 (Valentino, P1 a P9) completos y en
+> `main`. M7 (Kevin, P1 a P8) también completo y en `main`: Facade de triaje con Gemini real (adaptador con
+> reintentos propios) y `FakeLlmClient` para dev/tests, dominio determinista (reglas de seguridad, completitud,
+> máquina de estados), prompt v1, reserva real (alta de vehículo + triaje + turno `PRE_RESERVADO` en una
+> transacción), chat `ChatAgente` mobile-first y la evaluación del prompt (`eval:triaje`) contra el modelo real.
+> A los cuatro (M3, M4, M5, M7) les falta la demo interna y demostrarlos en producción. Sigue pendiente M6
+> (historial clínico, Sebastian) y M8 (consulta, Kevin).
 
 | Etapa | Semanas | Kevin | Sebastian | Valentino |
 |---|---|---|---|---|
