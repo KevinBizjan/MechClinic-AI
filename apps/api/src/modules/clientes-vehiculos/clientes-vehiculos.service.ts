@@ -286,6 +286,42 @@ export class ClientesVehiculosService {
   }
 
   /**
+   * Alta de vehículo + titularidad inicial. Recibe `ex` para poder correr dentro de una transacción ajena (el
+   * asistente de triaje da de alta el vehículo nuevo y la pre-reserva juntos, M7-P6); `crearVehiculo` es el
+   * caso de uso HTTP, que abre su propia transacción.
+   */
+  async altaVehiculoYTitularidad(
+    clienteId: number,
+    datos: Pick<VehiculoAlta, 'patente' | 'vin' | 'nroMotor' | 'marca' | 'modelo' | 'anio'>,
+    comoCliente: boolean,
+    ex: DbExecutor = this.db,
+  ): Promise<FichaVehiculo> {
+    // V-1/V-6: se comprueba antes de intentar el INSERT para poder distinguir el mensaje según quién pregunta.
+    if (await this.vehiculos.buscarPorPatente(datos.patente, ex)) {
+      throw comoCliente ? patenteRechazada() : patenteEnUso();
+    }
+    try {
+      const vehiculo = await this.vehiculos.crear(
+        {
+          patente: datos.patente,
+          vin: datos.vin ?? null,
+          nroMotor: datos.nroMotor ?? null,
+          marca: datos.marca,
+          modelo: datos.modelo,
+          anio: datos.anio,
+        },
+        ex,
+      );
+      await this.titularidades.crear({ vehiculoId: vehiculo.id, clienteId }, ex);
+      return this.fichaCompleta(vehiculo.id, ex);
+    } catch (error) {
+      // Dos altas simultáneas con la misma patente: la segunda choca con `vehiculos_patente_key`.
+      if (datosErrorPostgres(error).code === '23505') throw comoCliente ? patenteRechazada() : patenteEnUso();
+      throw error;
+    }
+  }
+
+  /**
    * Alta de vehículo + titularidad inicial, en una transacción. El titular es `actor.clienteId` si lo da de
    * alta un CLIENTE (V-6: nunca un id del body); un ADMIN tiene que elegirlo.
    */
@@ -296,35 +332,9 @@ export class ClientesVehiculosService {
         details: [{ campo: 'body.clienteId', mensaje: 'Elegí el titular del vehículo.' }],
       });
     }
-
-    // V-1/V-6: se comprueba antes de intentar el INSERT para poder distinguir el mensaje según quién pregunta.
-    if (await this.vehiculos.buscarPorPatente(datos.patente)) {
-      throw actor.rol === 'CLIENTE' ? patenteRechazada() : patenteEnUso();
-    }
-
-    try {
-      return await this.db.transaction(async (tx) => {
-        const vehiculo = await this.vehiculos.crear(
-          {
-            patente: datos.patente,
-            vin: datos.vin ?? null,
-            nroMotor: datos.nroMotor ?? null,
-            marca: datos.marca,
-            modelo: datos.modelo,
-            anio: datos.anio,
-          },
-          tx,
-        );
-        await this.titularidades.crear({ vehiculoId: vehiculo.id, clienteId }, tx);
-        return this.fichaCompleta(vehiculo.id, tx);
-      });
-    } catch (error) {
-      // Dos altas simultáneas con la misma patente: la segunda choca con `vehiculos_patente_key`.
-      if (datosErrorPostgres(error).code === '23505') {
-        throw actor.rol === 'CLIENTE' ? patenteRechazada() : patenteEnUso();
-      }
-      throw error;
-    }
+    return this.db.transaction((tx) =>
+      this.altaVehiculoYTitularidad(clienteId, datos, actor.rol === 'CLIENTE', tx),
+    );
   }
 
   async editarVehiculo(id: number, cambios: VehiculoEdicion): Promise<FichaVehiculo> {

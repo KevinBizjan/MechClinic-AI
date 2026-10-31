@@ -1,3 +1,4 @@
+import { GoogleGenAI } from '@google/genai';
 import type { Logger } from 'pino';
 import type { Env } from './config/env';
 import { db, verificarBase } from './db/client';
@@ -14,6 +15,17 @@ import { TurnosController } from './modules/agenda/turnos.controller';
 import { TurnosRepository } from './modules/agenda/turnos.repository';
 import { ConversacionesRepository } from './modules/asistente-ia/conversaciones.repository';
 import { ConversacionesService } from './modules/asistente-ia/conversaciones.service';
+import { MensajesIaRepository } from './modules/asistente-ia/mensajes-ia.repository';
+import { AgenteTriajeFacade } from './modules/asistente-ia/triaje/agente-triaje.facade';
+import { FakeLlmClient } from './modules/asistente-ia/triaje/llm/fake-llm-client';
+import {
+  FIXTURES_TRIAJE,
+  respuestaTriajePorDefecto,
+} from './modules/asistente-ia/triaje/llm/fixtures-triaje';
+import { GeminiLlmClient } from './modules/asistente-ia/triaje/llm/gemini-llm-client';
+import type { LlmClient } from './modules/asistente-ia/triaje/llm/llm-client';
+import { TriajeController } from './modules/asistente-ia/triaje/triaje.controller';
+import { TriajesRepository } from './modules/asistente-ia/triaje/triajes.repository';
 import { AccessTokens } from './modules/auth/access-tokens';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
@@ -33,6 +45,7 @@ import { TitularidadesRepository } from './modules/clientes-vehiculos/titularida
 import { VehiculosController } from './modules/clientes-vehiculos/vehiculos.controller';
 import { VehiculosRepository } from './modules/clientes-vehiculos/vehiculos.repository';
 import { AvisosDeOts } from './modules/notificaciones/avisos-de-ots';
+import { AvisosDeTriaje } from './modules/notificaciones/avisos-de-triaje';
 import { AvisosDeTurnos } from './modules/notificaciones/avisos-de-turnos';
 import { type Mailer, NodemailerMailer } from './modules/notificaciones/mailer';
 import { NotificacionesController } from './modules/notificaciones/notificaciones.controller';
@@ -54,6 +67,20 @@ import { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import { UsuariosService } from './modules/usuarios/usuarios.service';
 import { EventBus } from './shared/events';
 import { crearAuthenticate } from './shared/http/autenticacion';
+
+/** Gemini en producción/staging, fixtures en dev y en CI (`LLM_PROVIDER`, docs/04 §3; M7-P2). */
+function crearClienteLlm(env: Env): { llmClient: LlmClient; modeloLlm: string } {
+  if (env.LLM_PROVIDER === 'fake') {
+    return { llmClient: new FakeLlmClient(FIXTURES_TRIAJE, respuestaTriajePorDefecto), modeloLlm: 'fake' };
+  }
+  if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
+    throw new Error('LLM_PROVIDER=gemini necesita GEMINI_API_KEY y GEMINI_MODEL en el .env.');
+  }
+  return {
+    llmClient: new GeminiLlmClient(new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }), env.GEMINI_MODEL),
+    modeloLlm: env.GEMINI_MODEL,
+  };
+}
 
 /**
  * Composition root (docs/02 §6): instancia a mano repositorios y servicios y los inyecta por constructor.
@@ -151,7 +178,28 @@ export function crearContenedor({
   }).registrar(eventos);
 
   const reportesService = new ReportesService(ordenesTrabajoService, presupuestosService, catalogoService);
-  const conversacionesService = new ConversacionesService(new ConversacionesRepository(db), reloj);
+  const conversacionesRepository = new ConversacionesRepository(db);
+  const conversacionesService = new ConversacionesService(conversacionesRepository, reloj);
+
+  const elReloj = reloj ?? (() => new Date());
+  const { llmClient, modeloLlm } = crearClienteLlm(env);
+  const agenteTriajeFacade = new AgenteTriajeFacade({
+    db,
+    conversaciones: conversacionesRepository,
+    mensajes: new MensajesIaRepository(db),
+    triajes: new TriajesRepository(db),
+    clientesVehiculos: clientesVehiculosService,
+    catalogo: catalogoService,
+    agenda: agendaService,
+    llm: llmClient,
+    modeloLlm,
+    eventos,
+    logger,
+    reloj: elReloj,
+  });
+  new AvisosDeTriaje({ usuarios: usuariosService, notificaciones: notificacionesService, logger }).registrar(
+    eventos,
+  );
 
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
   const authService = new AuthService(
@@ -203,6 +251,7 @@ export function crearContenedor({
       ordenesTrabajoService,
       reportesService,
     ),
+    triajeController: new TriajeController(agenteTriajeFacade),
   };
 }
 
