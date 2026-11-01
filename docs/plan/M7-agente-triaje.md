@@ -185,6 +185,14 @@ Correlo e iterá el prompt (triaje.v2, v3…) hasta cumplir todos los umbrales.
 - **P8** — `eval/dataset.jsonl` (63 casos: 36 normales repartidos entre los 14 subsistemas, 10 ambiguos, 11
   críticos, 6 adversarios) y `eval/run-eval.ts` (corre contra el modelo real, aplica las mismas reglas
   deterministas que la Facade y escribe el reporte en Markdown).
+- **Pendientes que quedaron de esta pasada, ya cerrados**: `turnos.repository.ts` suma un `LEFT JOIN` a
+  `triajes` (severidad, confianza, resumen técnico), expuesto en `turnoSchema`. Con eso: el panel del turno en
+  la grilla (`PanelTurno`) muestra "Severidad" y "Confianza" cuando el turno es del asistente; el placeholder
+  "Triaje del asistente" del editor de presupuesto (`PaginaPresupuesto`, pedido explícito de M7-P6) y el de la
+  pestaña "Triaje IA" del modal de la OT (`ModalDetalleOt`, que ya tenía el `useTurno` armado) se completaron
+  con el subsistema, la severidad, la confianza y el resumen técnico reales. Probado a mano en el navegador de
+  punta a punta: pre-reserva crítica → confirmar turno → recepcionar vehículo → crear presupuesto, con el
+  informe visible en las tres pantallas.
 
 ### Decisiones y simplificaciones de esta pasada
 
@@ -200,10 +208,6 @@ Correlo e iterá el prompt (triaje.v2, v3…) hasta cumplir todos los umbrales.
   como un mensaje del cliente a los fines del límite de 12.
 - **Sin pantalla propia para que el admin revise una conversación derivada**: ninguna imagen de referencia la
   muestra: el admin se entera por la notificación y resuelve por fuera de la app (llamado, etc.).
-- **El panel del turno en la grilla no muestra severidad ni confianza todavía** (sólo motivo, subsistema y
-  origen): la nota de `docs/wireframes/README.md` ya avisaba que esos dos campos "llegan con el informe del
-  triaje (M7)" sin comprometer dónde se muestran; agregarlos es una mejora de UI acotada, no un bloqueante del
-  hito.
 - **"Pedir turno con el asistente" no se agregó como botón alternativo en `PaginaMisTurnos`**: el punto de
   entrada principal (el ítem "Asistente IA" del menú) ya funciona; ese cruce queda pendiente.
 - **`/taller/asistente` (docs/02 §12.1) sigue sin decisión**: la nota de ese documento decía "hay que decidir

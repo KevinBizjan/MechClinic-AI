@@ -161,6 +161,14 @@ export function PanelTurno({
           <Dato etiqueta="Motivo" valor={turno.motivo ?? 'Sin detalle'} />
           <Dato etiqueta="Subsistema" valor={turno.subsistema?.codigo ?? 'Sin definir'} />
           <Dato etiqueta="Origen" valor={ORIGEN[turno.origen]} />
+          {delAsistente && turno.severidad !== null && (
+            <>
+              <Dato etiqueta="Severidad" valor={turno.severidad} />
+              {turno.confianza !== null && (
+                <Dato etiqueta="Confianza" valor={`${Math.round(turno.confianza * 100)} %`} />
+              )}
+            </>
+          )}
         </dl>
 
         <div className="mt-4">

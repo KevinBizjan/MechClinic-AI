@@ -1,17 +1,68 @@
+import type { TurnoDTO } from '@taller/shared';
 import { Car, Download, Info, Loader2, Lock, Phone, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
+import { AiChip } from '@/components/AiChip';
 import { EstadoPresupuestoBadge } from '@/components/EstadoPresupuestoBadge';
 import { EstadoError } from '@/components/estados/EstadoError';
 import { Money } from '@/components/Money';
 import { Semaforo } from '@/components/Semaforo';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTurno } from '@/features/agenda/api';
+import { useOrdenTrabajo } from '@/features/ordenes/api';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { useUsuarioActual } from '@/lib/sesion';
 import { useDescargarPresupuestoPdf, useEmitirPresupuesto, usePresupuesto } from '../api';
+
+/** "Triaje del asistente" (app/presupuesto-editor.png): sólo si la OT vino de un turno de AGENTE_IA. */
+function TriajeDelAsistente({ turno }: { turno: TurnoDTO | undefined }) {
+  if (turno?.origen !== 'AGENTE_IA' || turno.severidad === null) {
+    return (
+      <div className="borde-ia rounded-panel bg-ai-soft-3 p-5">
+        <div className="flex items-center gap-2 text-ai-titulo">
+          <Sparkles className="size-[18px]" aria-hidden="true" />
+          <p className="font-display text-[15px] font-semibold">Triaje del asistente</p>
+        </div>
+        <p className="mt-3 text-[13.5px] leading-relaxed text-ai-ink">
+          Esta orden no viene de una pre-reserva del asistente de IA: no hay un informe de triaje para
+          mostrar.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="borde-ia rounded-panel bg-ai-soft-3 p-5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-ai-titulo">
+          <Sparkles className="size-[18px]" aria-hidden="true" />
+          <p className="font-display text-[15px] font-semibold">Triaje del asistente</p>
+        </div>
+        <AiChip />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {turno.subsistema && (
+          <span className="rounded-full bg-ai-soft-2 px-2.5 py-1 text-[12px] font-semibold text-ai-ink">
+            {turno.subsistema.codigo}
+          </span>
+        )}
+        <span className="rounded-full bg-ai-soft-2 px-2.5 py-1 text-[12px] font-semibold text-ai-ink">
+          Severidad {turno.severidad}
+          {turno.confianza !== null ? ` · ${Math.round(turno.confianza * 100)} %` : ''}
+        </span>
+      </div>
+      {turno.resumenTecnico && (
+        <p className="mt-3 text-[13.5px] leading-relaxed text-ai-ink">{turno.resumenTecnico}</p>
+      )}
+      <p className="mt-3 text-[12px] leading-relaxed text-ai-ink/80">
+        El asistente no propone ítems ni criticidad: eso lo decide siempre el mecánico.
+      </p>
+    </div>
+  );
+}
+
 import { calcularTotales } from '../calculos';
 import { DialogoRespuestaTelefonica } from '../components/DialogoRespuestaTelefonica';
 import { FormularioRenglonNuevo } from '../components/FormularioRenglonNuevo';
@@ -51,6 +102,10 @@ export function PaginaPresupuesto() {
   const emitir = useEmitirPresupuesto(presupuestoId);
   const descargarPdf = useDescargarPresupuestoPdf();
   const [registrandoRespuesta, setRegistrandoRespuesta] = useState(false);
+  // El informe de triaje (app/presupuesto-editor.png) sale de la OT → su turno de origen; `enabled` en ambos
+  // hooks hace que esperen a `consulta.data`, así no importa el orden en que lleguen las dos consultas.
+  const ot = useOrdenTrabajo(consulta.data?.otId ?? null);
+  const turnoDeOrigen = useTurno(ot.data?.turnoId ?? null);
 
   if (consulta.isPending) return <CargandoPresupuesto />;
 
@@ -186,16 +241,7 @@ export function PaginaPresupuesto() {
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="borde-ia rounded-panel bg-ai-soft-3 p-5">
-          <div className="flex items-center gap-2 text-ai-titulo">
-            <Sparkles className="size-[18px]" aria-hidden="true" />
-            <p className="font-display text-[15px] font-semibold">Triaje del asistente</p>
-          </div>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-ai-ink">
-            El informe de triaje del asistente de IA se va a mostrar acá cuando esté habilitado (M7-P6). El
-            asistente no propone ítems ni criticidad: eso lo decide siempre el mecánico.
-          </p>
-        </div>
+        <TriajeDelAsistente turno={turnoDeOrigen.data} />
 
         <div className="rounded-card border border-line bg-surface p-5">
           <p className="text-[13px] text-ink-2">Total del presupuesto</p>

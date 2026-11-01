@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { estadoTurnoSchema, origenTurnoSchema } from '../enums';
+import { estadoTurnoSchema, origenTurnoSchema, severidadSchema } from '../enums';
 import {
   idSmallintQuerySchema,
   idSmallintSchema,
@@ -130,6 +130,10 @@ export const turnoSchema = z.object({
   cliente: z.object({ id: z.number().int(), nombre: z.string(), apellido: z.string().nullable() }),
   /** Informe de triaje del asistente (M7); `null` en los turnos de mostrador y de la web. */
   triajeId: z.number().int().nullable(),
+  severidad: severidadSchema.nullable(),
+  /** 0 a 1. */
+  confianza: z.number().min(0).max(1).nullable(),
+  resumenTecnico: z.string().nullable(),
   creadoEn: instanteSchema,
   actualizadoEn: instanteSchema,
 });

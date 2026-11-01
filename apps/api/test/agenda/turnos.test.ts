@@ -439,6 +439,9 @@ describe('consulta de turnos', () => {
       vehiculo: { id: temprano.vehiculoId, patente: expect.any(String), marca: 'Ford', modelo: 'Fiesta' },
       cliente: { id: temprano.clienteId, nombre: expect.any(String), apellido: null },
       triajeId: null,
+      severidad: null,
+      confianza: null,
+      resumenTecnico: null,
       creadoEn: expect.any(String),
       actualizadoEn: expect.any(String),
     });
