@@ -1,10 +1,12 @@
 import { ipKeyGenerator, type RateLimitExceededEventHandler, rateLimit } from 'express-rate-limit';
 import { AppError } from '../errors/app-error';
+import { actorDe } from './autenticacion';
 
 // Límites de docs/02 §8. Store en memoria: hay una sola instancia de la API. Se crean dentro de `crearApp`,
 // así cada app (y cada test) arranca con los contadores en cero.
 
 const UN_MINUTO = 60_000;
+const UNA_HORA = 60 * UN_MINUTO;
 
 const rechazar =
   (code: string, message: string): RateLimitExceededEventHandler =>
@@ -39,4 +41,18 @@ export const limiteLogin = () =>
     legacyHeaders: false,
     keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}|${emailDelBody(req.body)}`,
     handler: rechazar('DEMASIADOS_INTENTOS', 'Demasiados intentos. Esperá 60 segundos y probá de nuevo.'),
+  });
+
+/** 30 mensajes por hora por cliente (docs/04 §8): acota el costo y el abuso del asistente de triaje. */
+export const limiteMensajesTriaje = () =>
+  rateLimit({
+    windowMs: UNA_HORA,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => String(actorDe(req).usuarioId),
+    handler: rechazar(
+      'DEMASIADOS_MENSAJES',
+      'Llegaste al límite de mensajes por hora del asistente. Esperá un poco y probá de nuevo.',
+    ),
   });

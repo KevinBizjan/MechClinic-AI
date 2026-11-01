@@ -6,6 +6,7 @@ import { crearRutasDisponibilidad } from './modules/agenda/disponibilidad.routes
 import { crearRutasHorariosHabiles } from './modules/agenda/horarios-habiles.routes';
 import { crearRutasPuestos } from './modules/agenda/puestos.routes';
 import { crearRutasTurnos } from './modules/agenda/turnos.routes';
+import { crearRutasTriaje } from './modules/asistente-ia/triaje/triaje.routes';
 import { crearRutasAuth } from './modules/auth/auth.routes';
 import { crearRutasConfiguracion } from './modules/catalogo/configuracion.routes';
 import { crearRutasRepuestos } from './modules/catalogo/repuestos.routes';
@@ -65,6 +66,7 @@ export function crearApp(contenedor: Contenedor): Express {
     crearRutasOrdenesTrabajo(contenedor.ordenesTrabajoController, contenedor.authenticate),
   );
   v1.use('/presupuestos', crearRutasPresupuestos(contenedor.presupuestosController, contenedor.authenticate));
+  v1.use('/triaje/conversaciones', crearRutasTriaje(contenedor.triajeController, contenedor.authenticate));
   app.use('/api/v1', v1);
 
   app.use(rutaNoEncontrada);

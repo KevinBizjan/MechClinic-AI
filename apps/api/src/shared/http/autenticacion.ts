@@ -1,7 +1,7 @@
 import type { RolUsuario } from '@taller/shared';
 import type { RequestHandler } from 'express';
 import { ForbiddenError, UnauthorizedError } from '../errors/app-error';
-import type { Actor } from '../types';
+import type { Actor, ActorCliente } from '../types';
 
 declare global {
   namespace Express {
@@ -40,4 +40,11 @@ export function requireRole(...roles: RolUsuario[]): RequestHandler {
 export function actorDe(req: { actor?: Actor }): Actor {
   if (!req.actor) throw new Error('La ruta usa actorDe(req) sin el middleware authenticate.');
   return req.actor;
+}
+
+/** Igual que `actorDe`, para una ruta que ya exige `requireRole('CLIENTE')` (p. ej. el asistente de triaje). */
+export function actorClienteDe(req: { actor?: Actor }): ActorCliente {
+  const actor = actorDe(req);
+  if (actor.rol !== 'CLIENTE') throw new ForbiddenError();
+  return actor;
 }

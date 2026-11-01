@@ -2,6 +2,7 @@ import type { RolUsuario } from '@taller/shared';
 import { Navigate, type RouteObject } from 'react-router';
 import { PaginaAgenda } from '@/features/agenda/pages/PaginaAgenda';
 import { PaginaConfigAgenda } from '@/features/agenda/pages/PaginaConfigAgenda';
+import { PaginaAsistente } from '@/features/asistente/pages/PaginaAsistente';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
@@ -177,10 +178,12 @@ export const rutas: RouteObject[] = [
         path: 'presupuestos',
         element: <Navigate to="/cliente/ordenes" replace />,
       },
-      ...secciones([
-        { path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' },
-        { path: 'asistente', titulo: 'Asistente IA', hito: 'M7-P7' },
-      ]),
+      {
+        path: 'asistente',
+        element: <PaginaAsistente />,
+        handle: { titulo: 'Asistente IA' } satisfies HandleRuta,
+      },
+      ...secciones([{ path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' }]),
     ],
   ),
   // Las notificaciones son de cualquier rol: en el celular la campana lleva acá; en escritorio abre un panel.
