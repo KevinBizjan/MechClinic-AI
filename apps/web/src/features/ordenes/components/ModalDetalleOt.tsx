@@ -3,6 +3,7 @@ import { Car, ClipboardList, Download, Hourglass, Loader2, Sparkles, X } from 'l
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
+import { AiChip } from '@/components/AiChip';
 import { EstadoOtBadge } from '@/components/EstadoOtBadge';
 import { EstadoError } from '@/components/estados/EstadoError';
 import { EstadoVacio } from '@/components/estados/EstadoVacio';
@@ -351,14 +352,34 @@ function PestanaTriajeIA({ turnoId }: { turnoId: number | null }) {
       />
     );
   }
+  const { subsistema, severidad, confianza, resumenTecnico } = turno.data;
   return (
     <div className="borde-ia rounded-panel bg-ai-soft-3 p-5">
-      <div className="flex items-center gap-2 text-ai-titulo">
-        <Sparkles className="size-[18px]" aria-hidden="true" />
-        <p className="font-display text-[15px] font-semibold">Informe preliminar del asistente</p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-ai-titulo">
+          <Sparkles className="size-[18px]" aria-hidden="true" />
+          <p className="font-display text-[15px] font-semibold">Informe preliminar del asistente</p>
+        </div>
+        <AiChip />
       </div>
+      {severidad !== null && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {subsistema && (
+            <span className="rounded-full bg-ai-soft-2 px-2.5 py-1 text-[12px] font-semibold text-ai-ink">
+              {subsistema.codigo}
+            </span>
+          )}
+          <span className="rounded-full bg-ai-soft-2 px-2.5 py-1 text-[12px] font-semibold text-ai-ink">
+            Severidad {severidad}
+            {confianza !== null ? ` · ${Math.round(confianza * 100)} %` : ''}
+          </span>
+        </div>
+      )}
       <p className="mt-3 text-[13.5px] leading-relaxed text-ai-ink">
-        El informe detallado del triaje está disponible cuando el asistente de IA esté habilitado (M7).
+        {resumenTecnico ?? 'El asistente todavía no completó un resumen técnico para esta conversación.'}
+      </p>
+      <p className="mt-3 text-[12px] leading-relaxed text-ai-ink/80">
+        El asistente no propone ítems ni criticidad: eso lo decide siempre el mecánico.
       </p>
     </div>
   );

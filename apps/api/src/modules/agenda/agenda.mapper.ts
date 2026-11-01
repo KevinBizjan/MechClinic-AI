@@ -51,7 +51,14 @@ export const aTurnoAfectadoDTO = ({
   cliente,
 });
 
-export const aTurnoDTO = ({ turno, puesto, subsistema, vehiculo, cliente }: TurnoDetallado): TurnoDTO => ({
+export const aTurnoDTO = ({
+  turno,
+  puesto,
+  subsistema,
+  vehiculo,
+  cliente,
+  triaje,
+}: TurnoDetallado): TurnoDTO => ({
   id: turno.id,
   estado: turno.estado,
   origen: turno.origen,
@@ -64,6 +71,9 @@ export const aTurnoDTO = ({ turno, puesto, subsistema, vehiculo, cliente }: Turn
   vehiculo,
   cliente,
   triajeId: turno.triajeId,
+  severidad: triaje?.severidad ?? null,
+  confianza: triaje ? Number(triaje.confianza) : null,
+  resumenTecnico: triaje?.resumenTecnico ?? null,
   creadoEn: turno.creadoEn.toISOString(),
   actualizadoEn: turno.actualizadoEn.toISOString(),
 });

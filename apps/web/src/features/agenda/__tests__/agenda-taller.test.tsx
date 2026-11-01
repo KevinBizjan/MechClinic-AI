@@ -81,6 +81,9 @@ const turno = (id: number, cambios: Partial<TurnoDTO> = {}): TurnoDTO => ({
   vehiculo: { id, patente: `AB${id}00CD`, marca: 'Fiat', modelo: 'Cronos' },
   cliente: { id: 7, nombre: 'Ana', apellido: 'Pérez' },
   triajeId: null,
+  severidad: null,
+  confianza: null,
+  resumenTecnico: null,
   creadoEn: ISO,
   actualizadoEn: ISO,
   ...cambios,
@@ -102,6 +105,8 @@ const PRE_RESERVA = turno(2, {
   expiraEn: en('09:00'),
   subsistema: { id: 6, codigo: 'ELECTRONICA', nombre: 'Electrónica' },
   vehiculo: { id: 2, patente: 'AE412PZ', marca: 'Fiat', modelo: 'Cronos' },
+  severidad: 'MEDIA',
+  confianza: 0.82,
 });
 const EXPIRADO = turno(3, {
   estado: 'EXPIRADO',
@@ -428,6 +433,8 @@ describe('Agenda del taller (/taller/agenda)', () => {
       expect(detalle.getByText('Testigo check engine')).toBeInTheDocument();
       expect(detalle.getByText('ELECTRONICA')).toBeInTheDocument();
       expect(detalle.getByText('Asistente IA')).toBeInTheDocument();
+      expect(detalle.getByText('MEDIA')).toBeInTheDocument();
+      expect(detalle.getByText('82 %')).toBeInTheDocument();
       expect(detalle.getByText('Creada por el asistente.')).toBeInTheDocument();
       expect(detalle.getByRole('button', { name: 'Confirmar turno' })).toBeEnabled();
       expect(detalle.getByRole('button', { name: 'Reprogramar' })).toBeEnabled();

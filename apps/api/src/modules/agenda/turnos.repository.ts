@@ -1,6 +1,6 @@
-import type { EstadoTurno } from '@taller/shared';
+import type { EstadoTurno, Severidad } from '@taller/shared';
 import { and, asc, count, desc, eq, gt, inArray, lte, ne, or, sql } from 'drizzle-orm';
-import { puestosTrabajo, turnos } from '../../db/schema';
+import { puestosTrabajo, triajes, turnos } from '../../db/schema';
 import { type Rango, serializarRango } from '../../shared/time';
 import type { Db, DbExecutor } from '../../shared/types';
 import { ESTADOS_QUE_OCUPAN_PUESTO } from './domain/turno-estados';
@@ -12,6 +12,8 @@ export type CambiosTurno = Partial<NuevoTurno>;
 export interface TurnoConPuesto {
   turno: FilaTurno;
   puesto: { id: number; codigo: string; nombre: string };
+  // `null` en los turnos de mostrador y de la web: sólo los de AGENTE_IA llevan un triaje (ck_turno_origen_ia).
+  triaje: { severidad: Severidad; confianza: string; resumenTecnico: string } | null;
 }
 
 export interface FiltrosTurnos {
@@ -48,9 +50,15 @@ export class TurnosRepository {
       .select({
         turno: turnos,
         puesto: { id: puestosTrabajo.id, codigo: puestosTrabajo.codigo, nombre: puestosTrabajo.nombre },
+        triaje: {
+          severidad: triajes.severidad,
+          confianza: triajes.confianza,
+          resumenTecnico: triajes.resumenTecnico,
+        },
       })
       .from(turnos)
-      .innerJoin(puestosTrabajo, eq(puestosTrabajo.id, turnos.puestoId));
+      .innerJoin(puestosTrabajo, eq(puestosTrabajo.id, turnos.puestoId))
+      .leftJoin(triajes, eq(triajes.id, turnos.triajeId));
   }
 
   /**
