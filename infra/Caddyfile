@@ -7,8 +7,10 @@
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		# Scripts sólo propios; 'unsafe-inline' sólo en estilos porque Radix y sonner usan atributos style.
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		# Scripts sólo propios; 'unsafe-inline' sólo en estilos porque Radix y sonner usan atributos style. Las fotos del
+		# historial (M6) llegan por URL firmada directo del bucket: ORIGEN_ALMACENAMIENTO es su origen (S3_ENDPOINT
+		# sin la ruta, p. ej. https://<proyecto>.supabase.co); vacío, no se permite ningún origen extra.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$ORIGEN_ALMACENAMIENTO:}; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		# La cámara queda habilitada sólo para el propio sitio: las fotos del historial (M6).
