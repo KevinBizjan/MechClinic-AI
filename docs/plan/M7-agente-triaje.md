@@ -210,7 +210,6 @@ Correlo e iterá el prompt (triaje.v2, v3…) hasta cumplir todos los umbrales.
   muestra: el admin se entera por la notificación y resuelve por fuera de la app (llamado, etc.).
 - **"Pedir turno con el asistente" no se agregó como botón alternativo en `PaginaMisTurnos`**: el punto de
   entrada principal (el ítem "Asistente IA" del menú) ya funciona; ese cruce queda pendiente.
-- **`/taller/asistente` (docs/02 §12.1) sigue sin decisión**: la nota de ese documento decía "hay que decidir
-  qué muestra (o quitarla del menú) antes de M7"; esta pasada no la tomó — implementó sólo `/cliente/asistente`,
-  que es lo único que cubre cualquier prompt del plan (M7-P7 y M8-P3). La ruta del taller sigue con
-  `hito: null` en el router.
+- **`/taller/asistente` se sacó del menú y del router** (decisión pendiente de docs/02 §12.1, ya resuelta):
+  ningún prompt del plan la implementa y ningún requisito del TFI pide una vista de IA para el taller, así que
+  se eligió la opción "quitarla del menú" en vez de construir un placeholder permanente.

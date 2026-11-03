@@ -126,10 +126,7 @@ export const rutas: RouteObject[] = [
         path: 'presupuestos',
         element: <Navigate to="/taller/ordenes" replace />,
       },
-      ...secciones([
-        { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
-        { path: 'asistente', titulo: 'Asistente IA', hito: null },
-      ]),
+      ...secciones([{ path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' }]),
     ],
   ),
   areaDe(

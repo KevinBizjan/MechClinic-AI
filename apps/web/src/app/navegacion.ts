@@ -39,12 +39,6 @@ const ordenes: EntradaMenu = {
 };
 const presupuestos: EntradaMenu = { etiqueta: 'Presupuestos', ruta: '/taller/presupuestos', icono: FileText };
 const historial: EntradaMenu = { etiqueta: 'Historial clínico', ruta: '/taller/historial', icono: History };
-const asistente: EntradaMenu = {
-  etiqueta: 'Asistente IA',
-  ruta: '/taller/asistente',
-  icono: Sparkles,
-  ia: true,
-};
 
 export const INICIO_POR_ROL: Record<RolUsuario, string> = {
   ADMIN: '/admin',
@@ -69,7 +63,6 @@ export const MENU_POR_ROL: Record<RolUsuario, SeccionMenu[]> = {
         presupuestos,
         { etiqueta: 'Clientes y vehículos', ruta: '/taller/clientes', icono: Users },
         historial,
-        asistente,
       ],
     },
     {
@@ -90,7 +83,6 @@ export const MENU_POR_ROL: Record<RolUsuario, SeccionMenu[]> = {
         ordenes,
         presupuestos,
         historial,
-        asistente,
       ],
     },
   ],
