@@ -15,7 +15,7 @@
 | M6 | [M6-historial.md](M6-historial.md) | Historial clínico, fotos, próximos servicios, PDF | Sebastian | **RF3** |
 | M7 | [M7-agente-triaje.md](M7-agente-triaje.md) | Agente IA de triaje y pre-reserva | Kevin | **RF5** · Facade |
 | M8 | [M8-agente-consulta.md](M8-agente-consulta.md) | Agente IA de consulta de historial (extra) | Kevin | — (valor agregado) |
-| M9 | [M9-release.md](M9-release.md) | E2E, rendimiento, seguridad, backups, release | Todos | **RNF1–RNF4** |
+| M9 | [M9-release.md](M9-release.md) | E2E, rendimiento, seguridad, backups, release | Valentino y Kevin | **RNF1–RNF4** |
 
 ## 2. Etapas y trabajo en paralelo
 
@@ -29,7 +29,8 @@ Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajusta
 > ("Tengo una falla" / "Consultar mi vehículo") y la evaluación del prompt (`eval:consulta`) contra el modelo
 > real. A los seis (M3, M4, M5, M6, M7, M8) les falta la demo interna y demostrarlos en producción; a M6,
 > además, probar las fotos en un dispositivo real y el almacenamiento contra Supabase Storage. Sigue pendiente
-> M9 (release, Todos).
+> M9 (release): Valentino toma P1, P2 y P5 (E2E, rendimiento, datos de la demo); Kevin, P3, P4 y P6 (seguridad,
+> backups y operación, y el release con el deploy a producción). Sebastian no participa de M9.
 
 | Etapa | Semanas | Kevin | Sebastian | Valentino |
 |---|---|---|---|---|
@@ -37,7 +38,7 @@ Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajusta
 | **B · Dominio base** | 4–5 | M7-P1…P4 (spike, adaptador LLM, dominio, prompt: no dependen de otros módulos) | M4-P1…P5 (agenda backend + eventos) | M3 completo |
 | **C · Operación** | 6–8 | M7-P5…P8 | M4-P6…P8 (UI agenda) → M5-P9 (PDF) → M6-P1, P4 | M5-P1…P8 |
 | **D · Historial y consulta** | 9–10 | M8 | M6 (resto) | Cierre de M5 → M9-P1 (E2E) |
-| **E · Release** | 11–12 | M9-P3, P4, P6 | M9-P2, P5 | M9-P1 |
+| **E · Release** | 11–12 | M9-P3, P4, P6 | — (no participa de M9) | M9-P1, P2, P5 |
 
 ```mermaid
 flowchart LR
