@@ -17,7 +17,6 @@ describe('menú por rol', () => {
           'Presupuestos',
           'Clientes y vehículos',
           'Historial clínico',
-          'Asistente IA',
         ],
       ],
       ['Administración', ['Agenda y horarios', 'Usuarios', 'Intervalos de servicio']],
@@ -26,17 +25,7 @@ describe('menú por rol', () => {
 
   it('mecánico: sin clientes ni administración', () => {
     expect(etiquetas('MECANICO')).toEqual([
-      [
-        'Taller',
-        [
-          'Panel',
-          'Agenda y puestos',
-          'Órdenes de trabajo',
-          'Presupuestos',
-          'Historial clínico',
-          'Asistente IA',
-        ],
-      ],
+      ['Taller', ['Panel', 'Agenda y puestos', 'Órdenes de trabajo', 'Presupuestos', 'Historial clínico']],
     ]);
   });
 

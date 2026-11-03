@@ -452,7 +452,7 @@ sequenceDiagram
 
 ### 12.1 Mapa de rutas
 
-Un único marco parametrizado por el rol de la sesión (design-tokens §6): un ADMIN ve su menú también en `/taller/*`. Hasta que llega su hito, cada ruta muestra un placeholder (`apps/web/src/app/router.tsx`).
+Un único marco parametrizado por el rol de la sesión (design-tokens §6): un ADMIN ve su menú también en `/taller/*`. Todas las rutas de M2 a M7 están implementadas (`apps/web/src/app/router.tsx`); sólo falta M8 (modo consulta del asistente).
 
 | Ruta | Pantalla | Roles | Hito |
 |---|---|---|---|
@@ -467,7 +467,6 @@ Un único marco parametrizado por el rol de la sesión (design-tokens §6): un A
 | `/taller/presupuestos` | Editor de presupuestos | MECANICO, ADMIN | M5-P7 |
 | `/taller/clientes` · `/taller/vehiculos/:id` | Clientes y vehículos (el menú lo muestra sólo al ADMIN) | ADMIN; MECANICO lectura | M3-P4 y M3-P5 |
 | `/taller/historial` · `/taller/vehiculos/:id/historial` | Historial clínico: se elige el vehículo por patente y se abre su cronología | MECANICO, ADMIN | M6-P6 |
-| `/taller/asistente` | Asistente IA del taller | MECANICO, ADMIN | **Sin hito asignado** |
 | `/cliente` | Mi panel (en móvil redirige a `/cliente/vehiculos`) | CLIENTE | M3-P6 y M5-P8 |
 | `/cliente/vehiculos` | Mis vehículos | CLIENTE | M3-P6 |
 | `/cliente/turnos` | Mis turnos, con el pedido de turno al lado en escritorio | CLIENTE | M4-P8 |
@@ -477,7 +476,7 @@ Un único marco parametrizado por el rol de la sesión (design-tokens §6): un A
 | `/cliente/asistente` | Asistente IA (triaje y consulta) | CLIENTE | M7-P7 y M8-P3 |
 | `/cliente/cuenta` | Mi cuenta: datos, cambio de contraseña y cierre de sesión | CLIENTE | M2-P5 (mínima) y M3-P6 (DNI) |
 
-`/taller/asistente` figura en el menú de las imágenes, pero ningún prompt del plan la implementa: M7-P7 y M8-P3 sólo cubren `/cliente/asistente`. Hay que decidir qué muestra (o quitarla del menú) antes de M7.
+`/taller/asistente` figuraba en el menú de las imágenes, pero ningún prompt del plan la implementa: M7-P7 y M8-P3 sólo cubren `/cliente/asistente`. Se sacó del menú y del router (M7): no hay ningún requisito del TFI que pida una vista de IA para el taller, y una sección "no disponible" en el menú real no aporta nada. Si en algún momento el equipo quiere que el mecánico vea ahí las conversaciones que el asistente derivó, es una tarea nueva, con su propio ADR si cambia el alcance del agente.
 
 ## 13. Despliegue
 

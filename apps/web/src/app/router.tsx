@@ -27,23 +27,10 @@ import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
 import { MarcoApp } from './layouts/MarcoApp';
 import type { HandleRuta } from './layouts/titulo-de-ruta';
 import { InicioCliente } from './rutas/InicioCliente';
-import { PaginaEnConstruccion, PanelTaller } from './rutas/PaginaEnConstruccion';
+import { PanelTaller } from './rutas/PaginaEnConstruccion';
 import { PaginaNoEncontrada } from './rutas/PaginaNoEncontrada';
 
-// Mapa de rutas por rol de docs/02 §12.1. Cada sección es un placeholder hasta el hito que la implementa.
-
-interface Seccion {
-  path: string;
-  titulo: string;
-  hito: string | null;
-}
-
-const secciones = (lista: Seccion[]): RouteObject[] =>
-  lista.map(({ path, titulo, hito }) => ({
-    path,
-    element: <PaginaEnConstruccion hito={hito} />,
-    handle: { titulo } satisfies HandleRuta,
-  }));
+// Mapa de rutas por rol de docs/02 §12.1.
 
 const panelTaller: RouteObject = {
   index: true,
@@ -146,7 +133,6 @@ export const rutas: RouteObject[] = [
         path: 'presupuestos',
         element: <Navigate to="/taller/ordenes" replace />,
       },
-      ...secciones([{ path: 'asistente', titulo: 'Asistente IA', hito: null }]),
     ],
   ),
   areaDe(
