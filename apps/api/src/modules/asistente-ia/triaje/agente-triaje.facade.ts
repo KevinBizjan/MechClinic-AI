@@ -13,6 +13,7 @@ import type {
   ConversacionesRepository,
   FilaConversacion,
 } from '../conversaciones.repository';
+import { type LlmClient, LlmError, type MensajeHistorial } from '../llm/llm-client';
 import type { FilaMensajeIa, MensajesIaRepository } from '../mensajes-ia.repository';
 import { conversacionAbierta, siguienteEstado } from './domain/conversacion-estados';
 import {
@@ -25,7 +26,6 @@ import {
 import { contieneMontoOPrecio } from './domain/filtro-salida';
 import { aplicarReglasSeguridad, avisoDeSeguridad } from './domain/reglas-seguridad';
 import { crearSalidaTriajeSchema, type SalidaTriaje } from './domain/salida-llm.schema';
-import { type LlmClient, LlmError, type MensajeHistorial } from './llm/llm-client';
 import {
   construirHistorial,
   construirSystemInstruction,

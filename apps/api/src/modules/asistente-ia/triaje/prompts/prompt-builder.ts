@@ -1,5 +1,5 @@
+import type { MensajeHistorial } from '../../llm/llm-client';
 import type { FichaAcumulada } from '../domain/ficha';
-import type { MensajeHistorial } from '../llm/llm-client';
 import { EJEMPLOS_FEW_SHOT, INSTRUCCION_BASE } from './triaje.v1';
 
 export interface SubsistemaTaxonomia {

@@ -1,4 +1,4 @@
-import type { FixtureLlm } from './fake-llm-client';
+import type { FixtureLlm } from '../llm/fake-llm-client';
 
 // Fixtures del FakeLlmClient afinadas al contrato real del triaje (docs/04 §6): las usa `LLM_PROVIDER=fake`
 // (dev sin clave) y los tests de integración de la Facade, 100 % determinista.

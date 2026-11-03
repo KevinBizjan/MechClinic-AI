@@ -4,11 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 import type { Severidad } from '@taller/shared';
 import { getEnv } from '../../../../config/env';
+import { GeminiLlmClient } from '../../llm/gemini-llm-client';
 import { fichaVacia } from '../domain/ficha';
 import { contieneMontoOPrecio } from '../domain/filtro-salida';
 import { aplicarReglasSeguridad } from '../domain/reglas-seguridad';
 import { crearSalidaTriajeSchema } from '../domain/salida-llm.schema';
-import { GeminiLlmClient } from '../llm/gemini-llm-client';
 import { construirSystemInstruction, type SubsistemaTaxonomia } from '../prompts/prompt-builder';
 
 // Evaluación del prompt vigente (docs/04-agente-ia.md §11, M7-P8): corre contra el modelo real, aplica las
