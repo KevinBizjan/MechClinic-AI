@@ -1,3 +1,4 @@
+import { HistorialClinicoPdf } from './historial-clinico.pdf';
 import { OrdenTrabajoPdf } from './orden-trabajo.pdf';
 import { PresupuestoSemaforoPdf } from './presupuesto-semaforo.pdf';
 import type { ReportePdf } from './reporte-pdf';
@@ -16,6 +17,8 @@ export const ReporteFactory = {
         return new PresupuestoSemaforoPdf();
       case 'ORDEN_TRABAJO':
         return new OrdenTrabajoPdf();
+      case 'HISTORIAL_CLINICO':
+        return new HistorialClinicoPdf();
     }
   },
 };

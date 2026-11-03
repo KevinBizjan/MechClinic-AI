@@ -119,3 +119,13 @@ export const ESTADOS_VISIBLES_OT = [
 ] as const;
 export type EstadoVisibleOT = (typeof ESTADOS_VISIBLES_OT)[number];
 export const estadoVisibleOTSchema = z.enum(ESTADOS_VISIBLES_OT);
+
+// No es un pgEnum: `ot_item_adjuntos.tipo` es `text` con un CHECK (docs/03 §3, sección 9).
+export const TIPOS_ADJUNTO = ['FOTO_ANTES', 'FOTO_DESPUES', 'FOTO_PIEZA', 'OTRO'] as const;
+export type TipoAdjunto = (typeof TIPOS_ADJUNTO)[number];
+export const tipoAdjuntoSchema = z.enum(TIPOS_ADJUNTO);
+
+// No es un pgEnum: se calcula contra "hoy" y el km actual (docs/03 §4), nunca se guarda.
+export const ESTADOS_GARANTIA = ['VIGENTE', 'VENCIDA'] as const;
+export type EstadoGarantia = (typeof ESTADOS_GARANTIA)[number];
+export const estadoGarantiaSchema = z.enum(ESTADOS_GARANTIA);

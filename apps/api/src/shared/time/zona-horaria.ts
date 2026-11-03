@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz';
-import { getISODay } from 'date-fns';
+import { addMonths, differenceInCalendarDays, getISODay } from 'date-fns';
 import type { Rango } from './rango';
 
 // Todo helper recibe la zona (`configuracion_taller.zona_horaria`) y el reloj como argumentos: ninguno lee
@@ -42,6 +42,22 @@ function segundosDe(hora: HoraLocal): number {
 export function sumarDias(fecha: FechaLocal, n: number): FechaLocal {
   const { anio, mes, dia } = partesDe(fecha);
   return formatearFecha(new TZDate(anio, mes - 1, dia + n, 'UTC'));
+}
+
+/** Suma `n` meses a una fecha calendario; si el día no existe en el mes de llegada, queda en su último día. */
+export function sumarMeses(fecha: FechaLocal, n: number): FechaLocal {
+  const { anio, mes, dia } = partesDe(fecha);
+  return formatearFecha(addMonths(new TZDate(anio, mes - 1, dia, 'UTC'), n));
+}
+
+/** Días calendario de `desde` a `hasta` (negativo si `hasta` es anterior). */
+export function diferenciaEnDias(desde: FechaLocal, hasta: FechaLocal): number {
+  const a = partesDe(desde);
+  const b = partesDe(hasta);
+  return differenceInCalendarDays(
+    new TZDate(b.anio, b.mes - 1, b.dia, 'UTC'),
+    new TZDate(a.anio, a.mes - 1, a.dia, 'UTC'),
+  );
 }
 
 function formatearFecha(fecha: Date): FechaLocal {

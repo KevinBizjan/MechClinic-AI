@@ -4,6 +4,7 @@ import {
   configuracionTaller,
   conversacionesIa,
   empleados,
+  intervalosMantenimiento,
   ordenesTrabajo,
   otInspeccionesIngreso,
   otItems,
@@ -327,6 +328,17 @@ export async function crearOtItem(datos: Nuevo<typeof otItems> = {}) {
         precioUnitario: '100.00',
         ...datos,
       })
+      .returning(),
+  );
+}
+
+export async function crearIntervalo(datos: Nuevo<typeof intervalosMantenimiento> = {}) {
+  const i = siguiente();
+  const subsistemaId = datos.subsistemaId ?? (await crearSubsistema()).id;
+  return unica(
+    await db
+      .insert(intervalosMantenimiento)
+      .values({ subsistemaId, nombre: `Servicio ${i}`, intervaloKm: 10_000, ...datos })
       .returning(),
   );
 }

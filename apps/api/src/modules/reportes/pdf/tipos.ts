@@ -1,6 +1,7 @@
 import type {
   Criticidad,
   DecisionRenglon,
+  EstadoGarantia,
   EstadoOT,
   EstadoPresupuesto,
   EstadoVisibleOT,
@@ -10,7 +11,7 @@ import type {
 // Contrato del módulo reportes (M5-P9, docs/02 §9.4): lo que cada `ReportePdf<T>` necesita para dibujarse. Los
 // montos y cantidades viajan como string decimal, igual que en el resto de la API (CLAUDE.md §3).
 
-export type TipoReporte = 'PRESUPUESTO' | 'ORDEN_TRABAJO';
+export type TipoReporte = 'PRESUPUESTO' | 'ORDEN_TRABAJO' | 'HISTORIAL_CLINICO';
 
 /** Lo que usa `ReportePdf.encabezado()` (Template Method): común a cualquier tipo de reporte. */
 export interface DatosReporteBase {
@@ -95,4 +96,55 @@ export interface DatosOrdenTrabajoPdf extends DatosReporteBase {
   cliente: ClientePdf;
   items: OtItemPdf[];
   totalGeneral: string;
+}
+
+// --- Historial clínico (M6-P5) ---
+
+export interface ItemHistorialPdf {
+  descripcion: string;
+  tipo: TipoItem;
+  cantidad: string;
+  garantia: {
+    estado: EstadoGarantia;
+    meses: number | null;
+    km: number | null;
+    venceEl: string | null;
+    venceKm: number | null;
+  } | null;
+  totalFotos: number;
+  /** Correcciones posteriores a la entrega, junto al original (H-3). */
+  notasCorreccion: { texto: string; creadaEl: Date }[];
+}
+
+export interface ServicioHistorialPdf {
+  otId: number;
+  entregadoEl: Date;
+  kmIngreso: number;
+  motivoIngreso: string;
+  diagnostico: string | null;
+  observaciones: string | null;
+  /** `null` para un CLIENTE en las OTs anteriores a su titularidad (H-4). */
+  responsable: ClientePdf | null;
+  trabajos: { subsistema: string; items: ItemHistorialPdf[] }[];
+}
+
+export interface ProximoServicioPdf {
+  nombre: string;
+  exacto: boolean;
+  nuncaRegistrado: boolean;
+  vencido: boolean;
+  ultimoKm: number | null;
+  proximoKm: number | null;
+  proximaFecha: string | null;
+  faltanKm: number | null;
+}
+
+export interface DatosHistorialClinicoPdf extends DatosReporteBase {
+  /** Zona del taller: las fechas del documento se leen en hora local, no en la del servidor. */
+  zonaHoraria: string;
+  vehiculo: VehiculoPdf & { anio: number | null };
+  titular: ClientePdf | null;
+  kmActual: number | null;
+  servicios: ServicioHistorialPdf[];
+  proximosServicios: ProximoServicioPdf[];
 }
