@@ -1,6 +1,9 @@
 import {
+  type ConversacionConsultaDTO,
   type ConversacionTriajeDTO,
+  conversacionConsultaSchema,
   conversacionTriajeSchema,
+  type MensajeConsultaInput,
   type MensajeTriajeInput,
 } from '@taller/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +13,7 @@ import { ErrorApi, http } from '@/lib/http';
 
 const claves = {
   conversacion: (id: number | null) => ['asistente', 'conversacion', id] as const,
+  consulta: (id: number | null) => ['asistente', 'consulta', id] as const,
 };
 
 export function useIniciarTriaje() {
@@ -62,6 +66,46 @@ export function useReservarTriaje(id: number | null) {
       if (error instanceof ErrorApi && (error.status === 409 || error.code === 'HORARIO_NO_OFRECIDO')) {
         queryClient.invalidateQueries({ queryKey: claves.conversacion(id) });
       }
+    },
+  });
+}
+
+// Hooks del asistente de consulta (M8-P3, docs/requisitos/04): iniciar y mandar un mensaje. Sólo lectura:
+// a diferencia del triaje, nunca reserva nada.
+
+export function useIniciarConsulta() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vehiculoId?: number) =>
+      http('/asistente/consultas', {
+        method: 'POST',
+        body: { vehiculoId },
+        schema: conversacionConsultaSchema,
+      }),
+    onSuccess: (conversacion) => {
+      queryClient.setQueryData(claves.consulta(conversacion.id), conversacion);
+    },
+  });
+}
+
+export const useConversacionConsulta = (id: number | null) =>
+  useQuery({
+    queryKey: claves.consulta(id),
+    queryFn: () => http(`/asistente/consultas/${id}`, { schema: conversacionConsultaSchema }),
+    enabled: id !== null,
+  });
+
+export function useMandarMensajeConsulta(id: number | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (datos: MensajeConsultaInput) =>
+      http(`/asistente/consultas/${id}/mensajes`, {
+        method: 'POST',
+        body: datos,
+        schema: conversacionConsultaSchema,
+      }),
+    onSuccess: (conversacion: ConversacionConsultaDTO) => {
+      queryClient.setQueryData(claves.consulta(conversacion.id), conversacion);
     },
   });
 }
