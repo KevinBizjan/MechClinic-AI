@@ -1,20 +1,27 @@
 import {
+  adjuntoSchema,
   type CancelarOtInput,
   type EstadoMotorAltaInput,
   estadoMotorSchema,
   type OrdenTrabajoDTO,
   type OtAltaInput,
   ordenTrabajoDetalleSchema,
+  otItemSchema,
+  otItemsSchema,
   type PausarEsperaRepuestosInput,
   paginaOrdenesTrabajoSchema,
   paginaTurnosSchema,
   presupuestoSchema,
+  type TipoAdjunto,
   turnoSchema,
 } from '@taller/shared';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { descargarBlobComoArchivo } from '@/lib/descargas';
 import { hoyEnElTaller } from '@/lib/fechas';
-import { descargarArchivo, http } from '@/lib/http';
+import { descargarArchivo, http, subirArchivo } from '@/lib/http';
+
+const adjuntosSchema = z.array(adjuntoSchema);
 
 // Hooks de órdenes de trabajo (M5-P6, docs/02 §12): tablero, recepción, detalle, comandos y estado del motor.
 
@@ -198,4 +205,69 @@ export function useTriajeDeOrdenes(ordenes: readonly OrdenTrabajoDTO[]): Set<num
   return new Set(
     ordenes.filter((ot) => ot.turnoId !== null && conTriajePorTurno.get(ot.turnoId)).map((ot) => ot.id),
   );
+}
+
+// --- Ítems, observaciones y fotos (M6-P7, docs/requisitos/03 H-2 y H-6) ---
+
+const clavesItems = {
+  items: (otId: number) => ['ordenes', 'items', otId] as const,
+  adjuntos: (otId: number, itemId: number) => ['ordenes', 'items', otId, 'adjuntos', itemId] as const,
+};
+
+/** Los consumos reales de una OT con su subsistema y cuántas fotos tiene cada uno; `editable` sigue a H-2. */
+export const useItemsDeOt = (otId: number) =>
+  useQuery({
+    queryKey: clavesItems.items(otId),
+    queryFn: () => http(`/ordenes-trabajo/${otId}/items`, { schema: otItemsSchema }),
+  });
+
+/** Las fotos de un ítem, con URL firmada de 5 minutos. */
+export const useAdjuntosDeItem = (otId: number, itemId: number) =>
+  useQuery({
+    queryKey: clavesItems.adjuntos(otId, itemId),
+    queryFn: () => http(`/ordenes-trabajo/${otId}/items/${itemId}/adjuntos`, { schema: adjuntosSchema }),
+    staleTime: 4 * 60_000,
+  });
+
+/** Observación del mecánico sobre un ítem (`PATCH`), mientras la OT está abierta. */
+export function useEditarObservaciones() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ otId, itemId, descripcion }: { otId: number; itemId: number; descripcion: string }) =>
+      http(`/ordenes-trabajo/${otId}/items/${itemId}`, {
+        method: 'PATCH',
+        body: { descripcion },
+        schema: otItemSchema,
+      }),
+    onSuccess: (_item, { otId }) => queryClient.invalidateQueries({ queryKey: clavesItems.items(otId) }),
+  });
+}
+
+export interface SubidaDeFoto {
+  otId: number;
+  itemId: number;
+  archivo: Blob;
+  nombre: string;
+  tipo: TipoAdjunto;
+  onProgreso: (fraccion: number) => void;
+}
+
+/** Sube una foto (`multipart`) informando el progreso: la barra de dialogos/fotos-tablet.png. */
+export function useSubirFoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ otId, itemId, archivo, nombre, tipo, onProgreso }: SubidaDeFoto) => {
+      const datos = new FormData();
+      datos.append('tipo', tipo);
+      datos.append('archivo', archivo, nombre);
+      return subirArchivo(`/ordenes-trabajo/${otId}/items/${itemId}/adjuntos`, datos, {
+        schema: adjuntoSchema,
+        onProgreso,
+      });
+    },
+    onSuccess: (_adjunto, { otId, itemId }) => {
+      queryClient.invalidateQueries({ queryKey: clavesItems.items(otId) });
+      queryClient.invalidateQueries({ queryKey: clavesItems.adjuntos(otId, itemId) });
+    },
+  });
 }

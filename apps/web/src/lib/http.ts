@@ -146,3 +146,98 @@ export function refrescarSesion(): Promise<boolean> {
   })();
   return refrescoEnCurso;
 }
+
+interface OpcionesSubida<S extends z.ZodType> {
+  schema?: S;
+  /** Fracción enviada (0 a 1), para la barra de progreso: `fetch` no informa el avance de un envío. */
+  onProgreso?: (fraccion: number) => void;
+  signal?: AbortSignal;
+}
+
+interface RespuestaXhr {
+  status: number;
+  cuerpo: unknown;
+  headers: { requestId: string | null; reintentarEn: string | null };
+}
+
+function enviarFormulario(
+  ruta: string,
+  datos: FormData,
+  { onProgreso, signal }: OpcionesSubida<z.ZodType>,
+): Promise<RespuestaXhr> {
+  return new Promise((resolver, rechazar) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE}${ruta}`);
+    xhr.setRequestHeader('Accept', 'application/json');
+    // Sin Content-Type: el navegador arma el multipart con su boundary.
+    const token = obtenerAccessToken();
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (evento) => {
+      if (evento.lengthComputable) onProgreso?.(evento.loaded / evento.total);
+    };
+    xhr.onload = () => {
+      let cuerpo: unknown = null;
+      try {
+        cuerpo = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        cuerpo = null;
+      }
+      resolver({
+        status: xhr.status,
+        cuerpo,
+        headers: {
+          requestId: xhr.getResponseHeader('X-Request-Id'),
+          reintentarEn: xhr.getResponseHeader('Retry-After'),
+        },
+      });
+    };
+    const sinConexion = () =>
+      rechazar(
+        new ErrorApi(
+          0,
+          'SIN_CONEXION',
+          'No pudimos conectar con el servidor. Revisá tu conexión y reintentá.',
+          null,
+          null,
+          null,
+        ),
+      );
+    xhr.onerror = sinConexion;
+    xhr.onabort = sinConexion;
+    signal?.addEventListener('abort', () => xhr.abort());
+    xhr.send(datos);
+  });
+}
+
+/**
+ * Sube un `FormData` (multipart) con el mismo Bearer y la misma renovación de sesión que `http()`, informando el
+ * progreso. Ante un 401 renueva la sesión y reintenta una sola vez.
+ */
+export async function subirArchivo<S extends z.ZodType = z.ZodUnknown>(
+  ruta: string,
+  datos: FormData,
+  opciones: OpcionesSubida<S> = {},
+): Promise<z.output<S>> {
+  let respuesta = await enviarFormulario(ruta, datos, opciones);
+  if (respuesta.status === 401) {
+    respuesta = (await refrescarSesion()) ? await enviarFormulario(ruta, datos, opciones) : respuesta;
+    if (respuesta.status === 401) limpiarSesion();
+  }
+  if (respuesta.status < 200 || respuesta.status >= 300) {
+    const { code, message, details } = (respuesta.cuerpo ?? {}) as {
+      code?: unknown;
+      message?: unknown;
+      details?: unknown;
+    };
+    const reintentar = Number(respuesta.headers.reintentarEn);
+    throw new ErrorApi(
+      respuesta.status,
+      typeof code === 'string' ? code : 'ERROR_INESPERADO',
+      typeof message === 'string' ? message : 'Ocurrió un error inesperado.',
+      details ?? null,
+      respuesta.headers.requestId,
+      Number.isFinite(reintentar) && reintentar > 0 ? reintentar : null,
+    );
+  }
+  return (opciones.schema ? opciones.schema.parse(respuesta.cuerpo) : respuesta.cuerpo) as z.output<S>;
+}
