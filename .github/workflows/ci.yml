@@ -58,6 +58,14 @@ jobs:
       - name: Validar docker-compose.prod.yml
         run: cp infra/.env.example infra/.env && docker compose -f infra/docker-compose.prod.yml config --quiet
 
+      # Los tests de `test/storage/` hablan con un S3 real (M6-P1, ADR-021). No va como `services:` porque la imagen
+      # necesita el argumento `/data`, que un service container de GitHub no permite pasar: se usa el mismo compose
+      # de desarrollo, que además crea el bucket `adjuntos` con `rustfs-init`.
+      - name: Levantar RustFS (almacenamiento S3 de adjuntos)
+        run: |
+          docker compose up -d --wait rustfs
+          docker compose run --rm rustfs-init
+
       - name: Lint
         run: pnpm lint
 

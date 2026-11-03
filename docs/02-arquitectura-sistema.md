@@ -396,12 +396,13 @@ export const ReporteFactory = {
 | Usuarios | `GET/POST/PATCH /usuarios` · `POST /usuarios/:id/{desactivar,reactivar,restablecer-password}` | ADMIN |
 | Clientes | `GET/POST/PATCH /clientes` · `GET /clientes/:id/vehiculos` | ADMIN, MECANICO (lectura) |
 | Vehículos | `GET/POST/PATCH /vehiculos` · `GET /vehiculos?patente=` · `POST /vehiculos/:id/transferir` | ADMIN; CLIENTE sólo los propios |
-| Historial | `GET /vehiculos/:id/historial` · `GET /vehiculos/:id/historial.pdf` | todos (CLIENTE sólo los propios) |
+| Historial | `GET /vehiculos/:id/historial` · `GET /vehiculos/:id/historial.pdf` · `GET /vehiculos/:id/proximos-servicios` | todos (CLIENTE sólo los propios) |
+| Intervalos de mantenimiento | `GET/POST/PATCH /intervalos-mantenimiento` | ADMIN |
 | Catálogo | `GET /subsistemas` · `GET/POST/PATCH /repuestos` · `GET/PATCH /configuracion` | lectura: autenticado (un CLIENTE ve sólo contacto y reglas de la agenda en `/configuracion`); escritura: ADMIN |
 | Agenda | `GET/POST/PATCH /puestos` · `GET/POST/DELETE /horarios-habiles` · `GET/POST/DELETE /bloqueos` · `POST /bloqueos/vista-previa` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN escribe y lee la configuración; MECANICO la lee (grilla del taller) |
 | Turnos | `GET/POST /turnos` · `GET /turnos/:id` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; MECANICO lee; CLIENTE pide, ve y cancela los propios |
 | Triaje IA | `POST /triaje/conversaciones` · `POST /triaje/conversaciones/:id/mensajes` · `GET /triaje/conversaciones/:id` · `POST /triaje/conversaciones/:id/reserva` | CLIENTE |
-| OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia |
+| OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `GET/POST /ordenes-trabajo/:id/items/:itemId/adjuntos` · `POST /ordenes-trabajo/:id/items/:itemId/notas-correccion` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia; las notas de corrección, sólo ADMIN |
 | Presupuestos | `POST /ordenes-trabajo/:id/presupuestos` · `GET/PATCH /presupuestos/:id` · `…/renglones` · `…/renglones/:id/items` · `POST /presupuestos/:id/{emitir,anular}` · `POST /presupuestos/:id/respuesta` · `GET /presupuestos/:id/pdf` | MECANICO/ADMIN edita; CLIENTE responde |
 | Notificaciones | `GET /notificaciones` (con `meta.noLeidas` para la campana) · `POST /notificaciones/:id/leer` · `POST /notificaciones/leer-todas` | autenticado; siempre las propias |
 
@@ -451,7 +452,7 @@ sequenceDiagram
 
 ### 12.1 Mapa de rutas
 
-Un único marco parametrizado por el rol de la sesión (design-tokens §6): un ADMIN ve su menú también en `/taller/*`. Hasta que llega su hito, cada ruta muestra un placeholder (`apps/web/src/app/router.tsx`).
+Un único marco parametrizado por el rol de la sesión (design-tokens §6): un ADMIN ve su menú también en `/taller/*`. Todas las rutas de M2 a M7 están implementadas (`apps/web/src/app/router.tsx`); sólo falta M8 (modo consulta del asistente).
 
 | Ruta | Pantalla | Roles | Hito |
 |---|---|---|---|
@@ -465,12 +466,12 @@ Un único marco parametrizado por el rol de la sesión (design-tokens §6): un A
 | `/taller/ordenes` · `/taller/ordenes/:id` | Tablero y detalle de órdenes | MECANICO, ADMIN | M5-P6 |
 | `/taller/presupuestos` | Editor de presupuestos | MECANICO, ADMIN | M5-P7 |
 | `/taller/clientes` · `/taller/vehiculos/:id` | Clientes y vehículos (el menú lo muestra sólo al ADMIN) | ADMIN; MECANICO lectura | M3-P4 y M3-P5 |
-| `/taller/historial` | Historial clínico | MECANICO, ADMIN | M6-P6 |
+| `/taller/historial` · `/taller/vehiculos/:id/historial` | Historial clínico: se elige el vehículo por patente y se abre su cronología | MECANICO, ADMIN | M6-P6 |
 | `/cliente` | Mi panel (en móvil redirige a `/cliente/vehiculos`) | CLIENTE | M3-P6 y M5-P8 |
 | `/cliente/vehiculos` | Mis vehículos | CLIENTE | M3-P6 |
 | `/cliente/turnos` | Mis turnos, con el pedido de turno al lado en escritorio | CLIENTE | M4-P8 |
 | `/cliente/turnos/nuevo` | Pedir turno sin asistente, en su propia pantalla (celular; en escritorio lleva a `/cliente/turnos`) | CLIENTE | M4-P8 |
-| `/cliente/presupuestos` · `/cliente/historial` | Presupuestos e historial propios | CLIENTE | M5-P8 · M6-P6 |
+| `/cliente/presupuestos` · `/cliente/historial` · `/cliente/vehiculos/:id/historial` | Presupuestos e historial propios (con selector si tiene más de un vehículo) | CLIENTE | M5-P8 · M6-P6 |
 | `/avisos` | Notificaciones, para el celular (en escritorio las abre la campana del header) | ADMIN, MECANICO, CLIENTE | M4-P8 |
 | `/cliente/asistente` | Asistente IA (triaje y consulta) | CLIENTE | M7-P7 y M8-P3 |
 | `/cliente/cuenta` | Mi cuenta: datos, cambio de contraseña y cierre de sesión | CLIENTE | M2-P5 (mínima) y M3-P6 (DNI) |

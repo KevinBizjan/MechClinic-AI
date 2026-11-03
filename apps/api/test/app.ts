@@ -4,6 +4,7 @@ import { getEnv } from '../src/config/env';
 import { type Contenedor, crearContenedor } from '../src/container';
 import type { Mailer } from '../src/modules/notificaciones/mailer';
 import type { EventBus } from '../src/shared/events';
+import { MemoryStorageClient, type StorageClient } from '../src/shared/storage';
 import { MailerEnMemoria } from './correo';
 
 const buses: EventBus[] = [];
@@ -12,8 +13,18 @@ const buses: EventBus[] = [];
  * Contenedor real contra `taller_test`, con el correo en memoria: ningún test necesita un servidor SMTP. Se anota su
  * bus para poder esperar los avisos en vuelo al terminar cada test (`esperarAvisosPendientes`).
  */
-export function contenedorDeTest(reloj?: () => Date, mailer: Mailer = new MailerEnMemoria()): Contenedor {
-  const contenedor = crearContenedor({ env: getEnv(), logger: pino({ level: 'silent' }), reloj, mailer });
+export function contenedorDeTest(
+  reloj?: () => Date,
+  mailer: Mailer = new MailerEnMemoria(),
+  storage: StorageClient = new MemoryStorageClient(),
+): Contenedor {
+  const contenedor = crearContenedor({
+    env: getEnv(),
+    logger: pino({ level: 'silent' }),
+    reloj,
+    mailer,
+    storage,
+  });
   buses.push(contenedor.eventos);
   return contenedor;
 }
@@ -38,8 +49,11 @@ export function appDeTest(cambios: Partial<Contenedor> = {}, reloj?: () => Date)
  * Lo mismo, pero devolviendo el contenedor y el correo para poder esperar los avisos (`contenedor.eventos.vaciar()`)
  * y mirar qué se envió.
  */
-export function entornoDeTest(reloj?: () => Date) {
+export function entornoDeTest(
+  reloj?: () => Date,
+  storage: MemoryStorageClient = new MemoryStorageClient(reloj),
+) {
   const correos = new MailerEnMemoria();
-  const contenedor = contenedorDeTest(reloj, correos);
-  return { app: crearApp(contenedor), contenedor, correos };
+  const contenedor = contenedorDeTest(reloj, correos, storage);
+  return { app: crearApp(contenedor), contenedor, correos, storage };
 }

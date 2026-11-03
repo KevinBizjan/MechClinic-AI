@@ -1,5 +1,5 @@
 import type { EstadoOT, OrdenTrabajoDetalleDTO, OtHistorialEstadoDTO } from '@taller/shared';
-import { Car, ClipboardList, Download, Hourglass, Loader2, Sparkles, X } from 'lucide-react';
+import { Camera, Car, ClipboardList, Download, Hourglass, Loader2, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -23,12 +23,14 @@ import {
   useDescargarOtPdf,
   useEntregarOt,
   useFinalizarOt,
+  useItemsDeOt,
   useOrdenTrabajo,
   useReanudarOt,
 } from '../api';
 import { DialogoCancelarOt } from './DialogoCancelarOt';
 import { DialogoPausarEsperaRepuestos } from './DialogoPausarEsperaRepuestos';
 import { EstadoDelMotor } from './EstadoDelMotor';
+import { FotosDelItem } from './FotosDelItem';
 
 interface ModalDetalleOtProps {
   /** `null` con el modal cerrado. */
@@ -385,7 +387,11 @@ function PestanaTriajeIA({ turnoId }: { turnoId: number | null }) {
   );
 }
 
+const ETIQUETA_TIPO_CONSUMO = { REPUESTO: 'Repuesto', MANO_OBRA: 'Mano de obra' } as const;
+
 function PestanaConsumos({ ot }: { ot: OrdenTrabajoDetalleDTO }) {
+  const items = useItemsDeOt(ot.id);
+  const [fotosDe, setFotosDe] = useState<number | null>(null);
   const espera =
     ot.estadoVisible === 'ESPERA_REPUESTOS'
       ? [...ot.historialEstados].reverse().find((e) => e.estadoNuevo === 'ESPERA_REPUESTOS')
@@ -402,11 +408,73 @@ function PestanaConsumos({ ot }: { ot: OrdenTrabajoDetalleDTO }) {
           </p>
         </div>
       )}
-      <EstadoVacio
-        icono={ClipboardList}
-        titulo="Sin consumos cargados"
-        texto="Los repuestos y la mano de obra que se usan en la reparación se cargan desde el presupuesto aprobado."
-      />
+      {items.isPending && <Skeleton className="h-40 rounded-card" />}
+      {items.isError && (
+        <p role="alert" className="text-[13px] text-ink-2">
+          No pudimos cargar los consumos de la orden.{' '}
+          <button
+            type="button"
+            className="font-medium text-brand-ink underline"
+            onClick={() => items.refetch()}
+          >
+            Reintentar
+          </button>
+        </p>
+      )}
+      {items.isSuccess && items.data.items.length === 0 && (
+        <EstadoVacio
+          icono={ClipboardList}
+          titulo="Sin consumos cargados"
+          texto="Los repuestos y la mano de obra que se usan en la reparación se cargan desde el presupuesto aprobado."
+        />
+      )}
+      {items.isSuccess && items.data.items.length > 0 && (
+        <div className="overflow-hidden rounded-card border border-line">
+          <table className="w-full text-left text-[13.5px]">
+            <thead className="bg-surface-2 text-[12px] font-bold text-ink-2">
+              <tr>
+                <th scope="col" className="px-4 py-3">
+                  Detalle
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Tipo
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Cant.
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  Fotos
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.data.items.map((item) => (
+                <tr key={item.id} className="border-t border-line-soft">
+                  <td className="px-4 py-3 text-ink">{item.descripcion}</td>
+                  <td className="px-4 py-3 text-ink-2">{ETIQUETA_TIPO_CONSUMO[item.tipo]}</td>
+                  <td className="px-4 py-3 text-right font-mono text-ink">
+                    {Number(item.cantidad).toLocaleString('es-AR')}
+                    {item.tipo === 'MANO_OBRA' ? ' h' : ''}
+                  </td>
+                  <td className="px-4 py-2 text-right">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Fotos y observaciones de ${item.descripcion}`}
+                      onClick={() => setFotosDe(item.id)}
+                    >
+                      <Camera aria-hidden="true" />
+                      {item.adjuntosCount}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <FotosDelItem ot={ot} itemInicial={fotosDe} onCerrar={() => setFotosDe(null)} />
     </div>
   );
 }

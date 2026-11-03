@@ -29,6 +29,7 @@ services:
       dockerfile: apps/web/Dockerfile
     environment:
       SITIO: ${SITIO:-http://localhost}
+      ORIGEN_ALMACENAMIENTO: ${ORIGEN_ALMACENAMIENTO:-}
     ports:
       - "80:80"
       - "443:443"

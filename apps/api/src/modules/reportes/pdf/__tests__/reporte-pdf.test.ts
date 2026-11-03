@@ -1,10 +1,16 @@
 import { PassThrough } from 'node:stream';
 import { PDFParse } from 'pdf-parse';
 import { describe, expect, it } from 'vitest';
+import { HistorialClinicoPdf } from '../historial-clinico.pdf';
 import { OrdenTrabajoPdf } from '../orden-trabajo.pdf';
 import { PresupuestoSemaforoPdf } from '../presupuesto-semaforo.pdf';
 import { ReporteFactory } from '../reporte-factory';
-import type { DatosOrdenTrabajoPdf, DatosPresupuestoPdf } from '../tipos';
+import type {
+  DatosHistorialClinicoPdf,
+  DatosOrdenTrabajoPdf,
+  DatosPresupuestoPdf,
+  ServicioHistorialPdf,
+} from '../tipos';
 
 // Lógica pura (sin base de datos, M5-P9 docs/02 §9.4): el Factory Method instancia la clase correcta y el
 // Template Method (encabezado → cuerpo → pie) produce un PDF real (PDFKit) para cualquier combinación de datos.
@@ -144,6 +150,99 @@ async function generarComoTexto<T>(
   }
 }
 
+const SERVICIO_PDF: ServicioHistorialPdf = {
+  otId: 118,
+  entregadoEl: new Date('2026-07-02T15:00:00Z'),
+  kmIngreso: 113_000,
+  motivoIngreso: 'Service programado',
+  diagnostico: 'Sin novedades en la inspección de 30 puntos.',
+  observaciones: null,
+  responsable: { nombre: 'Marcos', apellido: 'Ledesma' },
+  trabajos: [
+    {
+      subsistema: 'Mantenimiento',
+      items: [
+        {
+          descripcion: 'Aceite 5W-30 sintético (4 L)',
+          tipo: 'REPUESTO',
+          cantidad: '1.00',
+          garantia: { estado: 'VIGENTE', meses: 6, km: 10_000, venceEl: '2027-01-02', venceKm: 123_000 },
+          totalFotos: 2,
+          notasCorreccion: [{ texto: 'Eran 4,5 litros.', creadaEl: new Date('2026-07-10T15:00:00Z') }],
+        },
+      ],
+    },
+  ],
+};
+
+const DATOS_HISTORIAL: DatosHistorialClinicoPdf = {
+  taller: TALLER,
+  titulo: 'Historial clínico',
+  subtitulo: 'Volkswagen Gol Trend · AB123CD',
+  generadoEl: new Date('2026-09-15T13:00:00Z'),
+  zonaHoraria: 'America/Argentina/Buenos_Aires',
+  vehiculo: { patente: 'AB123CD', marca: 'Volkswagen', modelo: 'Gol Trend', anio: 2017 },
+  titular: { nombre: 'Marcos', apellido: 'Ledesma' },
+  kmActual: 118_500,
+  servicios: [
+    SERVICIO_PDF,
+    {
+      ...SERVICIO_PDF,
+      otId: 89,
+      entregadoEl: new Date('2025-03-14T15:00:00Z'),
+      kmIngreso: 62_400,
+      responsable: null,
+      trabajos: [
+        {
+          subsistema: 'Motor',
+          items: [
+            {
+              descripcion: 'Kit de distribución',
+              tipo: 'REPUESTO',
+              cantidad: '1.00',
+              garantia: { estado: 'VENCIDA', meses: 12, km: null, venceEl: '2026-03-14', venceKm: null },
+              totalFotos: 0,
+              notasCorreccion: [],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  proximosServicios: [
+    {
+      nombre: 'Correa de distribución',
+      exacto: true,
+      nuncaRegistrado: false,
+      vencido: false,
+      ultimoKm: 62_400,
+      proximoKm: 122_400,
+      proximaFecha: '2029-03-14',
+      faltanKm: 3_900,
+    },
+    {
+      nombre: 'Líquido de frenos',
+      exacto: false,
+      nuncaRegistrado: true,
+      vencido: false,
+      ultimoKm: null,
+      proximoKm: null,
+      proximaFecha: null,
+      faltanKm: null,
+    },
+    {
+      nombre: 'Service de aceite',
+      exacto: false,
+      nuncaRegistrado: false,
+      vencido: true,
+      ultimoKm: 100_000,
+      proximoKm: 110_000,
+      proximaFecha: null,
+      faltanKm: -8_500,
+    },
+  ],
+};
+
 describe('ReporteFactory', () => {
   it('instancia PresupuestoSemaforoPdf para PRESUPUESTO', () => {
     expect(ReporteFactory.crear('PRESUPUESTO')).toBeInstanceOf(PresupuestoSemaforoPdf);
@@ -151,6 +250,10 @@ describe('ReporteFactory', () => {
 
   it('instancia OrdenTrabajoPdf para ORDEN_TRABAJO', () => {
     expect(ReporteFactory.crear('ORDEN_TRABAJO')).toBeInstanceOf(OrdenTrabajoPdf);
+  });
+
+  it('instancia HistorialClinicoPdf para HISTORIAL_CLINICO', () => {
+    expect(ReporteFactory.crear('HISTORIAL_CLINICO')).toBeInstanceOf(HistorialClinicoPdf);
   });
 });
 
@@ -198,5 +301,77 @@ describe('OrdenTrabajoPdf (Template Method)', () => {
     expect(buffer.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     const texto = await generarComoTexto(new OrdenTrabajoPdf(), sinItems);
     expect(texto).toContain('Todavía no se cargaron consumos en esta orden.');
+  });
+});
+
+describe('HistorialClinicoPdf (Template Method)', () => {
+  it('trae los datos del vehículo y cada servicio con su km, fecha en hora del taller y garantía', async () => {
+    const buffer = await generarComoBuffer(new HistorialClinicoPdf(), DATOS_HISTORIAL);
+    expect(buffer.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    const texto = await generarComoTexto(new HistorialClinicoPdf(), DATOS_HISTORIAL);
+
+    expect(texto).toContain('Historial clínico');
+    expect(texto).toContain('Volkswagen Gol Trend 2017 · AB123CD');
+    expect(texto).toContain('Titular: Marcos Ledesma');
+    expect(texto).toContain('Kilometraje actual: 118.500 km');
+    expect(texto).toContain('2 servicios registrados');
+    expect(texto).toContain('02/07/2026 · 113.000 km · OT-000118');
+    expect(texto).toContain('14/03/2025 · 62.400 km · OT-000089');
+    expect(texto).toContain('Mantenimiento');
+    expect(texto).toContain('Garantía vigente: 6 meses / 10.000 km · hasta el 02/01/2027');
+    expect(texto).toContain('Garantía vencida: 12 meses · hasta el 14/03/2026');
+    expect(texto).toContain('2 fotos adjuntas');
+    expect(texto).toContain('Nota de corrección (10/07/2026): Eran 4,5 litros.');
+  });
+
+  it('sin responsable (H-4) no imprime la línea; con responsable sí', async () => {
+    const texto = await generarComoTexto(new HistorialClinicoPdf(), DATOS_HISTORIAL);
+    expect(texto.match(/Responsable:/g)).toHaveLength(1);
+    expect(texto).toContain('Responsable: Marcos Ledesma');
+  });
+
+  it('lista los próximos servicios: faltante, vencido, nunca registrado y aproximado', async () => {
+    const texto = await generarComoTexto(new HistorialClinicoPdf(), DATOS_HISTORIAL);
+
+    expect(texto).toContain('Próximos servicios');
+    expect(texto).toContain('Correa de distribución');
+    expect(texto).toContain('faltan 3.900 km');
+    expect(texto).toContain('VENCIDO');
+    expect(texto).toContain('nunca registrado');
+    expect(texto).toContain('(aproximado)');
+  });
+
+  it('no revienta sin servicios ni intervalos', async () => {
+    const vacio: DatosHistorialClinicoPdf = {
+      ...DATOS_HISTORIAL,
+      servicios: [],
+      proximosServicios: [],
+      kmActual: null,
+      titular: null,
+    };
+    const texto = await generarComoTexto(new HistorialClinicoPdf(), vacio);
+
+    expect(texto).toContain('Todavía no hay servicios entregados.');
+    expect(texto).toContain('Sin intervalos cargados por el taller: no hay sugerencias.');
+  });
+
+  it('con muchos servicios pasa a una página nueva sin cortar un servicio por la mitad', async () => {
+    const muchos: DatosHistorialClinicoPdf = {
+      ...DATOS_HISTORIAL,
+      servicios: Array.from({ length: 25 }, (_, i) => ({
+        ...SERVICIO_PDF,
+        otId: i + 1,
+        kmIngreso: 1_000 * (i + 1),
+      })),
+    };
+    const buffer = await generarComoBuffer(new HistorialClinicoPdf(), muchos);
+    const parser = new PDFParse({ data: buffer });
+    try {
+      const resultado = await parser.getText();
+      expect(resultado.total).toBeGreaterThan(1);
+      expect(resultado.text).toContain('OT-000025');
+    } finally {
+      await parser.destroy();
+    }
   });
 });

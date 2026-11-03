@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   diaIsoDeSemana,
   diasEntre,
+  diferenciaEnDias,
   fechaLocalDe,
   finDelDia,
   inicioDelDia,
@@ -10,6 +11,7 @@ import {
   redondearInstanteArriba,
   redondearMinutosArriba,
   sumarDias,
+  sumarMeses,
 } from '../zona-horaria';
 
 const BA = 'America/Argentina/Buenos_Aires';
@@ -225,5 +227,25 @@ describe('redondearInstanteArriba', () => {
     const redondeado = redondearInstanteArriba(new Date('2026-09-26T12:00:00Z'), 30, KATMANDU);
     // 12:00 UTC son las 17:45 locales; la marca siguiente son las 18:00 locales = 12:15 UTC.
     expect(iso(redondeado)).toBe('2026-09-26T12:15:00.000Z');
+  });
+});
+
+describe('sumarMeses', () => {
+  it('suma meses calendario y cruza el año', () => {
+    expect(sumarMeses('2023-09-20', 12)).toBe('2024-09-20');
+    expect(sumarMeses('2026-11-15', 3)).toBe('2027-02-15');
+  });
+
+  it('si el día no existe en el mes de llegada, queda en su último día', () => {
+    expect(sumarMeses('2023-01-31', 1)).toBe('2023-02-28');
+    expect(sumarMeses('2024-02-29', 12)).toBe('2025-02-28');
+  });
+});
+
+describe('diferenciaEnDias', () => {
+  it('cuenta días calendario, con signo', () => {
+    expect(diferenciaEnDias('2026-09-30', '2026-10-03')).toBe(3);
+    expect(diferenciaEnDias('2026-10-03', '2026-09-30')).toBe(-3);
+    expect(diferenciaEnDias('2026-10-03', '2026-10-03')).toBe(0);
   });
 });

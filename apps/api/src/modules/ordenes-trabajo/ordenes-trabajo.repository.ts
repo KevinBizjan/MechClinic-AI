@@ -78,6 +78,15 @@ export class OrdenesTrabajoRepository {
       .orderBy(asc(otHistorialEstados.creadoEn), asc(otHistorialEstados.id));
   }
 
+  /** OTs `ENTREGADO` del vehículo, de la entrega más reciente a la más antigua (H-1 de docs/requisitos/03). */
+  async entregadasDeVehiculo(vehiculoId: number, ex: DbExecutor = this.db): Promise<FilaOT[]> {
+    return ex
+      .select()
+      .from(ordenesTrabajo)
+      .where(and(eq(ordenesTrabajo.vehiculoId, vehiculoId), eq(ordenesTrabajo.estado, 'ENTREGADO')))
+      .orderBy(desc(ordenesTrabajo.entregadoEn), desc(ordenesTrabajo.id));
+  }
+
   /** `max(km_ingreso)` del vehículo: el km actual es derivado, nunca se guarda (docs/03 §4, ADR-009). */
   async ultimoKmDe(vehiculoId: number, ex: DbExecutor = this.db): Promise<number | null> {
     const [fila] = await ex
