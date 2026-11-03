@@ -9,10 +9,12 @@ import { crearRutasTurnos } from './modules/agenda/turnos.routes';
 import { crearRutasTriaje } from './modules/asistente-ia/triaje/triaje.routes';
 import { crearRutasAuth } from './modules/auth/auth.routes';
 import { crearRutasConfiguracion } from './modules/catalogo/configuracion.routes';
+import { crearRutasIntervalos } from './modules/catalogo/intervalos.routes';
 import { crearRutasRepuestos } from './modules/catalogo/repuestos.routes';
 import { crearRutasSubsistemas } from './modules/catalogo/subsistemas.routes';
 import { crearRutasClientes } from './modules/clientes-vehiculos/clientes.routes';
 import { crearRutasVehiculos } from './modules/clientes-vehiculos/vehiculos.routes';
+import { crearRutasHistorial } from './modules/historial/historial.routes';
 import { crearRutasNotificaciones } from './modules/notificaciones/notificaciones.routes';
 import { crearRutasOrdenesTrabajo } from './modules/ordenes-trabajo/ordenes-trabajo.routes';
 import { crearRutasPresupuestos } from './modules/presupuestos/presupuestos.routes';
@@ -39,6 +41,8 @@ export function crearApp(contenedor: Contenedor): Express {
   v1.use('/auth', crearRutasAuth(contenedor.authController, contenedor.authenticate));
   v1.use('/usuarios', crearRutasUsuarios(contenedor.usuariosController, contenedor.authenticate));
   v1.use('/clientes', crearRutasClientes(contenedor.clientesController, contenedor.authenticate));
+  // Antes que el router de vehículos: ése termina en un requireRole('ADMIN') que bloquearía las rutas de historial.
+  v1.use('/vehiculos', crearRutasHistorial(contenedor.historialController, contenedor.authenticate));
   v1.use('/vehiculos', crearRutasVehiculos(contenedor.vehiculosController, contenedor.authenticate));
   v1.use(
     '/configuracion',
@@ -53,6 +57,10 @@ export function crearApp(contenedor: Contenedor): Express {
   v1.use('/subsistemas', crearRutasSubsistemas(contenedor.subsistemasController, contenedor.authenticate));
   v1.use('/repuestos', crearRutasRepuestos(contenedor.repuestosController, contenedor.authenticate));
   v1.use(
+    '/intervalos-mantenimiento',
+    crearRutasIntervalos(contenedor.intervalosController, contenedor.authenticate),
+  );
+  v1.use(
     '/disponibilidad',
     crearRutasDisponibilidad(contenedor.disponibilidadController, contenedor.authenticate),
   );
@@ -63,7 +71,11 @@ export function crearApp(contenedor: Contenedor): Express {
   );
   v1.use(
     '/ordenes-trabajo',
-    crearRutasOrdenesTrabajo(contenedor.ordenesTrabajoController, contenedor.authenticate),
+    crearRutasOrdenesTrabajo(
+      contenedor.ordenesTrabajoController,
+      contenedor.otItemsController,
+      contenedor.authenticate,
+    ),
   );
   v1.use('/presupuestos', crearRutasPresupuestos(contenedor.presupuestosController, contenedor.authenticate));
   v1.use('/triaje/conversaciones', crearRutasTriaje(contenedor.triajeController, contenedor.authenticate));

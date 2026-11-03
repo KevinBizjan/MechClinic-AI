@@ -6,7 +6,13 @@ import { PaginaAsistente } from '@/features/asistente/pages/PaginaAsistente';
 import { PaginaIngreso } from '@/features/auth/pages/PaginaIngreso';
 import { PaginaMiCuenta } from '@/features/auth/pages/PaginaMiCuenta';
 import { PaginaRegistro } from '@/features/auth/pages/PaginaRegistro';
+import { PaginaIntervalos } from '@/features/catalogo/pages/PaginaIntervalos';
 import { PaginaClientes } from '@/features/clientes/pages/PaginaClientes';
+import {
+  PaginaHistorialCliente,
+  PaginaHistorialTaller,
+  PaginaHistorialVehiculo,
+} from '@/features/historial/pages/PaginaHistorial';
 import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
 import { PaginaMisOrdenes } from '@/features/ordenes/pages/PaginaMisOrdenes';
 import { PaginaOrdenes } from '@/features/ordenes/pages/PaginaOrdenes';
@@ -82,7 +88,11 @@ export const rutas: RouteObject[] = [
         element: <PaginaConfigAgenda />,
         handle: { titulo: 'Agenda y horarios' } satisfies HandleRuta,
       },
-      ...secciones([{ path: 'catalogo/intervalos', titulo: 'Intervalos de servicio', hito: 'M6-P7' }]),
+      {
+        path: 'catalogo/intervalos',
+        element: <PaginaIntervalos />,
+        handle: { titulo: 'Intervalos de servicio' } satisfies HandleRuta,
+      },
     ],
   ),
   areaDe(
@@ -106,6 +116,16 @@ export const rutas: RouteObject[] = [
         handle: { titulo: 'Ficha del vehículo' } satisfies HandleRuta,
       },
       {
+        path: 'vehiculos/:id/historial',
+        element: <PaginaHistorialVehiculo />,
+        handle: { titulo: 'Historial clínico', volver: '/taller/historial' } satisfies HandleRuta,
+      },
+      {
+        path: 'historial',
+        element: <PaginaHistorialTaller />,
+        handle: { titulo: 'Historial clínico' } satisfies HandleRuta,
+      },
+      {
         path: 'agenda',
         element: <PaginaAgenda />,
         handle: { titulo: 'Agenda y puestos' } satisfies HandleRuta,
@@ -126,10 +146,7 @@ export const rutas: RouteObject[] = [
         path: 'presupuestos',
         element: <Navigate to="/taller/ordenes" replace />,
       },
-      ...secciones([
-        { path: 'historial', titulo: 'Historial clínico', hito: 'M6-P6' },
-        { path: 'asistente', titulo: 'Asistente IA', hito: null },
-      ]),
+      ...secciones([{ path: 'asistente', titulo: 'Asistente IA', hito: null }]),
     ],
   ),
   areaDe(
@@ -146,6 +163,16 @@ export const rutas: RouteObject[] = [
         path: 'vehiculos/:id',
         element: <PaginaFichaVehiculo />,
         handle: { titulo: 'Mi vehículo', volver: '/cliente/vehiculos' } satisfies HandleRuta,
+      },
+      {
+        path: 'vehiculos/:id/historial',
+        element: <PaginaHistorialVehiculo />,
+        handle: { titulo: 'Historial clínico', volver: '/cliente/vehiculos' } satisfies HandleRuta,
+      },
+      {
+        path: 'historial',
+        element: <PaginaHistorialCliente />,
+        handle: { titulo: 'Mi historial clínico' } satisfies HandleRuta,
       },
       {
         path: 'cuenta',
@@ -183,7 +210,6 @@ export const rutas: RouteObject[] = [
         element: <PaginaAsistente />,
         handle: { titulo: 'Asistente IA' } satisfies HandleRuta,
       },
-      ...secciones([{ path: 'historial', titulo: 'Mi historial clínico', hito: 'M6-P6' }]),
     ],
   ),
   // Las notificaciones son de cualquier rol: en el celular la campana lleva acá; en escritorio abre un panel.

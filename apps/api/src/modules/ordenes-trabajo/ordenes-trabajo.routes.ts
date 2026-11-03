@@ -1,15 +1,22 @@
 import {
+  adjuntoAltaSchema,
   cancelarOtSchema,
   estadoMotorAltaSchema,
   idParamsSchema,
+  itemObservacionesSchema,
   listarOrdenesTrabajoQuerySchema,
+  notaCorreccionAltaSchema,
   otAltaSchema,
+  otItemParamsSchema,
   pausarEsperaRepuestosSchema,
 } from '@taller/shared';
 import { type RequestHandler, Router } from 'express';
 import { requireRole } from '../../shared/http/autenticacion';
+import { subidaDeArchivo } from '../../shared/http/subida-archivos';
 import { validate } from '../../shared/http/validate';
+import { TAMANIO_MAXIMO_ADJUNTO_BYTES, TIPOS_IMAGEN_PERMITIDOS } from './domain/imagenes';
 import type { OrdenesTrabajoController } from './ordenes-trabajo.controller';
+import type { OtItemsController } from './ot-items.controller';
 
 /**
  * /api/v1/ordenes-trabajo (docs/requisitos/02 §3): el detalle por id y el listado los puede pedir cualquier rol
@@ -26,6 +33,7 @@ import type { OrdenesTrabajoController } from './ordenes-trabajo.controller';
  */
 export function crearRutasOrdenesTrabajo(
   controller: OrdenesTrabajoController,
+  itemsController: OtItemsController,
   authenticate: RequestHandler,
 ): Router {
   const router = Router();
@@ -37,8 +45,44 @@ export function crearRutasOrdenesTrabajo(
   // Tablero del taller o "mis órdenes" del cliente, según el rol (lo decide el servicio).
   router.get('/', validate({ query: listarOrdenesTrabajoQuerySchema }), controller.listar);
 
+  // Ítems, fotos y notas de corrección (M6-P2, docs/requisitos/03 §2). Leerlos lo puede hacer cualquier rol con la
+  // propiedad que valida el servicio; subir fotos y editar observaciones es del taller; las notas, sólo del ADMIN.
+  router.get('/:id/items', validate({ params: idParamsSchema }), itemsController.listar);
+  router.get(
+    '/:id/items/:itemId/adjuntos',
+    validate({ params: otItemParamsSchema }),
+    itemsController.listarAdjuntos,
+  );
+
+  router.use('/:id/items/:itemId/notas-correccion', requireRole('ADMIN'));
+  router.post(
+    '/:id/items/:itemId/notas-correccion',
+    validate({ params: otItemParamsSchema, body: notaCorreccionAltaSchema }),
+    itemsController.agregarNotaCorreccion,
+  );
+
   const soloTaller = Router();
   soloTaller.use(requireRole('ADMIN', 'MECANICO'));
+  soloTaller.patch(
+    '/:id/items/:itemId',
+    validate({ params: otItemParamsSchema, body: itemObservacionesSchema }),
+    itemsController.editarObservaciones,
+  );
+  // multer va antes que validate: es quien llena `req.body` con los campos de texto del multipart. Va en su propio
+  // `.use` (y no en la misma llamada que validate) por la inferencia de sobrecargas de Express.
+  soloTaller.use(
+    '/:id/items/:itemId/adjuntos',
+    subidaDeArchivo({
+      campo: 'archivo',
+      tiposPermitidos: TIPOS_IMAGEN_PERMITIDOS,
+      maxBytes: TAMANIO_MAXIMO_ADJUNTO_BYTES,
+    }),
+  );
+  soloTaller.post(
+    '/:id/items/:itemId/adjuntos',
+    validate({ params: otItemParamsSchema, body: adjuntoAltaSchema }),
+    itemsController.subirAdjunto,
+  );
   soloTaller.put(
     '/:id/estado-motor',
     validate({ params: idParamsSchema, body: estadoMotorAltaSchema }),

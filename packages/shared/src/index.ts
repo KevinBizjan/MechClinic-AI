@@ -6,6 +6,8 @@ export * from './schemas/catalogo';
 export * from './schemas/clientes';
 export * from './schemas/comun';
 export * from './schemas/configuracion';
+export * from './schemas/historial';
+export * from './schemas/intervalos';
 export * from './schemas/notificaciones';
 export * from './schemas/ordenes-trabajo';
 export * from './schemas/presupuestos';

@@ -41,7 +41,7 @@ Los hace quien tiene las cuentas (Kevin, `docs/plan/README.md` §6).
    - `SITIO` y `APP_URL` con el dominio.
    - `JWT_ACCESS_SECRET` con `openssl rand -hex 32`.
    - `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` para crear el primer administrador.
-   - `GEMINI_*` y `S3_*`: `env.ts` las exige en production; hasta M6 y M7 pueden quedar con los valores provisorios de la plantilla.
+   - `GEMINI_*` y `S3_*`: `env.ts` las exige en production. `S3_*` (Supabase Storage) son las claves del bucket `adjuntos` desde M6; `ORIGEN_ALMACENAMIENTO` es su origen (`https://<proyecto>.supabase.co`) y va en la CSP de Caddy para que las fotos se vean.
 4. Si el repo de GHCR es privado: `docker login ghcr.io` con un token con permiso `read:packages`.
 
 ### 4. DNS

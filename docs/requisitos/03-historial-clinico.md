@@ -53,6 +53,10 @@ CREATE INDEX ix_ot_item_adjuntos_item ON ot_item_adjuntos (ot_item_id);
 | Subir foto a un ítem | `POST /ordenes-trabajo/:otId/items/:itemId/adjuntos` (multipart) | ADMIN, MECANICO |
 | Listar/ver fotos de un ítem | `GET /ordenes-trabajo/:otId/items/:itemId/adjuntos` | según propiedad |
 | Agregar nota de corrección post-entrega | `POST /ordenes-trabajo/:otId/items/:itemId/notas-correccion` | ADMIN |
+| Ítems de una OT, con sus fotos contadas (para la pantalla de fotos) | `GET /ordenes-trabajo/:otId/items` | según propiedad |
+| Catálogo de intervalos | `GET/POST/PATCH /intervalos-mantenimiento` | ADMIN |
+
+**Cómo responde cada regla** (M6): archivo de más de 5 MB → 413 `ARCHIVO_DEMASIADO_GRANDE`; tipo que no es JPEG, PNG ni WebP, por lo que declara o por sus primeros bytes → 415 `TIPO_ARCHIVO_NO_PERMITIDO`; la 11.ª foto de un ítem → 422 `LIMITE_ADJUNTOS`; OT entregada o cancelada → 409 `OT_ENTREGADA` / `OT_CANCELADA`; nota de corrección sobre una OT todavía abierta → 409 `OT_NO_ENTREGADA`. Las URLs de las fotos son firmadas y duran 5 minutos. `GET /vehiculos/:id/historial` devuelve las OT de la más reciente a la más antigua; se arma desde las OT `ENTREGADO` (H-1) y no desde la vista `v_historial_clinico`, que no trae el id del ítem ni el subsistema que hacen falta para las fotos y las notas.
 
 ## 3. Cálculo de "próximos servicios" (servicios recurrentes por km/tiempo)
 

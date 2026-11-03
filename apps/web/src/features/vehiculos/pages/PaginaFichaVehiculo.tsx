@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Car, Pencil } from 'lucide-react';
+import { ArrowRightLeft, Car, History, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { EstadoError } from '@/components/estados/EstadoError';
@@ -85,18 +85,26 @@ export function PaginaFichaVehiculo() {
               </div>
             </div>
           </div>
-          {puedeEscribir && (
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setTransfiriendo(true)}>
-                <ArrowRightLeft aria-hidden="true" />
-                Transferir
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setEditando(true)}>
-                <Pencil aria-hidden="true" />
-                Editar
-              </Button>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to={`${yo.rol === 'CLIENTE' ? '/cliente' : '/taller'}/vehiculos/${v.id}/historial`}>
+                <History aria-hidden="true" />
+                Historial clínico
+              </Link>
+            </Button>
+            {puedeEscribir && (
+              <>
+                <Button variant="outline" size="sm" onClick={() => setTransfiriendo(true)}>
+                  <ArrowRightLeft aria-hidden="true" />
+                  Transferir
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setEditando(true)}>
+                  <Pencil aria-hidden="true" />
+                  Editar
+                </Button>
+              </>
+            )}
+          </div>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line-soft pt-4 sm:grid-cols-4">
           <Dato etiqueta="Chasis (VIN)" valor={v.vin ?? '—'} />
