@@ -16,7 +16,8 @@
     "db:reset": "tsx src/db/reset.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:verify-ddl": "tsx src/db/verify-ddl.ts",
-    "eval:triaje": "tsx src/modules/asistente-ia/triaje/eval/run-eval.ts"
+    "eval:triaje": "tsx src/modules/asistente-ia/triaje/eval/run-eval.ts",
+    "eval:consulta": "tsx src/modules/asistente-ia/consulta/eval/run-eval.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",

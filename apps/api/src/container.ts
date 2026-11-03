@@ -13,17 +13,22 @@ import { PuestosController } from './modules/agenda/puestos.controller';
 import { PuestosRepository } from './modules/agenda/puestos.repository';
 import { TurnosController } from './modules/agenda/turnos.controller';
 import { TurnosRepository } from './modules/agenda/turnos.repository';
+import { AgenteConsultaFacade } from './modules/asistente-ia/consulta/agente-consulta.facade';
+import { ConsultaController } from './modules/asistente-ia/consulta/consulta.controller';
+import {
+  FIXTURES_CONSULTA_INTENCION,
+  FIXTURES_CONSULTA_REDACCION,
+  respuestaConsultaIntencionPorDefecto,
+  respuestaConsultaRedaccionPorDefecto,
+} from './modules/asistente-ia/consulta/fixtures-consulta';
 import { ConversacionesRepository } from './modules/asistente-ia/conversaciones.repository';
 import { ConversacionesService } from './modules/asistente-ia/conversaciones.service';
+import { FakeLlmClient } from './modules/asistente-ia/llm/fake-llm-client';
+import { GeminiLlmClient } from './modules/asistente-ia/llm/gemini-llm-client';
+import type { LlmClient } from './modules/asistente-ia/llm/llm-client';
 import { MensajesIaRepository } from './modules/asistente-ia/mensajes-ia.repository';
 import { AgenteTriajeFacade } from './modules/asistente-ia/triaje/agente-triaje.facade';
-import { FakeLlmClient } from './modules/asistente-ia/triaje/llm/fake-llm-client';
-import {
-  FIXTURES_TRIAJE,
-  respuestaTriajePorDefecto,
-} from './modules/asistente-ia/triaje/llm/fixtures-triaje';
-import { GeminiLlmClient } from './modules/asistente-ia/triaje/llm/gemini-llm-client';
-import type { LlmClient } from './modules/asistente-ia/triaje/llm/llm-client';
+import { FIXTURES_TRIAJE, respuestaTriajePorDefecto } from './modules/asistente-ia/triaje/fixtures-triaje';
 import { TriajeController } from './modules/asistente-ia/triaje/triaje.controller';
 import { TriajesRepository } from './modules/asistente-ia/triaje/triajes.repository';
 import { AccessTokens } from './modules/auth/access-tokens';
@@ -77,16 +82,34 @@ import { EventBus } from './shared/events';
 import { crearAuthenticate } from './shared/http/autenticacion';
 import { MemoryStorageClient, S3StorageClient, type StorageClient } from './shared/storage';
 
-/** Gemini en producción/staging, fixtures en dev y en CI (`LLM_PROVIDER`, docs/04 §3; M7-P2). */
-function crearClienteLlm(env: Env): { llmClient: LlmClient; modeloLlm: string } {
+/**
+ * Gemini en producción/staging, fixtures en dev y en CI (`LLM_PROVIDER`, docs/04 §3; M7-P2). El triaje y las
+ * dos llamadas de la consulta (ADR-018) comparten el mismo adaptador real: un único Gemini sirve para los
+ * tres, porque lo único que cambia entre ellos es el prompt. Con fixtures, cada uno necesita las suyas,
+ * porque `FakeLlmClient` elige la respuesta mirando el texto del cliente, no el prompt (docs/plan/M8).
+ */
+function crearClienteLlm(env: Env): {
+  triaje: LlmClient;
+  consultaIntencion: LlmClient;
+  consultaRedaccion: LlmClient;
+  modeloLlm: string;
+} {
   if (env.LLM_PROVIDER === 'fake') {
-    return { llmClient: new FakeLlmClient(FIXTURES_TRIAJE, respuestaTriajePorDefecto), modeloLlm: 'fake' };
+    return {
+      triaje: new FakeLlmClient(FIXTURES_TRIAJE, respuestaTriajePorDefecto),
+      consultaIntencion: new FakeLlmClient(FIXTURES_CONSULTA_INTENCION, respuestaConsultaIntencionPorDefecto),
+      consultaRedaccion: new FakeLlmClient(FIXTURES_CONSULTA_REDACCION, respuestaConsultaRedaccionPorDefecto),
+      modeloLlm: 'fake',
+    };
   }
   if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
     throw new Error('LLM_PROVIDER=gemini necesita GEMINI_API_KEY y GEMINI_MODEL en el .env.');
   }
+  const gemini = new GeminiLlmClient(new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }), env.GEMINI_MODEL);
   return {
-    llmClient: new GeminiLlmClient(new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }), env.GEMINI_MODEL),
+    triaje: gemini,
+    consultaIntencion: gemini,
+    consultaRedaccion: gemini,
     modeloLlm: env.GEMINI_MODEL,
   };
 }
@@ -243,7 +266,7 @@ export function crearContenedor({
   const conversacionesRepository = new ConversacionesRepository(db);
   const conversacionesService = new ConversacionesService(conversacionesRepository, reloj);
 
-  const { llmClient, modeloLlm } = crearClienteLlm(env);
+  const { triaje: llmClient, consultaIntencion, consultaRedaccion, modeloLlm } = crearClienteLlm(env);
   const agenteTriajeFacade = new AgenteTriajeFacade({
     db,
     conversaciones: conversacionesRepository,
@@ -261,6 +284,19 @@ export function crearContenedor({
   new AvisosDeTriaje({ usuarios: usuariosService, notificaciones: notificacionesService, logger }).registrar(
     eventos,
   );
+  const agenteConsultaFacade = new AgenteConsultaFacade({
+    db,
+    conversaciones: conversacionesRepository,
+    mensajes: new MensajesIaRepository(db),
+    clientesVehiculos: clientesVehiculosService,
+    catalogo: catalogoService,
+    historial: historialService,
+    llmIntencion: consultaIntencion,
+    llmRedaccion: consultaRedaccion,
+    modeloLlm,
+    logger,
+    reloj: elReloj,
+  });
 
   const accessTokens = new AccessTokens(env.JWT_ACCESS_SECRET, env.JWT_ACCESS_TTL);
   const authService = new AuthService(
@@ -317,6 +353,7 @@ export function crearContenedor({
       reportesService,
     ),
     triajeController: new TriajeController(agenteTriajeFacade),
+    consultaController: new ConsultaController(agenteConsultaFacade),
   };
 }
 

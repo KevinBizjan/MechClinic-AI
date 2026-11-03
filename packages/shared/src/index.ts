@@ -6,6 +6,7 @@ export * from './schemas/catalogo';
 export * from './schemas/clientes';
 export * from './schemas/comun';
 export * from './schemas/configuracion';
+export * from './schemas/consulta';
 export * from './schemas/historial';
 export * from './schemas/intervalos';
 export * from './schemas/notificaciones';

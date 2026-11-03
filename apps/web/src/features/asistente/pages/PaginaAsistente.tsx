@@ -6,8 +6,16 @@ import { EstadoVacio } from '@/components/estados/EstadoVacio';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorApi } from '@/lib/http';
-import { useConversacionTriaje, useIniciarTriaje } from '../api';
+import { cn } from '@/lib/utils';
+import { useConversacionConsulta, useConversacionTriaje, useIniciarConsulta, useIniciarTriaje } from '../api';
 import { ChatAgente } from '../components/ChatAgente';
+import { ChatConsulta } from '../components/ChatConsulta';
+
+type Modo = 'TRIAJE' | 'CONSULTA';
+const MODOS: { valor: Modo; etiqueta: string }[] = [
+  { valor: 'TRIAJE', etiqueta: 'Tengo una falla' },
+  { valor: 'CONSULTA', etiqueta: 'Consultar mi vehículo' },
+];
 
 /** Esqueleto con la forma del chat (estados/asistente-cargando.png): encabezado y burbujas, no un bloque sólido. */
 function CargandoAsistente() {
@@ -23,64 +31,135 @@ function CargandoAsistente() {
   );
 }
 
-/** /cliente/asistente (M7-P7, app/asistente-inicio.png y siguientes, estados/asistente-*.png). */
+/** Selector de modo (app/asistente-inicio.png, movil/m-asistente-consulta.png): "role=tablist" como en docs §9. */
+function SelectorModo({ modo, onCambiar }: { modo: Modo; onCambiar: (modo: Modo) => void }) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Modo del asistente"
+      className="mx-auto mb-4 inline-flex w-fit gap-1 rounded-control bg-segmentado p-1"
+    >
+      {MODOS.map((opcion) => (
+        <button
+          key={opcion.valor}
+          type="button"
+          role="tab"
+          aria-selected={modo === opcion.valor}
+          onClick={() => onCambiar(opcion.valor)}
+          className={cn(
+            'rounded-compacto px-3.5 py-2 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-150',
+            modo === opcion.valor ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink',
+          )}
+        >
+          {opcion.etiqueta}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** /cliente/asistente (M7-P7 + M8-P3, app/asistente-inicio.png, app/historial-consulta.png y siguientes). */
 export function PaginaAsistente() {
-  const [conversacionId, setConversacionId] = useState<number | null>(null);
-  const iniciar = useIniciarTriaje();
-  const conversacion = useConversacionTriaje(conversacionId);
+  const [modo, setModo] = useState<Modo>('TRIAJE');
+  const [triajeId, setTriajeId] = useState<number | null>(null);
+  const [consultaId, setConsultaId] = useState<number | null>(null);
 
-  if (iniciar.isError) {
+  const iniciarTriaje = useIniciarTriaje();
+  const triaje = useConversacionTriaje(triajeId);
+  const iniciarConsulta = useIniciarConsulta();
+  const consulta = useConversacionConsulta(consultaId);
+
+  function irATriaje() {
+    setModo('TRIAJE');
+    if (triajeId === null) iniciarTriaje.mutate(undefined, { onSuccess: (c) => setTriajeId(c.id) });
+  }
+
+  const activo = modo === 'TRIAJE' ? triaje : consulta;
+  const iniciarActivo = modo === 'TRIAJE' ? iniciarTriaje : iniciarConsulta;
+
+  if (iniciarActivo.isError) {
     return (
-      <EstadoError
-        titulo="El asistente no está disponible"
-        texto="No pudimos empezar la conversación. Probá de nuevo en un momento."
-        code={iniciar.error instanceof ErrorApi ? iniciar.error.code : 'ERROR_INESPERADO'}
-        requestId={iniciar.error instanceof ErrorApi ? iniciar.error.requestId : null}
-        onReintentar={() => iniciar.reset()}
-      />
+      <div className="mx-auto w-full max-w-[720px]">
+        <SelectorModo modo={modo} onCambiar={setModo} />
+        <EstadoError
+          titulo="El asistente no está disponible"
+          texto="No pudimos empezar la conversación. Probá de nuevo en un momento."
+          code={iniciarActivo.error instanceof ErrorApi ? iniciarActivo.error.code : 'ERROR_INESPERADO'}
+          requestId={iniciarActivo.error instanceof ErrorApi ? iniciarActivo.error.requestId : null}
+          onReintentar={() => iniciarActivo.reset()}
+        />
+      </div>
     );
   }
 
-  if (conversacion.isError) {
+  if (activo.isError) {
     return (
-      <EstadoError
-        titulo="El asistente no está disponible"
-        texto="No pudimos cargar la conversación. Probá de nuevo en un momento."
-        code={conversacion.error instanceof ErrorApi ? conversacion.error.code : 'ERROR_INESPERADO'}
-        requestId={conversacion.error instanceof ErrorApi ? conversacion.error.requestId : null}
-        onReintentar={() => conversacion.refetch()}
-      />
+      <div className="mx-auto w-full max-w-[720px]">
+        <SelectorModo modo={modo} onCambiar={setModo} />
+        <EstadoError
+          titulo="El asistente no está disponible"
+          texto="No pudimos cargar la conversación. Probá de nuevo en un momento."
+          code={activo.error instanceof ErrorApi ? activo.error.code : 'ERROR_INESPERADO'}
+          requestId={activo.error instanceof ErrorApi ? activo.error.requestId : null}
+          onReintentar={() => activo.refetch()}
+        />
+      </div>
     );
   }
 
-  if (iniciar.isPending || (conversacionId !== null && !conversacion.data)) {
-    return <CargandoAsistente />;
+  const idActivo = modo === 'TRIAJE' ? triajeId : consultaId;
+  if (iniciarActivo.isPending || (idActivo !== null && !activo.data)) {
+    return (
+      <div className="mx-auto w-full max-w-[720px]">
+        <SelectorModo modo={modo} onCambiar={setModo} />
+        <CargandoAsistente />
+      </div>
+    );
   }
 
-  if (!conversacion.data) {
+  if (!activo.data) {
     return (
-      <EstadoVacio
-        icono={Sparkles}
-        titulo="Todavía no hay conversaciones"
-        texto="Empezá un triaje para describir la falla de tu vehículo y sacar turno."
-        acciones={
-          <Button onClick={() => iniciar.mutate(undefined, { onSuccess: (c) => setConversacionId(c.id) })}>
-            Empezar un triaje
-          </Button>
-        }
-      />
+      <div className="mx-auto w-full max-w-[720px]">
+        <SelectorModo modo={modo} onCambiar={setModo} />
+        <EstadoVacio
+          icono={Sparkles}
+          titulo="Todavía no hay conversaciones"
+          texto={
+            modo === 'TRIAJE'
+              ? 'Empezá un triaje para describir la falla de tu vehículo y sacar turno.'
+              : 'Preguntale al asistente por el historial de tu vehículo o si tiene algún service pendiente.'
+          }
+          acciones={
+            <Button
+              onClick={() =>
+                modo === 'TRIAJE'
+                  ? iniciarTriaje.mutate(undefined, { onSuccess: (c) => setTriajeId(c.id) })
+                  : iniciarConsulta.mutate(undefined, { onSuccess: (c) => setConsultaId(c.id) })
+              }
+            >
+              {modo === 'TRIAJE' ? 'Empezar un triaje' : 'Consultar mi historial'}
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-[720px]">
-      <ChatAgente
-        conversacion={conversacion.data}
-        onNuevaConversacion={() => {
-          setConversacionId(null);
-          iniciar.reset();
-        }}
-      />
+      <SelectorModo modo={modo} onCambiar={setModo} />
+      {modo === 'TRIAJE' && triaje.data && (
+        <ChatAgente
+          conversacion={triaje.data}
+          onNuevaConversacion={() => {
+            setTriajeId(null);
+            iniciarTriaje.reset();
+          }}
+        />
+      )}
+      {modo === 'CONSULTA' && consulta.data && (
+        <ChatConsulta conversacion={consulta.data} onIniciarTriaje={irATriaje} />
+      )}
     </div>
   );
 }

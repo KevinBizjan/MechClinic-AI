@@ -56,3 +56,17 @@ export const limiteMensajesTriaje = () =>
       'Llegaste al límite de mensajes por hora del asistente. Esperá un poco y probá de nuevo.',
     ),
   });
+
+/** Mismo límite y motivo que el triaje (CLAUDE.md §6): el asistente de consulta también llama al LLM. */
+export const limiteMensajesConsulta = () =>
+  rateLimit({
+    windowMs: UNA_HORA,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => String(actorDe(req).usuarioId),
+    handler: rechazar(
+      'DEMASIADOS_MENSAJES',
+      'Llegaste al límite de mensajes por hora del asistente. Esperá un poco y probá de nuevo.',
+    ),
+  });
