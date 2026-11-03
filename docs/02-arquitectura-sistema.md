@@ -271,7 +271,7 @@ Además, la expiración de pre-reservas se ejecuta **también al inicio** de cad
 | Autorización por propiedad | En el **servicio**: un `CLIENTE` sólo accede a sus vehículos, turnos, presupuestos, OTs y conversaciones. Las consultas se filtran por `clienteId` del actor; si el recurso es ajeno, se responde **404** (no 403) para no revelar que existe. |
 | Transporte | HTTPS por Caddy (Let's Encrypt) + HSTS. TLS obligatorio hacia Supabase (`sslmode=require`). |
 | Headers | `helmet` (CSP estricta para la SPA en Caddy, `X-Content-Type-Options`, `frame-ancestors 'none'`). |
-| Rate limiting | `/auth/login`: 5 intentos/min por IP+email. `/triaje/*`: 30 mensajes/hora por usuario. General: 300 req/min por IP. |
+| Rate limiting | `/auth/login`: 5 intentos/min por IP+email. `/triaje/*` y `/asistente/consultas/*/mensajes`: 30 mensajes/hora por usuario. General: 300 req/min por IP. |
 | Inyección SQL | Sólo consultas parametrizadas (Drizzle). Prohibido concatenar strings de usuario en SQL; en el template `sql` de Drizzle sólo se usan placeholders. |
 | Secretos | Sólo en variables de entorno; `.env` en `.gitignore`; `.env.example` versionado. |
 | IA | Ver [04 §8](04-agente-ia.md#8-seguridad-y-privacidad): inyección de prompt, minimización de datos personales, validación estricta de la salida. |
@@ -402,6 +402,7 @@ export const ReporteFactory = {
 | Agenda | `GET/POST/PATCH /puestos` · `GET/POST/DELETE /horarios-habiles` · `GET/POST/DELETE /bloqueos` · `POST /bloqueos/vista-previa` · `GET /disponibilidad?desde&hasta&subsistema` | ADMIN escribe y lee la configuración; MECANICO la lee (grilla del taller) |
 | Turnos | `GET/POST /turnos` · `GET /turnos/:id` · `POST /turnos/:id/{confirmar,cancelar,reprogramar,marcar-ausente}` | ADMIN; MECANICO lee; CLIENTE pide, ve y cancela los propios |
 | Triaje IA | `POST /triaje/conversaciones` · `POST /triaje/conversaciones/:id/mensajes` · `GET /triaje/conversaciones/:id` · `POST /triaje/conversaciones/:id/reserva` | CLIENTE |
+| Consulta IA | `POST /asistente/consultas` · `POST /asistente/consultas/:id/mensajes` · `GET /asistente/consultas/:id` | CLIENTE |
 | OTs | `GET/POST /ordenes-trabajo` · `POST /ordenes-trabajo/:id/{iniciar,finalizar,entregar,cancelar}` · `GET/POST/PATCH /ordenes-trabajo/:id/items` · `GET/POST /ordenes-trabajo/:id/items/:itemId/adjuntos` · `POST /ordenes-trabajo/:id/items/:itemId/notas-correccion` · `PUT /ordenes-trabajo/:id/estado-motor` · `GET /ordenes-trabajo/:id/pdf` | ADMIN, MECANICO; CLIENTE lectura propia; las notas de corrección, sólo ADMIN |
 | Presupuestos | `POST /ordenes-trabajo/:id/presupuestos` · `GET/PATCH /presupuestos/:id` · `…/renglones` · `…/renglones/:id/items` · `POST /presupuestos/:id/{emitir,anular}` · `POST /presupuestos/:id/respuesta` · `GET /presupuestos/:id/pdf` | MECANICO/ADMIN edita; CLIENTE responde |
 | Notificaciones | `GET /notificaciones` (con `meta.noLeidas` para la campana) · `POST /notificaciones/:id/leer` · `POST /notificaciones/leer-todas` | autenticado; siempre las propias |
@@ -501,6 +502,7 @@ flowchart LR
 | **Unitario (dominio)** | Funciones puras: máquinas de estado, cálculo de franjas disponibles, normalización de patentes, merge de la ficha IA, reglas de seguridad del triaje | Vitest | Cobertura ≥ 90 % en `domain/` |
 | **Integración (API + BD real)** | Endpoints completos contra PostgreSQL de test: constraints (`EXCLUDE`, `UNIQUE`), autorización por rol y propiedad, transacciones | Vitest + Supertest + contenedor PostgreSQL | Cada RF con al menos su camino feliz y sus reglas críticas |
 | **IA (offline)** | Precisión del triaje sobre un dataset etiquetado | Script `pnpm eval:triaje` | Ver [04 §11](04-agente-ia.md#11-evaluación-y-calidad) |
+| **IA (offline)** | Clasificación del modo consulta (sin dato inventado, acción siempre rechazada) sobre un dataset etiquetado | Script `pnpm eval:consulta` | Ver [requisitos/04 §6](requisitos/04-agente-ia-casos-uso.md#6-reglas-de-validación-de-negocio), IA-6 |
 | **E2E** | 3 flujos críticos: agendar con el agente, presupuestar y aprobar, historial + PDF | Playwright | Deben pasar antes de cada release |
 
 - En los tests unitarios y de integración el LLM se reemplaza por `FakeLlmClient` (respuestas fijas): **no** se hacen llamadas a Gemini en CI.

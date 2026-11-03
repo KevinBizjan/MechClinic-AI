@@ -21,16 +21,15 @@
 
 Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajustarlas tras cerrar M2 con la velocidad real.
 
-> **Reparto vigente (2026-11-02):** M3 (Valentino), M4 (Sebastian) y M5 (Valentino, P1 a P9) completos y en
-> `main`. M7 (Kevin, P1 a P8) también completo y en `main`: Facade de triaje con Gemini real (adaptador con
-> reintentos propios) y `FakeLlmClient` para dev/tests, dominio determinista (reglas de seguridad, completitud,
-> máquina de estados), prompt v1, reserva real (alta de vehículo + triaje + turno `PRE_RESERVADO` en una
-> transacción), chat `ChatAgente` mobile-first y la evaluación del prompt (`eval:triaje`) contra el modelo real.
-> M6 (Sebastian, P1 a P7) está implementado en su rama, pendiente de revisión y merge: almacenamiento S3 (RustFS
-> en dev y CI), fotos y notas de corrección, historial por patente con la regla H-4, próximos servicios e
-> intervalos, PDF y las pantallas web (historial, fotos por ítem desde la tablet e intervalos). A los cinco (M3,
-> M4, M5, M6, M7) les falta la demo interna y demostrarlos en producción; a M6, además, probar las fotos en un
-> dispositivo real y el almacenamiento contra Supabase Storage. Sigue pendiente M8 (consulta, Kevin).
+> **Reparto vigente (2026-11-03):** M3 (Valentino), M4 (Sebastian), M5 (Valentino, P1 a P9), M6 (Sebastian,
+> P1 a P7) y M7 (Kevin, P1 a P8) completos y en `main`. M8 (Kevin, P1 a P4) también completo: Facade de
+> consulta de sólo lectura (ADR-018) con el mismo adaptador `LlmClient` que el triaje (movido a
+> `asistente-ia/llm/` para compartirlo entre los dos modos), clasificación de intención + redacción acotada a
+> las filas que ya autorizó el backend (nunca inventa una fecha o un km), dos pestañas en `/cliente/asistente`
+> ("Tengo una falla" / "Consultar mi vehículo") y la evaluación del prompt (`eval:consulta`) contra el modelo
+> real. A los seis (M3, M4, M5, M6, M7, M8) les falta la demo interna y demostrarlos en producción; a M6,
+> además, probar las fotos en un dispositivo real y el almacenamiento contra Supabase Storage. Sigue pendiente
+> M9 (release, Todos).
 
 | Etapa | Semanas | Kevin | Sebastian | Valentino |
 |---|---|---|---|---|
