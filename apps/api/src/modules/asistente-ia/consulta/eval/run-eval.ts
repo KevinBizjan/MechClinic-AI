@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 import { getEnv } from '../../../../config/env';
 import { GeminiLlmClient } from '../../llm/gemini-llm-client';
-import {
-  type IntencionConsultaLlm,
-  intencionConsultaLlmSchema,
-} from '../domain/intencion-llm.schema';
+import { type IntencionConsultaLlm, intencionConsultaLlmSchema } from '../domain/intencion-llm.schema';
 import { redaccionConsultaLlmSchema } from '../domain/redaccion-llm.schema';
-import { construirSystemInstructionIntencion, construirSystemInstructionRedaccion } from '../prompts/prompt-builder';
+import {
+  construirSystemInstructionIntencion,
+  construirSystemInstructionRedaccion,
+} from '../prompts/prompt-builder';
 
 // Evaluación del prompt de consulta vigente (docs/plan/M8-agente-consulta.md, M8-P4): corre contra el modelo
 // real, igual que el runner de triaje (M7-P8). Sólo ejercita lo que de verdad pasa por el LLM: la resolución
