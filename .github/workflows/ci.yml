@@ -78,6 +78,62 @@ jobs:
       - name: Build
         run: pnpm build
 
+  # E2E (M9-P1, docs/plan/M9-release.md): 3 flujos críticos contra el stack real con LLM_PROVIDER=fake, en
+  # paralelo a `verify` — base propia (`taller_e2e`) en un Postgres efímero propio, sin pisar al otro job.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: taller_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d taller_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/taller_e2e
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Instalar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      # El flujo de recepción → presupuesto → entrega dispara avisos por correo (M5); sin Mailpit el envío
+      # fallaría contra un SMTP inexistente. RustFS no hace falta: ningún flujo sube ni lista adjuntos.
+      - name: Levantar Mailpit (SMTP de pruebas)
+        run: docker compose up -d --wait mailpit
+
+      - name: Instalar navegadores de Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests E2E
+        run: pnpm e2e
+
+      - name: Subir el reporte de Playwright
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   # Imágenes de docs/02 §13: se construyen en cada PR (para que un Dockerfile roto no llegue a main) y se
   # publican en GHCR sólo con un push a main.
   imagenes:
