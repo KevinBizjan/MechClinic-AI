@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 // E2E (M9-P1, docs/plan/M9-release.md): 3 flujos críticos contra el stack local con LLM_PROVIDER=fake y una
@@ -18,7 +19,9 @@ export const ENV_API: Record<string, string> = {
   // un Postgres nativo de Windows compitiendo en el puerto por defecto (ver POSTGRES_PORT en el .env de este
   // repo). CI pisa esto con su propio `DATABASE_URL` (services.postgres de ci.yml, puerto estándar 5432).
   DATABASE_URL: process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5433/taller_e2e',
-  JWT_ACCESS_SECRET: 'e2e-no-usar-en-produccion-0123456789abcdef',
+  // Aleatorio por corrida (mismo patrón que apps/api/test/entorno.ts): no hay razón para que sea un valor fijo
+  // en el repo, y así un escaneo de secretos no lo marca como una credencial hardcodeada.
+  JWT_ACCESS_SECRET: randomBytes(32).toString('hex'),
   JWT_ACCESS_TTL: '15m',
   REFRESH_TTL_DAYS: '7',
   LOG_LEVEL: 'warn',
