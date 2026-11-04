@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Objetivo** | Demostrar con evidencia los requisitos no funcionales, cerrar huecos de seguridad y dejar producción lista para la presentación. |
-| **Responsables** | Valentino (P1) · Sebastian (P2, P5) · Kevin (P3, P4, P6) |
+| **Responsables** | Valentino (P1, P2, P5) · Kevin (P3, P4, P6) — Sebastian no participa de M9 |
 | **Depende de** | M5, M6, M7 (M8 si se hizo) |
 | **Cierra en el TFI** | **RNF1** Responsividad · **RNF2** Rendimiento · **RNF3** Seguridad · **RNF4** Disponibilidad |
 | **Etapa** | D (P1) · E |
@@ -24,7 +24,7 @@ Cada flujo en viewports de 390 px y 1280 px (RNF1). Integralo al CI como job sep
 
 ---
 
-### M9-P2 · Rendimiento · 🧭 · Sebastian
+### M9-P2 · Rendimiento · 🧭 · Valentino
 
 ```text
 Verificá el RNF2 (docs/02 §15):
@@ -68,7 +68,7 @@ RNF4 (docs/02 §13 y §15):
 
 ---
 
-### M9-P5 · Datos y guion de la demo · Sebastian
+### M9-P5 · Datos y guion de la demo · Valentino
 
 ```text
 Seed "presentacion" con datos realistas del taller: clientes, vehículos con historial rico, agenda de la semana con pre-reservas del asistente, OTs en todos los estados visibles (con el estado del motor cargado en casi todas y sin cargar en una) y presupuestos en distintos estados.
