@@ -36,6 +36,27 @@
       "when": 1790390603370,
       "tag": "0004_restricciones_vistas_y_triggers_parte_2",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793920045233,
+      "tag": "0005_titularidades_indice_vehiculo",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793920162306,
+      "tag": "0006_clientes_nombre_completo",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793920200000,
+      "tag": "0007_busqueda_texto_pg_trgm",
+      "breakpoints": true
     }
   ]
 }

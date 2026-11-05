@@ -31,6 +31,8 @@ coverage/
 playwright-report/
 test-results/
 .vite/
+# Ids ancla del seed de volumen (M9-P2): se regeneran en cada corrida, nunca hay que commitearlos.
+apps/api/scripts/perf/fixture.json
 
 # Editor / SO
 .DS_Store

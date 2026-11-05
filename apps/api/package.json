@@ -15,9 +15,11 @@
     "db:studio": "drizzle-kit studio",
     "db:reset": "tsx src/db/reset.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "db:seed:volumen": "tsx src/db/seed-volumen.ts",
     "db:verify-ddl": "tsx src/db/verify-ddl.ts",
     "eval:triaje": "tsx src/modules/asistente-ia/triaje/eval/run-eval.ts",
-    "eval:consulta": "tsx src/modules/asistente-ia/consulta/eval/run-eval.ts"
+    "eval:consulta": "tsx src/modules/asistente-ia/consulta/eval/run-eval.ts",
+    "perf:medir": "tsx scripts/perf/medir-p95.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",

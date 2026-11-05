@@ -1,6 +1,7 @@
 import type {
   idParamsSchema,
   listarRepuestosQuerySchema,
+  PaginaRepuestosDTO,
   repuestoAltaSchema,
   repuestoEdicionSchema,
 } from '@taller/shared';
@@ -13,7 +14,9 @@ export class RepuestosController {
   constructor(private readonly catalogo: CatalogoService) {}
 
   listar = async (req: RequestValidado<{ query: typeof listarRepuestosQuerySchema }>, res: Response) => {
-    res.json((await this.catalogo.listarRepuestos(req.query)).map(aRepuestoDTO));
+    const { filas, total } = await this.catalogo.listarRepuestos(req.query);
+    const { page, pageSize } = req.query;
+    res.json({ data: filas.map(aRepuestoDTO), meta: { page, pageSize, total } } satisfies PaginaRepuestosDTO);
   };
 
   crear = async (req: RequestValidado<{ body: typeof repuestoAltaSchema }>, res: Response) => {

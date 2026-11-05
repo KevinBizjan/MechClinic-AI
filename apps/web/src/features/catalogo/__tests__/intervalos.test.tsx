@@ -10,7 +10,7 @@ import { renderizarEn } from '@/test/renderizar';
 
 const LISTA = 'GET /api/v1/intervalos-mantenimiento';
 const SUBSISTEMAS = 'GET /api/v1/subsistemas';
-const REPUESTOS = 'GET /api/v1/repuestos?activo=true';
+const REPUESTOS = 'GET /api/v1/repuestos?activo=true&pageSize=500';
 
 const subsistema = (id: number, codigo: string): SubsistemaDTO => ({
   id,
@@ -32,6 +32,8 @@ const repuesto = (id: number, descripcion: string): RepuestoDTO => ({
   actualizadoEn: '2026-01-01T12:00:00Z',
 });
 const REPS = [repuesto(10, 'Kit de distribución'), repuesto(11, 'Líquido de frenos DOT 4')];
+// M9-P2: /repuestos quedó paginado ({data,meta}); este catálogo de prueba entra entero en una sola página.
+const PAGINA_REPS = { data: REPS, meta: { page: 1, pageSize: 500, total: REPS.length } };
 
 const intervalo = (datos: Partial<IntervaloDTO> = {}): IntervaloDTO => ({
   id: 1,
@@ -68,7 +70,7 @@ const LISTADO = [
 const base = (extra: Record<string, unknown> = {}) => ({
   [LISTA]: { status: 200, body: LISTADO },
   [SUBSISTEMAS]: { status: 200, body: SUBS },
-  [REPUESTOS]: { status: 200, body: REPS },
+  [REPUESTOS]: { status: 200, body: PAGINA_REPS },
   ...extra,
 });
 

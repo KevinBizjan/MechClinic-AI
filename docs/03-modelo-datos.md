@@ -86,6 +86,7 @@ Tablas de configuración sin relaciones: `CONFIGURACION_TALLER` (una sola fila) 
 -- ============================================================
 CREATE EXTENSION IF NOT EXISTS citext;
 CREATE EXTENSION IF NOT EXISTS btree_gist;   -- permite '=' sobre bigint dentro de EXCLUDE USING gist
+CREATE EXTENSION IF NOT EXISTS pg_trgm;      -- búsqueda por texto de clientes y repuestos (RNF2, M9-P2)
 
 CREATE FUNCTION set_actualizado_en() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -165,10 +166,17 @@ CREATE TABLE clientes (
   nro_documento   text           NOT NULL CHECK (nro_documento ~ '^[0-9A-Z]{6,13}$'),
   telefono        text           NOT NULL,
   email           citext,
+  -- Columna real para el índice GIN trgm de abajo (RNF2, M9-P2): así el filtro de ClientesRepository.buscar
+  -- coincide exactamente con la expresión indexada, en vez de depender de repetirla al dedillo en la query.
+  nombre_completo text GENERATED ALWAYS AS (nombre || ' ' || coalesce(apellido, '')) STORED,
   creado_en       timestamptz    NOT NULL DEFAULT now(),
   actualizado_en  timestamptz    NOT NULL DEFAULT now(),
   CONSTRAINT uq_clientes_documento UNIQUE (tipo_documento, nro_documento)
 );
+-- Búsqueda por texto (RNF2, M9-P2): ClientesRepository.buscar hace ILIKE '%...%' sobre estas tres columnas.
+CREATE INDEX ix_clientes_nombre_completo_trgm ON clientes USING gin (nombre_completo gin_trgm_ops);
+CREATE INDEX ix_clientes_nro_documento_trgm ON clientes USING gin (nro_documento gin_trgm_ops);
+CREATE INDEX ix_clientes_email_trgm ON clientes USING gin ((email::text) gin_trgm_ops);
 
 CREATE TABLE vehiculos (
   id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -195,6 +203,8 @@ CREATE TABLE titularidades (
     EXCLUDE USING gist (vehiculo_id WITH =, daterange(desde, hasta, '[)') WITH &&)
 );
 CREATE INDEX ix_titularidades_cliente ON titularidades (cliente_id);
+-- Sólo el GiST del EXCLUDE cubría vehiculo_id: el JOIN de "titular vigente" necesita un btree propio (RNF2, M9-P2).
+CREATE INDEX ix_titularidades_vehiculo ON titularidades (vehiculo_id);
 
 -- ============================================================
 -- 4. Catálogos y configuración
@@ -233,6 +243,9 @@ CREATE TABLE repuestos (
   creado_en         timestamptz   NOT NULL DEFAULT now(),
   actualizado_en    timestamptz   NOT NULL DEFAULT now()
 );
+-- Búsqueda por texto (RNF2, M9-P2): RepuestosRepository.listar hace ILIKE '%...%' sobre código y descripción.
+CREATE INDEX ix_repuestos_codigo_trgm ON repuestos USING gin (codigo gin_trgm_ops);
+CREATE INDEX ix_repuestos_descripcion_trgm ON repuestos USING gin (descripcion gin_trgm_ops);
 
 -- ============================================================
 -- 5. Agenda y capacidad
