@@ -16,6 +16,7 @@
     "db:reset": "tsx src/db/reset.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:seed:volumen": "tsx src/db/seed-volumen.ts",
+    "db:seed:presentacion": "tsx src/db/seed-presentacion.ts",
     "db:verify-ddl": "tsx src/db/verify-ddl.ts",
     "eval:triaje": "tsx src/modules/asistente-ia/triaje/eval/run-eval.ts",
     "eval:consulta": "tsx src/modules/asistente-ia/consulta/eval/run-eval.ts",
