@@ -4,11 +4,10 @@ import {
   type IntervaloEdicionInput,
   intervaloSchema,
   intervalosSchema,
-  repuestoSchema,
+  paginaRepuestosSchema,
   subsistemasSchema,
 } from '@taller/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
 import { http } from '@/lib/http';
 
 // Hooks de catálogo y configuración (docs/02 §12): tarifa vigente y búsqueda de repuestos para el editor de
@@ -27,15 +26,15 @@ export const useConfiguracion = () =>
     staleTime: 5 * 60_000,
   });
 
-const listaRepuestosSchema = z.array(repuestoSchema);
-
-/** Buscador del catálogo de repuestos activos; sin texto no pide nada. */
+/** Buscador del catálogo de repuestos activos; sin texto no pide nada. Paginado (M9-P2): el tamaño de página
+ * por defecto alcanza, es un combobox de búsqueda, no un listado completo. */
 export const useBuscarRepuestos = (q: string) =>
   useQuery({
     queryKey: claves.repuestos(q),
-    queryFn: () => {
+    queryFn: async () => {
       const parametros = new URLSearchParams({ activo: 'true', q });
-      return http(`/repuestos?${parametros}`, { schema: listaRepuestosSchema });
+      const pagina = await http(`/repuestos?${parametros}`, { schema: paginaRepuestosSchema });
+      return pagina.data;
     },
     enabled: q.trim().length > 1,
   });
@@ -72,11 +71,15 @@ export const useSubsistemas = () =>
     staleTime: 10 * 60_000,
   });
 
-/** Los repuestos activos, para vincularlos a un intervalo (match exacto). */
+/** Los repuestos activos, para vincularlos a un intervalo (match exacto). `pageSize=500` (el techo de esta
+ * ruta, M9-P2): esta pantalla necesita el catálogo completo para el selector, no una página de búsqueda. */
 export const useRepuestosActivos = () =>
   useQuery({
     queryKey: ['catalogo', 'repuestos', 'activos'] as const,
-    queryFn: () => http('/repuestos?activo=true', { schema: listaRepuestosSchema }),
+    queryFn: async () => {
+      const pagina = await http('/repuestos?activo=true&pageSize=500', { schema: paginaRepuestosSchema });
+      return pagina.data;
+    },
     staleTime: 5 * 60_000,
   });
 

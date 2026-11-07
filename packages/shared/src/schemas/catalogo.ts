@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { montoSchema, siVacioAusente } from './comun';
+import { montoSchema, paginacionQuerySchema, paginado, siVacioAusente } from './comun';
 
 // Contrato de la taxonomía de subsistemas (docs/03 §3, sección 4): la elige el cliente para pedir un turno y
 // de ella sale la duración del turno (docs/04 §5.2).
@@ -42,7 +42,11 @@ export const repuestoEdicionSchema = datosRepuestoSchema
 export type RepuestoEdicionInput = z.input<typeof repuestoEdicionSchema>;
 export type RepuestoEdicion = z.output<typeof repuestoEdicionSchema>;
 
-export const listarRepuestosQuerySchema = z.object({
+// Paginado (M9-P2, RNF2): el buscador del presupuesto usa el tamaño de página por defecto; el selector de
+// "repuesto para un intervalo" (DialogoIntervalo, necesita el catálogo completo) pide `pageSize=500` — un
+// techo más alto que el genérico de `paginacionQuerySchema` (100), pensado para ese único caso.
+export const listarRepuestosQuerySchema = paginacionQuerySchema.extend({
+  pageSize: z.coerce.number().int().min(1).max(500).default(20),
   activo: z
     .enum(['true', 'false'])
     .transform((valor) => valor === 'true')
@@ -62,3 +66,6 @@ export const repuestoSchema = z.object({
   actualizadoEn: z.iso.datetime({ offset: true }),
 });
 export type RepuestoDTO = z.infer<typeof repuestoSchema>;
+
+export const paginaRepuestosSchema = paginado(repuestoSchema);
+export type PaginaRepuestosDTO = z.infer<typeof paginaRepuestosSchema>;

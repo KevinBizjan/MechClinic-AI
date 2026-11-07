@@ -1,0 +1,1 @@
+ALTER TABLE "clientes" ADD COLUMN "nombre_completo" text GENERATED ALWAYS AS (nombre || ' ' || coalesce(apellido, '')) STORED;

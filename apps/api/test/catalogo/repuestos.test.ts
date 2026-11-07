@@ -29,7 +29,8 @@ describe('GET /api/v1/repuestos', () => {
     const res = await (await como(crearCuentaEmpleado(rol))).get();
 
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(2);
+    expect(res.body.data).toHaveLength(2);
+    expect(res.body.meta).toMatchObject({ page: 1, pageSize: 20, total: 2 });
   });
 
   it('filtra por activo y por texto', async () => {
@@ -41,9 +42,23 @@ describe('GET /api/v1/repuestos', () => {
     });
     const sesion = await como(crearCuentaEmpleado('ADMIN'));
 
-    expect((await sesion.get('?activo=true')).body).toHaveLength(1);
-    expect((await sesion.get('?activo=false')).body.map((r: { id: number }) => r.id)).toEqual([inactivo.id]);
-    expect((await sesion.get('?q=correa')).body.map((r: { id: number }) => r.id)).toEqual([inactivo.id]);
+    expect((await sesion.get('?activo=true')).body.data).toHaveLength(1);
+    expect((await sesion.get('?activo=false')).body.data.map((r: { id: number }) => r.id)).toEqual([
+      inactivo.id,
+    ]);
+    expect((await sesion.get('?q=correa')).body.data.map((r: { id: number }) => r.id)).toEqual([inactivo.id]);
+  });
+
+  it('pagina el catálogo', async () => {
+    for (let i = 0; i < 25; i++) await crearRepuesto({ codigo: `REP-PAG-${i}`, descripcion: `Pieza ${i}` });
+    const sesion = await como(crearCuentaEmpleado('ADMIN'));
+
+    const primera = await sesion.get('?page=1&pageSize=20');
+    expect(primera.body.data).toHaveLength(20);
+    expect(primera.body.meta).toMatchObject({ page: 1, pageSize: 20, total: 25 });
+
+    const segunda = await sesion.get('?page=2&pageSize=20');
+    expect(segunda.body.data).toHaveLength(5);
   });
 
   it('un CLIENTE también puede leer el catálogo', async () => {

@@ -1,0 +1,1 @@
+CREATE INDEX "ix_titularidades_vehiculo" ON "titularidades" USING btree ("vehiculo_id");

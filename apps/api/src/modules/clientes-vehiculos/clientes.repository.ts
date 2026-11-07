@@ -77,10 +77,12 @@ export class ClientesRepository {
     ex: DbExecutor = this.db,
   ): Promise<{ filas: FilaCliente[]; total: number }> {
     const patron = q ? patronDeBusqueda(q) : null;
+    // `nombreCompleto` es una columna generada en la BD (migración 0007), con su propio índice GIN trgm: así
+    // el filtro coincide exactamente con la expresión indexada (M9-P2, RNF2).
     const filtro = patron
       ? or(
           ilike(clientes.nroDocumento, patron),
-          ilike(sql`${clientes.nombre} || ' ' || coalesce(${clientes.apellido}, '')`, patron),
+          ilike(clientes.nombreCompleto, patron),
           ilike(clientes.email, patron),
         )
       : undefined;

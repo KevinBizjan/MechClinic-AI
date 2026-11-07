@@ -76,7 +76,7 @@ export class CatalogoService {
 
   // --- Repuestos (M5-P4, docs/requisitos/02 PR-1/PR-4): no se borran, se desactivan ---
 
-  listarRepuestos(filtros: ListarRepuestosQuery): Promise<FilaRepuesto[]> {
+  listarRepuestos(filtros: ListarRepuestosQuery): Promise<{ filas: FilaRepuesto[]; total: number }> {
     return this.repuestos.listar(filtros);
   }
 

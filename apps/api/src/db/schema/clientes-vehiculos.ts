@@ -18,6 +18,9 @@ export const clientes = pgTable(
     nroDocumento: text().notNull(),
     telefono: text().notNull(),
     email: citext(),
+    // M9-P2 (RNF2): columna real para el índice GIN de búsqueda por texto (pg_trgm, migración a mano) — así
+    // `ClientesRepository.buscar` no depende de que su expresión Drizzle coincida al dedillo con la del índice.
+    nombreCompleto: text().generatedAlwaysAs(sql`nombre || ' ' || coalesce(apellido, '')`),
     creadoEn: creadoEn(),
     actualizadoEn: actualizadoEn(),
   },
@@ -71,5 +74,8 @@ export const titularidades = pgTable(
   (t) => [
     check('ck_titularidad_rango', sql`${t.hasta} IS NULL OR ${t.hasta} > ${t.desde}`),
     index('ix_titularidades_cliente').on(t.clienteId),
+    // M9-P2 (RNF2): sólo el EXCLUDE de `ex_titularidad_sin_solape` cubría `vehiculo_id` (vía su GiST), sin un
+    // btree dedicado — lo necesita el JOIN de "titular vigente" (VehiculosRepository.conTitularVigente).
+    index('ix_titularidades_vehiculo').on(t.vehiculoId),
   ],
 );
