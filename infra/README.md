@@ -2,6 +2,11 @@
 
 Dos contenedores en un VPS (docs/02 §13): **Caddy** sirve la SPA, hace de proxy de `/api/*` y saca el certificado HTTPS; la **API** migra la base, siembra lo básico y arranca. La base es **Supabase**, externa. Las imágenes las publica el CI en GHCR con cada push a `main`.
 
+> **¿No tenés VPS ni dominio propios?** Para la presentación del TFI alcanza con la variante 100 % gratis de
+> ["Deploy gratuito (Render)"](#deploy-gratuito-render-sin-vps-ni-dominio), más abajo: un solo contenedor,
+> sin Caddy, con una URL `https://*.onrender.com` que da Render solo. El resto de este documento (pasos 1 a
+> 5) es el deploy "de verdad" con VPS y dominio propio, para cuando el taller lo use en serio.
+
 ```
 Internet ──443──▶ caddy (SPA + /api/*) ──▶ api:3000 ──TLS──▶ Supabase (Postgres 17)
 ```
@@ -69,6 +74,65 @@ docker compose -f infra/docker-compose.prod.yml pull && docker compose -f infra/
 ```
 
 Las migraciones corren solas al arrancar la API (son forward-only, CLAUDE.md §4). Para volver a una versión anterior, ver "Rollback" abajo.
+
+## Deploy gratuito (Render, sin VPS ni dominio)
+
+Para tener algo público y gratis para la presentación del TFI, sin contratar VPS ni dominio propio. Un único
+servicio: la API (`infra/render/Dockerfile`) sirve también el build de la SPA desde el mismo origen (sin
+Caddy, sin CORS, la cookie de refresh sigue `SameSite=Strict` — `apps/api/src/app.ts`, `OpcionesApp.webDistDir`).
+Sigue necesitando el proyecto de Supabase (gratis) del paso 1 de arriba.
+
+| Archivo | Qué es |
+|---|---|
+| `render/Dockerfile` | Build combinado: API + SPA en una sola imagen `node:24-slim` |
+| `render/.env.example` | Qué variables cargar en el dashboard de Render (no es un archivo que Render lea solo) |
+
+### 1. Crear el servicio en Render
+
+1. Entrá a [render.com](https://render.com) → creá cuenta (con GitHub es lo más rápido; no pide tarjeta para
+   el free tier).
+2. **New → Web Service** → conectá el repo de GitHub.
+3. **Runtime**: Docker. **Dockerfile Path**: `infra/render/Dockerfile`. **Docker Build Context**: `.` (la
+   raíz del repo — importante, el Dockerfile copia de `apps/api`, `apps/web` y `packages/shared`).
+4. **Instance Type**: Free.
+5. **Environment**: cargá las variables de [`render/.env.example`](render/.env.example) con los valores
+   reales (Supabase del paso 1, más arriba, y tu clave de Gemini). `APP_URL` la completás después del primer
+   deploy, con la URL que Render te asigna.
+
+### 2. Primer deploy
+
+Render arranca el build solo al crear el servicio. Mirá los logs (pestaña **Logs** del servicio):
+
+```
+Migraciones al día
+Administrador: creado
+API escuchando
+```
+
+Con eso, entrá a la URL que te dio Render (`https://<lo que hayas elegido>.onrender.com`) y probá el login
+con el admin del `SEED_ADMIN_*`. Después: cambiá la contraseña desde el menú de usuario, y en Render
+borrá `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` de las variables de entorno (un cambio de variables dispara un
+redeploy solo).
+
+### 3. Actualizar
+
+Cada push a `main` (o a la rama que hayas conectado) dispara un redeploy automático — Render reconstruye la
+imagen con el Dockerfile. Las migraciones corren solas al arrancar, igual que en el deploy con VPS.
+
+### Lo que cambia respecto del deploy con VPS
+
+- **Se duerme sin uso**: el free tier de Render pausa el servicio tras ~15 min sin tráfico; el primer pedido
+  después tarda 30-60 s en levantar (el contenedor arranca de nuevo). Para la presentación: abrí la URL un
+  par de minutos antes de empezar, así ya está despierto.
+- **Sin certificado propio**: Render da HTTPS automático sobre su propio dominio (`*.onrender.com`); no hace
+  falta el paso de DNS/Let's Encrypt del deploy con VPS.
+- **`DATABASE_URL` sin el certificado de la CA**: sin un volumen donde montar `supabase-ca.crt` como en el
+  paso 2 de más arriba, se usa `sslmode=require` (conexión cifrada, sin verificar la cadena del certificado)
+  en vez de `sslmode=verify-full` — la alternativa que ya preveía ese paso.
+- **Backups**: `infra/backup/pg-dump-diario.sh` asume un VPS con crontab propio; en Render no hay forma
+  gratis de correr un cron fuera del propio servicio. Para la presentación no es necesario (Supabase ya
+  guarda sus propios backups); si hiciera falta, un *cron job* de Render (otro servicio, también gratis con
+  límites) puede correr el mismo script.
 
 ## Rollback
 
