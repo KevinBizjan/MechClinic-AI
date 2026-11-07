@@ -1,5 +1,5 @@
 import pino from 'pino';
-import { crearApp } from '../src/app';
+import { crearApp, type OpcionesApp } from '../src/app';
 import { getEnv } from '../src/config/env';
 import { type Contenedor, crearContenedor } from '../src/container';
 import type { Mailer } from '../src/modules/notificaciones/mailer';
@@ -41,8 +41,8 @@ export async function esperarAvisosPendientes(): Promise<void> {
  * App con el contenedor real contra `taller_test`; `cambios` reemplaza piezas (p. ej. una base que falla) y
  * `reloj` fija el "ahora" de la agenda.
  */
-export function appDeTest(cambios: Partial<Contenedor> = {}, reloj?: () => Date) {
-  return crearApp({ ...contenedorDeTest(reloj), ...cambios });
+export function appDeTest(cambios: Partial<Contenedor> = {}, reloj?: () => Date, opciones?: OpcionesApp) {
+  return crearApp({ ...contenedorDeTest(reloj), ...cambios }, opciones);
 }
 
 /**

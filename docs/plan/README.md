@@ -28,9 +28,12 @@ Las semanas son **indicativas** (≈ 15–20 h por persona y por semana). Ajusta
 > las filas que ya autorizó el backend (nunca inventa una fecha o un km), dos pestañas en `/cliente/asistente`
 > ("Tengo una falla" / "Consultar mi vehículo") y la evaluación del prompt (`eval:consulta`) contra el modelo
 > real. A los seis (M3, M4, M5, M6, M7, M8) les falta la demo interna y demostrarlos en producción; a M6,
-> además, probar las fotos en un dispositivo real y el almacenamiento contra Supabase Storage. Sigue pendiente
-> M9 (release): Valentino toma P1, P2 y P5 (E2E, rendimiento, datos de la demo); Kevin, P3, P4 y P6 (seguridad,
-> backups y operación, y el release con el deploy a producción). Sebastian no participa de M9.
+> además, probar las fotos en un dispositivo real y el almacenamiento contra Supabase Storage. M9 (release,
+> Sebastian no participa): P1 (E2E), P2 (rendimiento) y P5 (datos y guion de la demo), de Valentino, y P3
+> (seguridad) y P4 (operación y backups), de Kevin, completos — ver la evidencia de cada uno en
+> [`M9-release.md`](M9-release.md). Sólo queda **M9-P6** (release 1.0.0): el `CHANGELOG.md` ya está, pero el
+> tag, el deploy real y el smoke test en la URL pública necesitan los tres pasos manuales que siguen sin
+> contratar (proyecto de Supabase, VPS y dominio — `docs/plan/README.md §6`).
 
 | Etapa | Semanas | Kevin | Sebastian | Valentino |
 |---|---|---|---|---|

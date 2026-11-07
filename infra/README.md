@@ -2,6 +2,11 @@
 
 Dos contenedores en un VPS (docs/02 §13): **Caddy** sirve la SPA, hace de proxy de `/api/*` y saca el certificado HTTPS; la **API** migra la base, siembra lo básico y arranca. La base es **Supabase**, externa. Las imágenes las publica el CI en GHCR con cada push a `main`.
 
+> **¿No tenés VPS ni dominio propios?** Para la presentación del TFI alcanza con la variante 100 % gratis de
+> ["Deploy gratuito (Render)"](#deploy-gratuito-render-sin-vps-ni-dominio), más abajo: un solo contenedor,
+> sin Caddy, con una URL `https://*.onrender.com` que da Render solo. El resto de este documento (pasos 1 a
+> 5) es el deploy "de verdad" con VPS y dominio propio, para cuando el taller lo use en serio.
+
 ```
 Internet ──443──▶ caddy (SPA + /api/*) ──▶ api:3000 ──TLS──▶ Supabase (Postgres 17)
 ```
@@ -68,7 +73,144 @@ Cada push a `main` publica `:latest` y `:<sha>` de las dos imágenes. En el VPS:
 docker compose -f infra/docker-compose.prod.yml pull && docker compose -f infra/docker-compose.prod.yml up -d
 ```
 
-Las migraciones corren solas al arrancar la API (son forward-only, CLAUDE.md §4). Para volver a una versión anterior, fijar `IMAGEN_API` e `IMAGEN_WEB` en `infra/.env` con el tag `:<sha>`.
+Las migraciones corren solas al arrancar la API (son forward-only, CLAUDE.md §4). Para volver a una versión anterior, ver "Rollback" abajo.
+
+## Deploy gratuito (Render, sin VPS ni dominio)
+
+Para tener algo público y gratis para la presentación del TFI, sin contratar VPS ni dominio propio. Un único
+servicio: la API (`infra/render/Dockerfile`) sirve también el build de la SPA desde el mismo origen (sin
+Caddy, sin CORS, la cookie de refresh sigue `SameSite=Strict` — `apps/api/src/app.ts`, `OpcionesApp.webDistDir`).
+Sigue necesitando el proyecto de Supabase (gratis) del paso 1 de arriba.
+
+| Archivo | Qué es |
+|---|---|
+| `render/Dockerfile` | Build combinado: API + SPA en una sola imagen `node:24-slim` |
+| `render/.env.example` | Qué variables cargar en el dashboard de Render (no es un archivo que Render lea solo) |
+
+### 1. Crear el servicio en Render
+
+1. Entrá a [render.com](https://render.com) → creá cuenta (con GitHub es lo más rápido; no pide tarjeta para
+   el free tier).
+2. **New → Web Service** → conectá el repo de GitHub.
+3. **Runtime**: Docker. **Dockerfile Path**: `infra/render/Dockerfile`. **Docker Build Context**: `.` (la
+   raíz del repo — importante, el Dockerfile copia de `apps/api`, `apps/web` y `packages/shared`).
+4. **Instance Type**: Free.
+5. **Environment**: cargá las variables de [`render/.env.example`](render/.env.example) con los valores
+   reales (Supabase del paso 1, más arriba, y tu clave de Gemini). `APP_URL` la completás después del primer
+   deploy, con la URL que Render te asigna.
+
+### 2. Primer deploy
+
+Render arranca el build solo al crear el servicio. Mirá los logs (pestaña **Logs** del servicio):
+
+```
+Migraciones al día
+Administrador: creado
+API escuchando
+```
+
+Con eso, entrá a la URL que te dio Render (`https://<lo que hayas elegido>.onrender.com`) y probá el login
+con el admin del `SEED_ADMIN_*`. Después: cambiá la contraseña desde el menú de usuario, y en Render
+borrá `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` de las variables de entorno (un cambio de variables dispara un
+redeploy solo).
+
+### 3. Actualizar
+
+Cada push a `main` (o a la rama que hayas conectado) dispara un redeploy automático — Render reconstruye la
+imagen con el Dockerfile. Las migraciones corren solas al arrancar, igual que en el deploy con VPS.
+
+### Lo que cambia respecto del deploy con VPS
+
+- **Se duerme sin uso**: el free tier de Render pausa el servicio tras ~15 min sin tráfico; el primer pedido
+  después tarda 30-60 s en levantar (el contenedor arranca de nuevo). Para la presentación: abrí la URL un
+  par de minutos antes de empezar, así ya está despierto.
+- **Sin certificado propio**: Render da HTTPS automático sobre su propio dominio (`*.onrender.com`); no hace
+  falta el paso de DNS/Let's Encrypt del deploy con VPS.
+- **`DATABASE_URL` sin el certificado de la CA**: sin un volumen donde montar `supabase-ca.crt` como en el
+  paso 2 de más arriba, se usa `sslmode=require` (conexión cifrada, sin verificar la cadena del certificado)
+  en vez de `sslmode=verify-full` — la alternativa que ya preveía ese paso.
+- **Backups**: `infra/backup/pg-dump-diario.sh` asume un VPS con crontab propio; en Render no hay forma
+  gratis de correr un cron fuera del propio servicio. Para la presentación no es necesario (Supabase ya
+  guarda sus propios backups); si hiciera falta, un *cron job* de Render (otro servicio, también gratis con
+  límites) puede correr el mismo script.
+
+## Rollback
+
+Cada imagen queda etiquetada con `:latest` y `:<sha>` del commit que la generó (GitHub Actions, `docs/02 §13`).
+Para volver a una versión anterior:
+
+```bash
+# <sha> es el commit al que se quiere volver (lo da `git log` o la pestaña Actions de GitHub).
+sed -i "s|^IMAGEN_API=.*|IMAGEN_API=ghcr.io/kevinbizjan/mechclinic-ai-api:<sha>|" infra/.env
+sed -i "s|^IMAGEN_WEB=.*|IMAGEN_WEB=ghcr.io/kevinbizjan/mechclinic-ai-web:<sha>|" infra/.env
+docker compose -f infra/docker-compose.prod.yml pull
+docker compose -f infra/docker-compose.prod.yml up -d
+```
+
+Las migraciones son *forward-only* (`CLAUDE.md §4`): un rollback de código nunca revierte una migración ya
+aplicada. Si el commit al que se vuelve es anterior a una migración que ya corrió, el rollback es sólo de
+código — la base sigue con el schema nuevo, y el código viejo tiene que seguir siendo compatible hacia atrás
+(es la misma regla que permite migrar con una única instancia, `docs/02 §13`). Si el rollback *tiene* que
+deshacer también datos, la única vía es restaurar un backup (ver abajo) y se pierde lo escrito después.
+
+## Backups y restauración (M9-P4, RNF4)
+
+- **Qué se guarda**: además de los backups propios de Supabase (sin punto-en-el-tiempo en el plan gratuito),
+  [`backup/pg-dump-diario.sh`](backup/pg-dump-diario.sh) hace un `pg_dump` diario comprimido (`gzip -9`) de
+  la base de producción y lo sube al mismo bucket S3-compatible que los adjuntos (ADR-019), bajo el prefijo
+  `backups/` — nunca se genera una URL firmada para esa clave, así que no es alcanzable desde la API pública
+  aunque comparta bucket con los adjuntos. Retiene 14 días; lo que pasa esa antigüedad se poda solo.
+- **Dónde corre**: en el crontab del VPS, **no** dentro del contenedor de la API (ADR-015 es para jobs
+  livianos de SQL idempotente, no para un `pg_dump` que puede tardar minutos). Agendarlo una sola vez:
+
+  ```bash
+  crontab -e
+  # agregar:
+  0 3 * * * cd /ruta/al/repo && infra/backup/pg-dump-diario.sh >> /var/log/mechclinic-backup.log 2>&1
+  ```
+
+- **Restaurar un backup real** (del bucket, en el propio VPS o donde haga falta recuperar):
+
+  ```bash
+  # Bajar el backup del bucket (mismas credenciales S3_* de infra/.env) y restaurarlo contra DATABASE_URL:
+  gunzip -c mechclinic-backup-2026-11-07.sql.gz | docker run --rm -i postgres:17-alpine psql "$DATABASE_URL"
+  ```
+
+  Es un volcado en SQL plano (`pg_dump` sin `-Fc`): se puede inspeccionar antes de aplicarlo, y `psql` sigue
+  aunque alguna sentencia ya exista (por ejemplo, al restaurar sobre una base que no está totalmente vacía).
+
+- **Probar la restauración sin tocar producción** (requisito de M9-P4: hacerlo contra una base local, nunca
+  contra producción): [`backup/probar-restauracion.sh`](backup/probar-restauracion.sh), con el stack de
+  desarrollo levantado (`docker compose up -d`). Vuelca la base de desarrollo (`taller` por defecto;
+  `BASE_ORIGEN=taller_perf` para probarlo con el volumen de M9-P2), la restaura en una base descartable
+  (`taller_restore_test`, que el script crea y borra solo) y compara el conteo de filas de cada tabla entre
+  el origen y la restaurada:
+
+  ```bash
+  docker compose up -d
+  infra/backup/probar-restauracion.sh
+  ```
+
+  Sale en 0 y con "OK" si cada tabla restaurada tiene exactamente las mismas filas que el origen.
+
+## Rotación de secretos
+
+| Secreto | Cómo rotarlo |
+|---|---|
+| `JWT_ACCESS_SECRET` | Generar uno nuevo (`openssl rand -hex 32`), actualizar `infra/.env` y reiniciar la API (`up -d`). Invalida todos los access tokens en vuelo (expiran solos a los 15 min) pero no las sesiones: el refresh token sigue vigente y el cliente pide uno nuevo sin pedir contraseña de nuevo. |
+| Contraseña de Supabase / `DATABASE_URL` | Rotarla desde el panel de Supabase, actualizar `infra/.env` y reiniciar la API. No afecta sesiones activas. |
+| `GEMINI_API_KEY` | Generar una nueva en Google AI Studio, actualizar `infra/.env`, reiniciar la API y revocar la vieja. |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Rotarlas desde Supabase Storage, actualizar `infra/.env` y reiniciar la API. Las URLs firmadas ya entregadas con la clave vieja siguen funcionando hasta que expiran solas (5 min, `TTL_URL_FIRMADA_SEGUNDOS`), así que no hace falta coordinar el corte. |
+| Refresh tokens de todos los usuarios (sospecha de compromiso) | `UPDATE refresh_tokens SET revocado_en = now() WHERE revocado_en IS NULL;` contra `DATABASE_URL` — ya es lo que hace el propio backend ante el reuso de un token rotado (ADR-005). Todos vuelven a pedir usuario y contraseña. |
+
+## Monitoreo externo (RNF4)
+
+`/api/health` no necesita sesión ni toca la base (sólo confirma que el proceso de la API responde;
+`/api/ready` sí consulta la base y es lo que usa el healthcheck de Docker — `docs/02 §7.7`). Para el
+monitoreo de uptime que pide RNF4, dar de alta `https://<dominio>/api/health` en un servicio externo (por
+ejemplo [UptimeRobot](https://uptimerobot.com), plan gratuito): monitor HTTP(S), intervalo de 5 minutos,
+esperando `200` y el cuerpo `{"status":"ok"}`. Es un paso manual fuera de Claude Code (cuenta de terceros;
+`docs/plan/README.md §6`) — avisa por email/Slack si el sitio deja de responder.
 
 ## Probar la producción en local
 

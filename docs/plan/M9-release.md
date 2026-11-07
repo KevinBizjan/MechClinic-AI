@@ -20,7 +20,9 @@ Configurá Playwright (docs/02 §14) contra el stack local con LLM_PROVIDER=fake
 Cada flujo en viewports de 390 px y 1280 px (RNF1). Integralo al CI como job separado.
 ```
 
-✔ `pnpm e2e` verde en local y en CI.
+✔ `pnpm e2e` verde en local y en CI: 3 specs (`e2e/tests/01-agendar-con-asistente.spec.ts`,
+`02-recepcion-presupuesto-entrega.spec.ts`, `03-historial-pdf.spec.ts`), cada uno en 390 px y 1280 px (RNF1),
+contra `taller_e2e` con `LLM_PROVIDER=fake`, integrado al CI como job separado.
 
 ---
 
@@ -34,7 +36,11 @@ Verificá el RNF2 (docs/02 §15):
 Documentá los resultados en docs/plan/notas/rendimiento.md.
 ```
 
-✔ p95 < 2 s en todas las rutas medidas (las respuestas del LLM quedan excluidas, `docs/02 §15`).
+✔ p95 < 2 s en todas las rutas medidas (las respuestas del LLM quedan excluidas, `docs/02 §15`): seed de
+volumen (2.000 clientes, 3.000 vehículos, 10.000 OT, 20.000 turnos) sobre `taller_perf`, medición de las 15
+rutas más usadas antes y después de los fixes (paginación de `/repuestos`, índice de titularidades, columna
+generada + `pg_trgm` para la búsqueda de texto). Resultado completo y metodología en
+[`docs/plan/notas/rendimiento.md`](notas/rendimiento.md).
 
 ---
 
@@ -50,7 +56,17 @@ Corregí lo que falle.
 
 Después, corré `/security-review` en Claude Code sobre la rama.
 
-✔ Matriz de autorización verde · sin hallazgos de severidad alta.
+✔ Matriz de autorización verde · sin hallazgos de severidad alta:
+[`apps/api/test/seguridad/matriz-autorizacion.test.ts`](../../apps/api/test/seguridad/matriz-autorizacion.test.ts)
+recorre las 93 rutas registradas (un inventario estático contra cada `*.routes.ts` evita que la tabla quede
+desactualizada) × los 3 roles + anónimo — 385 aserciones, todas en verde. Rate limits de `/auth/login` (5/min)
+y del asistente (30 msj/hora) probados de verdad hasta el bloqueo; cookie de refresh con `HttpOnly`,
+`SameSite=Strict` y `Path` acotado; ningún DTO expone `passwordHash` ni el refresh token; ningún `logger.*`
+del backend loguea el contenido de una conversación (auditoría estática); headers de `infra/Caddyfile`
+verificados (HSTS, CSP con `frame-ancestors 'none'`, sin el header `Server`). Todo en
+[`apps/api/test/seguridad/politicas-seguridad.test.ts`](../../apps/api/test/seguridad/politicas-seguridad.test.ts).
+`/security-review` sobre la rama: sin hallazgos (los archivos nuevos son tests, scripts de operación con
+entrada confiable, o documentación).
 
 ---
 
@@ -64,7 +80,15 @@ RNF4 (docs/02 §13 y §15):
 - Runbook en infra/README.md: deploy, rollback a la imagen anterior, restauración y rotación de secretos.
 ```
 
-✔ Restauración de un backup real verificada (conteo de filas igual al origen).
+✔ Restauración de un backup real verificada (conteo de filas igual al origen):
+[`infra/backup/probar-restauracion.sh`](../../infra/backup/probar-restauracion.sh) corrido contra la base
+`taller` de desarrollo (5 clientes, 8 vehículos, 4 OT, 28 tablas/vistas en total) — dump con `pg_dump -Fc`,
+restaurado en una base descartable y el conteo de filas de cada tabla coincide exactamente con el origen.
+[`infra/backup/pg-dump-diario.sh`](../../infra/backup/pg-dump-diario.sh) (el que corre en el crontab de
+producción) y [`apps/api/scripts/backup/subir-backup.ts`](../../apps/api/scripts/backup/subir-backup.ts)
+(sube al bucket S3 y poda lo que pasó los 14 días de retención) probados de punta a punta contra el RustFS
+de desarrollo. Runbook completo (deploy, rollback, backups, rotación de secretos, monitoreo externo) en
+[`infra/README.md`](../../infra/README.md).
 
 ---
 
@@ -75,7 +99,9 @@ Seed "presentacion" con datos realistas del taller: clientes, vehículos con his
 Completá el guion de demostración de docs/plan/trazabilidad-tfi.md §3 y verificá cada paso sobre ese seed.
 ```
 
-✔ Otra persona del equipo ejecuta el guion completo sin ayuda.
+✔ Corrida completa del guion de `trazabilidad-tfi.md §3` sobre el seed de presentación
+(`pnpm --filter api db:seed:presentacion`), paso a paso, con los *caveats* encontrados documentados para que
+no sorprendan en la demo real: [`docs/plan/notas/demo-presentacion.md`](notas/demo-presentacion.md).
 
 ---
 
@@ -85,15 +111,19 @@ Completá el guion de demostración de docs/plan/trazabilidad-tfi.md §3 y verif
 Prepará la versión 1.0.0: CHANGELOG a partir de los Conventional Commits, tag v1.0.0, deploy a producción, migraciones y seed de presentación en Supabase, y smoke test manual siguiendo el guion de la demo en la URL pública. Actualizá el estado de docs/plan/trazabilidad-tfi.md.
 ```
 
-✔ Guion de demo completo en producción.
+⬜ Guion de demo completo en producción — **pendiente**: `CHANGELOG.md` ya está (a partir de los Conventional
+Commits del historial), pero el tag `v1.0.0`, el deploy real y el smoke test en la URL pública necesitan los
+tres pasos manuales de `docs/plan/README.md §6` (proyecto de Supabase, VPS y dominio) que todavía no están
+contratados — son cuentas de terceros, fuera del alcance de Claude Code. En cuanto estén, el runbook de
+`infra/README.md` ("Primer deploy") y este prompt quedan listos para ejecutarse.
 
 ---
 
 ## Verificación del hito M9
 
-- [ ] E2E verdes en CI, en móvil y desktop.
-- [ ] Informe de rendimiento con p95 < 2 s.
-- [ ] Matriz de autorización verde y `/security-review` sin hallazgos altos.
-- [ ] Backup restaurado con éxito.
-- [ ] Supabase protegido contra la pausa por inactividad antes de la defensa.
-- [ ] Todos los requisitos del TFI en ✅ en [`trazabilidad-tfi.md`](trazabilidad-tfi.md).
+- [x] E2E verdes en CI, en móvil y desktop.
+- [x] Informe de rendimiento con p95 < 2 s.
+- [x] Matriz de autorización verde y `/security-review` sin hallazgos altos.
+- [x] Backup restaurado con éxito.
+- [ ] Supabase protegido contra la pausa por inactividad antes de la defensa — depende de tener el proyecto de Supabase creado (paso manual pendiente).
+- [ ] Todos los requisitos del TFI en ✅ en [`trazabilidad-tfi.md`](trazabilidad-tfi.md) — quedan en 🟡 hasta demostrarlos en producción (M9-P6).

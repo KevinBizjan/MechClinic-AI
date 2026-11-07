@@ -54,6 +54,12 @@ const envSchema = z
     S3_BUCKET: z.string().optional(),
     S3_ACCESS_KEY: z.string().optional(),
     S3_SECRET_KEY: z.string().optional(),
+    // Origen del bucket de adjuntos para el img-src de la CSP (mismo valor que ORIGEN_ALMACENAMIENTO en
+    // infra/Caddyfile). Sin ella, la CSP igual sirve: sólo no se ven las fotos si la API sirve la SPA.
+    ORIGEN_ALMACENAMIENTO: z.string().optional(),
+    // Sólo para un deploy sin Caddy de un único servicio (docs/02 §13 addendum "Deploy gratuito"): la API
+    // sirve el build de la SPA desde este directorio. Vacía en el deploy normal (VPS + Caddy).
+    WEB_DIST_DIR: z.string().optional(),
     // Solo las usa db:seed, que las exige al crear el admin.
     SEED_ADMIN_EMAIL: z.string().optional(),
     SEED_ADMIN_PASSWORD: z.string().optional(),

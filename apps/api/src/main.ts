@@ -10,7 +10,10 @@ const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires';
 const env = getEnv();
 const logger = crearLogger(env.LOG_LEVEL);
 const contenedor = crearContenedor({ env, logger });
-const app = crearApp(contenedor);
+const app = crearApp(contenedor, {
+  webDistDir: env.WEB_DIST_DIR,
+  origenAlmacenamiento: env.ORIGEN_ALMACENAMIENTO,
+});
 
 const servidor = app.listen(env.PORT, () => {
   logger.info({ puerto: env.PORT, entorno: env.NODE_ENV }, 'API escuchando');
