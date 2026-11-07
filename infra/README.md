@@ -68,7 +68,85 @@ Cada push a `main` publica `:latest` y `:<sha>` de las dos imágenes. En el VPS:
 docker compose -f infra/docker-compose.prod.yml pull && docker compose -f infra/docker-compose.prod.yml up -d
 ```
 
-Las migraciones corren solas al arrancar la API (son forward-only, CLAUDE.md §4). Para volver a una versión anterior, fijar `IMAGEN_API` e `IMAGEN_WEB` en `infra/.env` con el tag `:<sha>`.
+Las migraciones corren solas al arrancar la API (son forward-only, CLAUDE.md §4). Para volver a una versión anterior, ver "Rollback" abajo.
+
+## Rollback
+
+Cada imagen queda etiquetada con `:latest` y `:<sha>` del commit que la generó (GitHub Actions, `docs/02 §13`).
+Para volver a una versión anterior:
+
+```bash
+# <sha> es el commit al que se quiere volver (lo da `git log` o la pestaña Actions de GitHub).
+sed -i "s|^IMAGEN_API=.*|IMAGEN_API=ghcr.io/kevinbizjan/mechclinic-ai-api:<sha>|" infra/.env
+sed -i "s|^IMAGEN_WEB=.*|IMAGEN_WEB=ghcr.io/kevinbizjan/mechclinic-ai-web:<sha>|" infra/.env
+docker compose -f infra/docker-compose.prod.yml pull
+docker compose -f infra/docker-compose.prod.yml up -d
+```
+
+Las migraciones son *forward-only* (`CLAUDE.md §4`): un rollback de código nunca revierte una migración ya
+aplicada. Si el commit al que se vuelve es anterior a una migración que ya corrió, el rollback es sólo de
+código — la base sigue con el schema nuevo, y el código viejo tiene que seguir siendo compatible hacia atrás
+(es la misma regla que permite migrar con una única instancia, `docs/02 §13`). Si el rollback *tiene* que
+deshacer también datos, la única vía es restaurar un backup (ver abajo) y se pierde lo escrito después.
+
+## Backups y restauración (M9-P4, RNF4)
+
+- **Qué se guarda**: además de los backups propios de Supabase (sin punto-en-el-tiempo en el plan gratuito),
+  [`backup/pg-dump-diario.sh`](backup/pg-dump-diario.sh) hace un `pg_dump` diario comprimido (`gzip -9`) de
+  la base de producción y lo sube al mismo bucket S3-compatible que los adjuntos (ADR-019), bajo el prefijo
+  `backups/` — nunca se genera una URL firmada para esa clave, así que no es alcanzable desde la API pública
+  aunque comparta bucket con los adjuntos. Retiene 14 días; lo que pasa esa antigüedad se poda solo.
+- **Dónde corre**: en el crontab del VPS, **no** dentro del contenedor de la API (ADR-015 es para jobs
+  livianos de SQL idempotente, no para un `pg_dump` que puede tardar minutos). Agendarlo una sola vez:
+
+  ```bash
+  crontab -e
+  # agregar:
+  0 3 * * * cd /ruta/al/repo && infra/backup/pg-dump-diario.sh >> /var/log/mechclinic-backup.log 2>&1
+  ```
+
+- **Restaurar un backup real** (del bucket, en el propio VPS o donde haga falta recuperar):
+
+  ```bash
+  # Bajar el backup del bucket (mismas credenciales S3_* de infra/.env) y restaurarlo contra DATABASE_URL:
+  gunzip -c mechclinic-backup-2026-11-07.sql.gz | docker run --rm -i postgres:17-alpine psql "$DATABASE_URL"
+  ```
+
+  Es un volcado en SQL plano (`pg_dump` sin `-Fc`): se puede inspeccionar antes de aplicarlo, y `psql` sigue
+  aunque alguna sentencia ya exista (por ejemplo, al restaurar sobre una base que no está totalmente vacía).
+
+- **Probar la restauración sin tocar producción** (requisito de M9-P4: hacerlo contra una base local, nunca
+  contra producción): [`backup/probar-restauracion.sh`](backup/probar-restauracion.sh), con el stack de
+  desarrollo levantado (`docker compose up -d`). Vuelca la base de desarrollo (`taller` por defecto;
+  `BASE_ORIGEN=taller_perf` para probarlo con el volumen de M9-P2), la restaura en una base descartable
+  (`taller_restore_test`, que el script crea y borra solo) y compara el conteo de filas de cada tabla entre
+  el origen y la restaurada:
+
+  ```bash
+  docker compose up -d
+  infra/backup/probar-restauracion.sh
+  ```
+
+  Sale en 0 y con "OK" si cada tabla restaurada tiene exactamente las mismas filas que el origen.
+
+## Rotación de secretos
+
+| Secreto | Cómo rotarlo |
+|---|---|
+| `JWT_ACCESS_SECRET` | Generar uno nuevo (`openssl rand -hex 32`), actualizar `infra/.env` y reiniciar la API (`up -d`). Invalida todos los access tokens en vuelo (expiran solos a los 15 min) pero no las sesiones: el refresh token sigue vigente y el cliente pide uno nuevo sin pedir contraseña de nuevo. |
+| Contraseña de Supabase / `DATABASE_URL` | Rotarla desde el panel de Supabase, actualizar `infra/.env` y reiniciar la API. No afecta sesiones activas. |
+| `GEMINI_API_KEY` | Generar una nueva en Google AI Studio, actualizar `infra/.env`, reiniciar la API y revocar la vieja. |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Rotarlas desde Supabase Storage, actualizar `infra/.env` y reiniciar la API. Las URLs firmadas ya entregadas con la clave vieja siguen funcionando hasta que expiran solas (5 min, `TTL_URL_FIRMADA_SEGUNDOS`), así que no hace falta coordinar el corte. |
+| Refresh tokens de todos los usuarios (sospecha de compromiso) | `UPDATE refresh_tokens SET revocado_en = now() WHERE revocado_en IS NULL;` contra `DATABASE_URL` — ya es lo que hace el propio backend ante el reuso de un token rotado (ADR-005). Todos vuelven a pedir usuario y contraseña. |
+
+## Monitoreo externo (RNF4)
+
+`/api/health` no necesita sesión ni toca la base (sólo confirma que el proceso de la API responde;
+`/api/ready` sí consulta la base y es lo que usa el healthcheck de Docker — `docs/02 §7.7`). Para el
+monitoreo de uptime que pide RNF4, dar de alta `https://<dominio>/api/health` en un servicio externo (por
+ejemplo [UptimeRobot](https://uptimerobot.com), plan gratuito): monitor HTTP(S), intervalo de 5 minutos,
+esperando `200` y el cuerpo `{"status":"ok"}`. Es un paso manual fuera de Claude Code (cuenta de terceros;
+`docs/plan/README.md §6`) — avisa por email/Slack si el sitio deja de responder.
 
 ## Probar la producción en local
 
