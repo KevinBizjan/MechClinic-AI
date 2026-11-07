@@ -22,10 +22,10 @@
 
 | Req. TFI | Nombre | Se completa con | Evidencia para mostrar | Estado |
 |---|---|---|---|---|
-| **RNF1** | Usabilidad y Responsividad | M2 → M9-P1 | E2E en 390 px y 1280 px; demo en el celular. | 🟡 Marcos responsive verificados a 390 px en M2; faltan los E2E en 390 y 1280 px (M9-P1). |
-| **RNF2** | Rendimiento (< 2 s) | M9-P2 | Informe `docs/plan/notas/rendimiento.md` con p95 por ruta. | ⬜ |
-| **RNF3** | Seguridad (bcrypt, HTTPS, JWT) | M2 → M9-P3 | Candado HTTPS, matriz de autorización y contraseñas hasheadas en la BD. | 🟡 bcrypt 12, JWT de 15 min con refresh rotativo, RBAC y headers de Caddy (HSTS, CSP) listos; faltan el candado en producción y M9-P3. |
-| **RNF4** | Disponibilidad (Docker) | M2-P8 → M9-P4 | Contenedores con healthcheck, monitoreo de uptime y backup restaurado. | 🟡 Contenedores con healthcheck y restart listos (M2-P8); faltan el deploy, el monitoreo de uptime y el backup (M9-P4). |
+| **RNF1** | Usabilidad y Responsividad | M2 → M9-P1 | E2E en 390 px y 1280 px; demo en el celular. | 🟡 Marcos responsive de M2 verificados por los 3 flujos E2E de Playwright (M9-P1), cada uno en 390 px y 1280 px, verdes en local y en CI; falta la demo en un celular real. |
+| **RNF2** | Rendimiento (< 2 s) | M9-P2 | Informe `docs/plan/notas/rendimiento.md` con p95 por ruta. | ✅ p95 < 2 s en las 15 rutas más usadas, con 35.000+ filas sembradas (`taller_perf`); índices, columna generada y `pg_trgm` agregados donde hacía falta. Informe completo en [`docs/plan/notas/rendimiento.md`](notas/rendimiento.md) (M9-P2). |
+| **RNF3** | Seguridad (bcrypt, HTTPS, JWT) | M2 → M9-P3 | Candado HTTPS, matriz de autorización y contraseñas hasheadas en la BD. | 🟡 bcrypt 12, JWT de 15 min con refresh rotativo, RBAC y headers de Caddy (HSTS, CSP) listos; matriz de autorización automatizada (93 rutas × 3 roles + anónimo, 385 aserciones), rate limits, cookies y ausencia de datos sensibles en DTOs/logs verificados, `/security-review` sin hallazgos (M9-P3). Falta el candado HTTPS en producción (depende del deploy real, M9-P6). |
+| **RNF4** | Disponibilidad (Docker) | M2-P8 → M9-P4 | Contenedores con healthcheck, monitoreo de uptime y backup restaurado. | 🟡 Contenedores con healthcheck y restart listos (M2-P8); `pg_dump` diario con retención de 14 días y restauración verificada contra una base real (conteo de filas igual al origen), runbook de deploy/rollback/backups/rotación de secretos en `infra/README.md` (M9-P4). Falta el deploy real (para el backup diario en producción) y dar de alta el monitoreo externo de uptime, ambos pasos manuales pendientes de VPS/dominio (`docs/plan/README.md §6`). |
 
 ## 2. Componentes de la solución, patrones y tecnologías del TFI
 
