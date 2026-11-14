@@ -217,6 +217,12 @@ ejemplo [UptimeRobot](https://uptimerobot.com), plan gratuito): monitor HTTP(S),
 esperando `200` y el cuerpo `{"status":"ok"}`. Es un paso manual fuera de Claude Code (cuenta de terceros;
 `docs/plan/README.md §6`) — avisa por email/Slack si el sitio deja de responder.
 
+**En el deploy gratuito (Render + Supabase), apuntá el monitor a `/api/ready` en vez de `/api/health`.** Con el
+plan gratuito, Supabase pausa el proyecto tras ~7 días sin actividad y, con la base pausada, el servicio de
+Render entra en bucle de reinicios con `(ENOTFOUND) tenant/user … not found` (pasó el 2026-11-14).
+`/api/ready` consulta la base, así que el monitor cada 5 minutos la mantiene activa y de paso evita que Render
+duerma el servicio. Si ya está pausado: *Restore project* en el dashboard de Supabase y reiniciar el servicio.
+
 ## Probar la producción en local
 
 Mismas imágenes, contra la base de desarrollo, en `http://localhost` (sin TLS). Con `docker compose up -d` (Postgres de desarrollo) andando:

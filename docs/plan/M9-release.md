@@ -111,11 +111,25 @@ no sorprendan en la demo real: [`docs/plan/notas/demo-presentacion.md`](notas/de
 Prepará la versión 1.0.0: CHANGELOG a partir de los Conventional Commits, tag v1.0.0, deploy a producción, migraciones y seed de presentación en Supabase, y smoke test manual siguiendo el guion de la demo en la URL pública. Actualizá el estado de docs/plan/trazabilidad-tfi.md.
 ```
 
-⬜ Guion de demo completo en producción — **pendiente**: `CHANGELOG.md` ya está (a partir de los Conventional
-Commits del historial), pero el tag `v1.0.0`, el deploy real y el smoke test en la URL pública necesitan los
-tres pasos manuales de `docs/plan/README.md §6` (proyecto de Supabase, VPS y dominio) que todavía no están
-contratados — son cuentas de terceros, fuera del alcance de Claude Code. En cuanto estén, el runbook de
-`infra/README.md` ("Primer deploy") y este prompt quedan listos para ejecutarse.
+🟡 Release publicada, guion de demo con datos **pendiente**: `CHANGELOG.md` cerrado en 1.0.0, tag `v1.0.0` y
+deploy real en Render (`https://mechclinic.onrender.com`, un solo servicio, base en Supabase; ver `infra/README.md`
+"Deploy gratuito"). Smoke test del 2026-11-14 en la URL pública, sólo lectura y con sesión de admin:
+
+- `/api/health` y `/api/ready` en 200; el bundle servido es el construido por Render (versión con paneles y
+  "Anular presupuesto").
+- HTTPS con HSTS, CSP, `nosniff`, `Referrer-Policy` y `Permissions-Policy`; `/api` sin barra no cae en la SPA;
+  rutas protegidas y login inválido responden 401.
+- Login de admin, panel, órdenes, agenda y puestos, clientes, historial, usuarios, agenda y horarios, e
+  intervalos de servicio cargan sin errores (todas las requests en 200).
+
+Falta, a mano y con datos de demostración: el guion completo (recepción → presupuesto → aprobación desde el
+celular → entrega) y el asistente de triaje con el modelo real desde una cuenta de cliente. La base de
+producción está limpia (sólo catálogo, un cliente y los empleados), a propósito.
+
+**Incidente del día:** el proyecto de Supabase (plan gratuito) estaba pausado por inactividad y el servicio
+reiniciaba en bucle con `(ENOTFOUND) tenant/user … not found`. Se resolvió restaurando el proyecto. Para que no
+se repita, un monitor externo sobre `/api/ready` (que consulta la base) lo mantiene activo; ver
+`infra/README.md` "Monitoreo externo".
 
 ---
 
@@ -125,5 +139,5 @@ contratados — son cuentas de terceros, fuera del alcance de Claude Code. En cu
 - [x] Informe de rendimiento con p95 < 2 s.
 - [x] Matriz de autorización verde y `/security-review` sin hallazgos altos.
 - [x] Backup restaurado con éxito.
-- [ ] Supabase protegido contra la pausa por inactividad antes de la defensa — depende de tener el proyecto de Supabase creado (paso manual pendiente).
+- [ ] Supabase protegido contra la pausa por inactividad antes de la defensa — el proyecto existe pero ya se pausó una vez (2026-11-14); falta dar de alta el monitor sobre `/api/ready`.
 - [ ] Todos los requisitos del TFI en ✅ en [`trazabilidad-tfi.md`](trazabilidad-tfi.md) — quedan en 🟡 hasta demostrarlos en producción (M9-P6).

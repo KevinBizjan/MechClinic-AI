@@ -5,25 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 del historial (`git log`); el detalle de cada hito está en [`docs/plan/`](docs/plan/) y la trazabilidad
 contra el TFI en [`docs/plan/trazabilidad-tfi.md`](docs/plan/trazabilidad-tfi.md).
 
-## [Unreleased]
-
-### Added
-
-- **Paneles de inicio** (M2-P4, M3-P6): el panel del taller (pre-reservas, órdenes abiertas, presupuestos en
-  espera con sus totales por criticidad y el triaje del asistente con "Confirmar turno") y "Mi panel" del
-  cliente (orden en curso con sus pasos, próximo turno y próximos servicios), con estados de carga, vacío y error.
-- **Anular un presupuesto emitido** desde su pantalla (MECANICO, ADMIN), con confirmación (PR-1).
-
-### Changed
-
-- **Triaje del asistente**: no ofrece horarios con un mensaje vago; pide "desde cuándo" antes de cerrar salvo
-  que el caso sea crítico (prompt `triaje.v2`, `listaParaAgendar`).
-
-### Removed
-
-- Código sin uso: el placeholder `PaginaEnConstruccion` y el componente `ui/card`.
-
-## [1.0.0] — 2026-11-07
+## [1.0.0] — 2026-11-14
 
 Primera versión: los 7 requisitos funcionales y los 4 no funcionales del TFI, más dos extras (agente de
 consulta y estado del motor).
@@ -64,6 +46,19 @@ consulta y estado del motor).
   almacenamiento S3 existente; procedimiento de restauración verificado contra una base local; runbook de
   deploy, rollback, restauración y rotación de secretos en `infra/README.md`.
 - Datos y guion de demostración para la presentación (M9-P5).
+- **Paneles de inicio** (M2-P4, M3-P6): el panel del taller (pre-reservas, órdenes abiertas, presupuestos en
+  espera con sus totales por criticidad y el triaje del asistente con "Confirmar turno") y "Mi panel" del
+  cliente (orden en curso con sus pasos, próximo turno y próximos servicios), con estados de carga, vacío y error.
+- **Anular un presupuesto emitido** desde su pantalla (MECANICO, ADMIN), con confirmación (PR-1).
+
+### Changed
+
+- **Triaje del asistente**: no ofrece horarios con un mensaje vago; pide "desde cuándo" antes de cerrar salvo
+  que el caso sea crítico (prompt `triaje.v2`, `listaParaAgendar`).
+
+### Removed
+
+- Código sin uso: el placeholder `PaginaEnConstruccion` y el componente `ui/card`.
 
 ### Fixed
 
