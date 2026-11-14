@@ -90,7 +90,7 @@ test('recepción → presupuesto → aprobación del cliente → entrega', async
     await renglon1.getByLabel('Descripción del ítem libre').fill('Juego de pastillas de freno delanteras');
     await renglon1.getByLabel('Precio unitario').fill('45000');
     await renglon1.getByRole('button', { name: 'Agregar' }).click();
-    await expect(renglon1.getByText('1 ítem').or(renglon1.getByText('Repuesto'))).toBeVisible();
+    await expect(renglon1.getByText('1 ítem').or(renglon1.getByText('Repuesto')).first()).toBeVisible();
 
     // Renglón 2: Preventivo, mano de obra.
     await paginaMecanico.getByRole('button', { name: 'Agregar renglón' }).click();

@@ -168,7 +168,7 @@ Menú lateral fijo de 248 px, con contador en Agenda y Órdenes y chip "IA" en e
 |---|---|
 | Admin | Panel · Agenda y puestos · Órdenes de trabajo · Presupuestos · Clientes y vehículos · Historial clínico · Asistente IA · grupo Administración: Agenda y horarios · Usuarios · Intervalos de servicio |
 | Mecánico | Panel · Agenda y puestos · Órdenes de trabajo · Presupuestos · Historial clínico · Asistente IA |
-| Cliente | Mi panel · Mis turnos · Mis presupuestos · Mi historial clínico · Asistente IA |
+| Cliente | Mi panel · Mis vehículos · Mis turnos · Mis presupuestos · Mi historial clínico · Asistente IA |
 
 El plan (`docs/plan/M2-api-auth-web.md`, M2-P4) define tres layouts por ruta (`/cliente/*`, `/taller/*`, `/admin/*`). Las imágenes usan un solo marco con menú según rol. Se implementa un único componente de marco parametrizado por rol y las rutas del plan.
 

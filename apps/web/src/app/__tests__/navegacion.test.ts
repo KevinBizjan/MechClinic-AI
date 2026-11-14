@@ -31,7 +31,17 @@ describe('menú por rol', () => {
 
   it('cliente: su panel, turnos, presupuestos, historial y asistente', () => {
     expect(etiquetas('CLIENTE')).toEqual([
-      ['Mi cuenta', ['Mi panel', 'Mis turnos', 'Mis presupuestos', 'Mi historial clínico', 'Asistente IA']],
+      [
+        'Mi cuenta',
+        [
+          'Mi panel',
+          'Mis vehículos',
+          'Mis turnos',
+          'Mis presupuestos',
+          'Mi historial clínico',
+          'Asistente IA',
+        ],
+      ],
     ]);
     expect(BARRA_INFERIOR_CLIENTE.map((entrada) => entrada.etiqueta)).toEqual([
       'Vehículos',

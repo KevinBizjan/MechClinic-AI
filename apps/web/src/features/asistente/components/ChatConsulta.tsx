@@ -176,6 +176,12 @@ export function ChatConsulta({ conversacion, onIniciarTriaje }: ChatConsultaProp
           </div>
         )}
 
+        {conversacion.vehiculoId === null && conversacion.vehiculosDisponibles.length === 0 && (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/cliente/vehiculos">Ir a Mis vehículos</Link>
+          </Button>
+        )}
+
         {mandarMensaje.error && (
           <p className="text-[13px] text-ink-2">
             {mandarMensaje.error instanceof ErrorApi && mandarMensaje.error.status === 429
