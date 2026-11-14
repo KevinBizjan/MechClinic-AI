@@ -133,6 +133,11 @@ imagen con el Dockerfile. Las migraciones corren solas al arrancar, igual que en
   gratis de correr un cron fuera del propio servicio. Para la presentación no es necesario (Supabase ya
   guarda sus propios backups); si hiciera falta, un *cron job* de Render (otro servicio, también gratis con
   límites) puede correr el mismo script.
+- **IP real del cliente (rate limit)**: la API usa `trust proxy` para `loopback` y redes privadas
+  (`apps/api/src/app.ts`), y el proxy de Render llega desde una red privada. Verificación de una vez tras el
+  primer deploy: en *Logs* de Render no debe aparecer `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` (es el aviso de
+  `express-rate-limit` cuando no confía en el proxy); si aparece, todos los intentos de login se contarían
+  como una sola IP y habría que ampliar el valor de `trust proxy`.
 
 ## Rollback
 
