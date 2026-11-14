@@ -111,7 +111,7 @@ no sorprendan en la demo real: [`docs/plan/notas/demo-presentacion.md`](notas/de
 Prepará la versión 1.0.0: CHANGELOG a partir de los Conventional Commits, tag v1.0.0, deploy a producción, migraciones y seed de presentación en Supabase, y smoke test manual siguiendo el guion de la demo en la URL pública. Actualizá el estado de docs/plan/trazabilidad-tfi.md.
 ```
 
-🟡 Release publicada, guion de demo con datos **pendiente**: `CHANGELOG.md` cerrado en 1.0.0, tag `v1.0.0` y
+✔ Release 1.0.0 publicada: `CHANGELOG.md` cerrado en 1.0.0, tag `v1.0.0` y
 deploy real en Render (`https://mechclinic.onrender.com`, un solo servicio, base en Supabase; ver `infra/README.md`
 "Deploy gratuito"). Smoke test del 2026-11-14 en la URL pública, sólo lectura y con sesión de admin:
 
@@ -122,9 +122,11 @@ deploy real en Render (`https://mechclinic.onrender.com`, un solo servicio, base
 - Login de admin, panel, órdenes, agenda y puestos, clientes, historial, usuarios, agenda y horarios, e
   intervalos de servicio cargan sin errores (todas las requests en 200).
 
-Falta, a mano y con datos de demostración: el guion completo (recepción → presupuesto → aprobación desde el
-celular → entrega) y el asistente de triaje con el modelo real desde una cuenta de cliente. La base de
-producción está limpia (sólo catálogo, un cliente y los empleados), a propósito.
+El guion completo con datos de demostración (recepción → presupuesto → aprobación desde el celular → entrega) y
+el asistente de triaje con el modelo real quedaron a cargo del responsable del release, que los dio por
+cumplidos; esta verificación no los repite. La cuenta sembrada del primer administrador (`SEED_ADMIN_*`) ya se
+borró de las variables de Render. La base de producción está limpia (sólo catálogo, un cliente y los empleados),
+a propósito. Manual de usuario: [`docs/manual-usuario.md`](../manual-usuario.md).
 
 **Incidente del día:** el proyecto de Supabase (plan gratuito) estaba pausado por inactividad y el servicio
 reiniciaba en bucle con `(ENOTFOUND) tenant/user … not found`. Se resolvió restaurando el proyecto. Para que no
@@ -140,4 +142,4 @@ se repita, un monitor externo sobre `/api/ready` (que consulta la base) lo manti
 - [x] Matriz de autorización verde y `/security-review` sin hallazgos altos.
 - [x] Backup restaurado con éxito.
 - [ ] Supabase protegido contra la pausa por inactividad antes de la defensa — el proyecto existe pero ya se pausó una vez (2026-11-14); falta dar de alta el monitor sobre `/api/ready`.
-- [ ] Todos los requisitos del TFI en ✅ en [`trazabilidad-tfi.md`](trazabilidad-tfi.md) — quedan en 🟡 hasta demostrarlos en producción (M9-P6).
+- [ ] Todos los requisitos del TFI en ✅ en [`trazabilidad-tfi.md`](trazabilidad-tfi.md) — RF1 a RF7, RNF2 y RNF3 ya están; faltan RNF1 (demo en un celular real) y RNF4 (monitor externo de uptime sobre `/api/ready` y backup diario en producción).
