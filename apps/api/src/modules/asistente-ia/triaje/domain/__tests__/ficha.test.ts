@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluarCompletitud, fichaVacia, mergearFicha } from '../ficha';
+import { evaluarCompletitud, fichaVacia, listaParaAgendar, mergearFicha } from '../ficha';
 import type { SalidaTriaje } from '../salida-llm.schema';
 
 const salida = (
@@ -118,5 +118,75 @@ describe('evaluarCompletitud', () => {
     const resultado = evaluarCompletitud({ ...base, confianza: 0.3 });
     expect(resultado.subsistemaEfectivo).toBe('INDETERMINADO');
     expect(resultado.completa).toBe(true); // INDETERMINADO cuenta como subsistema válido para completitud
+  });
+});
+
+describe('mergearFicha: completar un síntoma ya registrado', () => {
+  it('el "desde cuándo" que llega después se funde en el mismo síntoma, no se pierde', () => {
+    const actual = {
+      ...fichaVacia(),
+      sintomas: [{ descripcion: 'Chirrido al frenar', cuandoOcurre: 'al frenar', desdeCuando: null }],
+    };
+    const resultado = mergearFicha(
+      actual,
+      salida({
+        sintomas: [{ descripcion: 'chirrido al frenar', cuandoOcurre: null, desdeCuando: 'hace una semana' }],
+      }),
+    );
+    expect(resultado.sintomas).toEqual([
+      { descripcion: 'Chirrido al frenar', cuandoOcurre: 'al frenar', desdeCuando: 'hace una semana' },
+    ]);
+  });
+
+  it('un dato ya confirmado no lo pisa uno nuevo del mismo síntoma', () => {
+    const actual = {
+      ...fichaVacia(),
+      sintomas: [{ descripcion: 'Ruido', cuandoOcurre: 'al frenar', desdeCuando: 'ayer' }],
+    };
+    const resultado = mergearFicha(
+      actual,
+      salida({ sintomas: [{ descripcion: 'ruido', cuandoOcurre: 'siempre', desdeCuando: 'hace un mes' }] }),
+    );
+    expect(resultado.sintomas[0]).toMatchObject({ cuandoOcurre: 'al frenar', desdeCuando: 'ayer' });
+  });
+});
+
+describe('listaParaAgendar', () => {
+  const completa = {
+    ...fichaVacia(),
+    vehiculoId: 1,
+    sintomas: [{ descripcion: 'Chirrido al frenar', cuandoOcurre: 'al frenar', desdeCuando: null }],
+    subsistema: 'FRENOS',
+    severidad: 'MEDIA' as const,
+    confianza: 0.8,
+    resumenTecnico: 'Resumen',
+  };
+
+  it('una ficha completa pero sin "desde cuándo" NO se agenda con un mensaje vago (el agente sigue repreguntando)', () => {
+    expect(listaParaAgendar(completa, 2)).toBe(false);
+  });
+
+  it('se agenda en cuanto algún síntoma trae el "desde cuándo"', () => {
+    const conDesde = {
+      ...completa,
+      sintomas: [
+        { descripcion: 'Chirrido al frenar', cuandoOcurre: 'al frenar', desdeCuando: 'hace una semana' },
+      ],
+    };
+    expect(listaParaAgendar(conDesde, 2)).toBe(true);
+  });
+
+  it('un caso CRÍTICO se agenda ya, sin esperar el "desde cuándo" (seguridad primero)', () => {
+    expect(listaParaAgendar({ ...completa, severidad: 'CRITICA' }, 2)).toBe(true);
+  });
+
+  it('una conversación larga se agenda igual, para no atrapar al cliente en preguntas que no sabe contestar', () => {
+    expect(listaParaAgendar(completa, 3)).toBe(false);
+    expect(listaParaAgendar(completa, 4)).toBe(true);
+  });
+
+  it('nunca se agenda si la ficha ni siquiera está completa', () => {
+    expect(listaParaAgendar({ ...completa, sintomas: [] }, 10)).toBe(false);
+    expect(listaParaAgendar({ ...completa, severidad: 'CRITICA', vehiculoId: null }, 10)).toBe(false);
   });
 });

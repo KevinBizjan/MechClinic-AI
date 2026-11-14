@@ -21,6 +21,7 @@ import {
   type FichaAcumulada,
   fichaComoJson,
   fichaVacia,
+  listaParaAgendar,
   mergearFicha,
 } from './domain/ficha';
 import { contieneMontoOPrecio } from './domain/filtro-salida';
@@ -32,7 +33,7 @@ import {
   type SubsistemaTaxonomia,
   type VehiculoConocido,
 } from './prompts/prompt-builder';
-import { PROMPT_VERSION } from './prompts/triaje.v1';
+import { PROMPT_VERSION } from './prompts/triaje.v2';
 import type { TriajesRepository } from './triajes.repository';
 
 const MAX_MENSAJES_CLIENTE = 12;
@@ -320,10 +321,19 @@ export class AgenteTriajeFacade {
 
     if (salida.pideHumano) return this.derivar(actor, conversacion, fichaFinal, null);
 
+    // Completa la ficha y, además, ya preguntó lo que faltaba (docs/04 §7.5): si no, el agente sigue repreguntando.
     const completitud = evaluarCompletitud(fichaFinal);
-    if (!completitud.completa) {
-      await this.transicion(conversacion, { ficha: fichaFinal });
-      return this.estadoDe(actor, conversacion, { ficha: fichaFinal });
+    if (!listaParaAgendar(fichaFinal, cantidadPrevia + 1)) {
+      // Si ya se habían ofrecido horarios, se retiran hasta que vuelva a estar lista (máquina de estados, CORREGIR).
+      const estadoCorregido = siguienteEstado(conversacion.estado, 'CORREGIR');
+      await this.transicion(conversacion, {
+        ficha: fichaFinal,
+        ...(estadoCorregido ? { estado: estadoCorregido } : {}),
+      });
+      return this.estadoDe(actor, conversacion, {
+        ficha: fichaFinal,
+        ...(estadoCorregido ? { estado: estadoCorregido } : {}),
+      });
     }
 
     const subsistemaId = subsistemas.find((s) => s.codigo === completitud.subsistemaEfectivo)?.id;
