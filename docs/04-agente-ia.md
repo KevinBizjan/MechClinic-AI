@@ -38,7 +38,7 @@ asistente-ia/triaje/
 │   ├── gemini-llm-client.ts       # adaptador @google/genai
 │   └── fake-llm-client.ts         # respuestas de fixtures para tests y dev sin clave
 ├── prompts/
-│   ├── triaje.v1.ts               # system prompt versionado + ejemplos (few-shot)
+│   ├── triaje.v2.ts               # system prompt versionado + ejemplos (few-shot)
 │   └── prompt-builder.ts          # arma el prompt: taxonomía desde BD + ficha + historial
 ├── domain/
 │   ├── salida-llm.schema.ts       # contrato Zod de la salida del modelo
@@ -212,6 +212,7 @@ Se ejecutan **siempre**, en este orden, como funciones puras testeadas:
    - al mensaje se le agrega un **aviso fijo** (no redactado por el LLM): *"Por lo que describís, te recomendamos no circular con el vehículo. Comunicate con el taller al {telefono_contacto} o solicitá asistencia de grúa."*;
    - se ofrecen primero los horarios más cercanos y se notifica al admin de inmediato.
 5. **Completitud (la decide el backend, no el LLM):** vehículo identificado **y** ≥ 1 síntoma **y** `subsistema` **y** `severidad` **y** `resumenTecnico`. Con `confianza < 0,5`, el subsistema se registra como `INDETERMINADO` y el turno se agenda como "diagnóstico".
+   **Cuándo se ofrecen horarios (`listaParaAgendar`):** la ficha completa no alcanza, porque el modelo la llena con una sola frase vaga y se agendaba sin repreguntar. Además hace falta el **"desde cuándo"** de algún síntoma. Excepciones: severidad `CRITICA` (se agenda ya, seguridad primero) y conversaciones de 4 o más mensajes del cliente (para no atrapar a quien no sabe contestar). Si ya se habían ofrecido horarios y la ficha deja de estar lista, la conversación vuelve a `ACTIVA` (transición `CORREGIR`). Un síntoma repetido no se duplica: completa el que ya estaba (así el "desde cuándo" llega aunque se contestara en otro mensaje). El prompt (`triaje.v2`) le indica al agente preguntar eso primero y cerrar con "Ya tengo lo que necesito, elegí un horario" cuando ya lo tiene.
 6. **Límites:** máximo 12 mensajes del cliente por conversación y 1.000 caracteres por mensaje. Al alcanzar el límite → `DERIVADA`.
 7. **Filtro de salida:** si `mensaje` contiene montos (`$`, `pesos`, cifras con formato de precio), se descarta y se reintenta. Este caso además se mide en la evaluación.
 

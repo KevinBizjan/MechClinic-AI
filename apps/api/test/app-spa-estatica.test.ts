@@ -49,6 +49,12 @@ describe('crearApp con webDistDir (deploy de un único servicio)', () => {
     expect(res.body.code).toBe('NO_ENCONTRADO');
   });
 
+  it('"/api" a secas (sin barra) tampoco cae en la SPA: es un 404 JSON de la API', async () => {
+    const res = await request(appDeTest({}, undefined, { webDistDir: dist })).get('/api');
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NO_ENCONTRADO');
+  });
+
   it('la CSP incluye el origen del almacenamiento cuando se pasa', async () => {
     const res = await request(
       appDeTest({}, undefined, { webDistDir: dist, origenAlmacenamiento: 'https://proyecto.supabase.co' }),

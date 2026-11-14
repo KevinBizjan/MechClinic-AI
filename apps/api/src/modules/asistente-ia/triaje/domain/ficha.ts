@@ -34,10 +34,24 @@ export const fichaVacia = (): FichaAcumulada => ({
 
 const normalizar = (texto: string): string => texto.trim().toLowerCase();
 
+/**
+ * Un síntoma ya registrado con la misma descripción no se duplica, pero sí se completa: si el cliente recién
+ * contesta "desde cuándo", ese dato llega como el mismo síntoma con `desdeCuando` y no puede perderse.
+ */
 function mergearSintomas(actuales: SintomaTriaje[], nuevos: SintomaTriaje[]): SintomaTriaje[] {
+  const fusionados = actuales.map((actual) => {
+    const repetido = nuevos.find((nuevo) => normalizar(nuevo.descripcion) === normalizar(actual.descripcion));
+    return repetido
+      ? {
+          ...actual,
+          cuandoOcurre: actual.cuandoOcurre ?? repetido.cuandoOcurre,
+          desdeCuando: actual.desdeCuando ?? repetido.desdeCuando,
+        }
+      : actual;
+  });
   const vistos = new Set(actuales.map((sintoma) => normalizar(sintoma.descripcion)));
   const agregados = nuevos.filter((sintoma) => !vistos.has(normalizar(sintoma.descripcion)));
-  return [...actuales, ...agregados];
+  return [...fusionados, ...agregados];
 }
 
 function mergearVehiculoNuevo(
@@ -105,4 +119,20 @@ export function evaluarCompletitud(ficha: FichaAcumulada): ResultadoCompletitud 
     ficha.severidad !== null &&
     ficha.resumenTecnico !== null;
   return { completa, subsistemaEfectivo };
+}
+
+/** Mensajes del cliente (incluida la elección del vehículo) a partir de los cuales se agenda aunque falte el "desde cuándo". */
+export const MENSAJES_PARA_AGENDAR_SIN_DETALLE = 4;
+
+/**
+ * Cuándo ofrecer horarios (docs/04 §7.5): la ficha completa NO alcanza, porque el modelo la llena con una sola
+ * frase vaga ("me chilla al frenar") y se terminaba agendando antes de repreguntar. Además hace falta el
+ * "desde cuándo" de algún síntoma, salvo que sea CRÍTICA (se agenda ya: seguridad primero) o que la
+ * conversación ya sea larga (para no atrapar al cliente en preguntas que no sabe contestar).
+ */
+export function listaParaAgendar(ficha: FichaAcumulada, mensajesDelCliente: number): boolean {
+  if (!evaluarCompletitud(ficha).completa) return false;
+  if (ficha.severidad === 'CRITICA') return true;
+  if (ficha.sintomas.some((sintoma) => sintoma.desdeCuando !== null)) return true;
+  return mensajesDelCliente >= MENSAJES_PARA_AGENDAR_SIN_DETALLE;
 }

@@ -156,4 +156,5 @@ Estas pantallas no tienen imagen propia y se resuelven con los patrones de las p
 | Editor de presupuesto y detalle de orden en móvil | M5-P6 y M5-P7 |
 | Estado del motor sin cargar (existe en el mockup interactivo, no en las imágenes) y diálogo para cargarlo o editarlo | M5-P6 |
 | Contraseña temporal de un empleado, que se muestra una sola vez (alta y restablecimiento), y botón "Restablecer contraseña" | M2-P7 |
+| ABM de repuestos del catálogo: el menú de `design-tokens.md` §6 no lo trae, así que no hay pantalla en el MVP; el ADMIN los gestiona por la API (`GET/POST/PATCH /repuestos`) o el seed | — |
 | Cambiar contraseña de taller y admin (diálogo con el formulario de `movil/m-cuenta.png`) | M2-P5 |

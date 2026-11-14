@@ -3,9 +3,10 @@ import { iniciarSesion, VIEWPORT } from '../fixtures';
 
 /**
  * Flujo 1 (docs/plan/M9-release.md): el cliente agenda con el asistente IA y el admin confirma la pre-reserva.
- * El mensaje "me chilla al frenar y vibra el volante" matchea el fixture /fren/i de FakeLlmClient
- * (apps/api/src/modules/asistente-ia/triaje/fixtures-triaje.ts): alcanza completitud en un solo turno
- * (confianza 0.8 ≥ CONFIANZA_MINIMA), así que el asistente ofrece horario enseguida.
+ * El primer mensaje ("me chilla al frenar y vibra el volante") matchea el fixture /fren/i de FakeLlmClient
+ * (apps/api/src/modules/asistente-ia/triaje/fixtures-triaje.ts): clasifica FRENOS pero el agente repregunta
+ * "¿desde cuándo?" y NO ofrece horarios todavía (listaParaAgendar, docs/04 §7.5). Recién con el segundo mensaje
+ * ("desde hace una semana") la ficha queda lista y aparecen los horarios.
  */
 test('cliente agenda con el asistente IA y el admin confirma la pre-reserva', async ({ browser }) => {
   const patente = 'HJK482';
@@ -21,6 +22,12 @@ test('cliente agenda con el asistente IA y el admin confirma la pre-reserva', as
     await paginaCliente
       .getByLabel('Mensaje para el asistente')
       .fill('me chilla al frenar y vibra el volante');
+    await paginaCliente.getByRole('button', { name: 'Enviar' }).click();
+
+    await expect(paginaCliente.getByText('¿Desde cuándo te pasa?')).toBeVisible();
+    await expect(paginaCliente.getByText('Elegí un horario disponible')).toHaveCount(0);
+
+    await paginaCliente.getByLabel('Mensaje para el asistente').fill('desde hace una semana');
     await paginaCliente.getByRole('button', { name: 'Enviar' }).click();
 
     const primerHorario = paginaCliente

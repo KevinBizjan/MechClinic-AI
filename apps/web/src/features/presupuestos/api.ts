@@ -104,6 +104,23 @@ export function useEmitirPresupuesto(presupuestoId: number) {
 }
 
 /**
+ * `POST /presupuestos/:id/anular` (MECANICO, ADMIN; sólo BORRADOR o EMITIDO, PR-1): la corrección de un
+ * presupuesto emitido. La OT queda sin presupuesto vigente, así que el tablero y su detalle se vuelven a pedir.
+ */
+export function useAnularPresupuesto(presupuestoId: number) {
+  const actualizar = useActualizarPresupuesto();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      http(`/presupuestos/${presupuestoId}/anular`, { method: 'POST', schema: presupuestoDetalleSchema }),
+    onSuccess: (detalle) => {
+      actualizar(detalle);
+      queryClient.invalidateQueries({ queryKey: ['ordenes'] });
+    },
+  });
+}
+
+/**
  * `POST /presupuestos/:id/respuesta` (M5-P8, CLIENTE dueño o ADMIN con nota telefónica): una decisión por cada
  * renglón pendiente, en un único envío atómico (PR-2) — no hay forma de reenviar ni de corregir una decisión
  * ya enviada.

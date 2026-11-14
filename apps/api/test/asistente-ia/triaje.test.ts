@@ -102,6 +102,43 @@ describe('mensaje de texto', () => {
     expect(res.body.franjas).toBeNull();
   });
 
+  it('un mensaje vago ("me chilla al frenar") clasifica pero NO ofrece horarios: el agente repregunta desde cuándo', async () => {
+    const cuenta = await crearClienteConVehiculo();
+    const sesion = await sesionDe(cuenta.usuario.email);
+    const { id } = (await sesion.post()).body;
+    await sesion.post(`/${id}/mensajes`, { tipo: 'VEHICULO', vehiculoId: cuenta.vehiculo.id });
+
+    const res = await sesion.post(`/${id}/mensajes`, { tipo: 'TEXTO', texto: 'me chilla al frenar' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.estado).toBe('ACTIVA');
+    expect(res.body.ficha.subsistema).toBe('FRENOS');
+    expect(res.body.franjas).toBeNull();
+    expect(res.body.mensajes.at(-1).contenido).toContain('¿Desde cuándo');
+  });
+
+  it('con el "desde cuándo" la ficha queda lista y se ofrecen horarios; un mensaje más no los retira', async () => {
+    const cuenta = await crearClienteConVehiculo();
+    const sesion = await sesionDe(cuenta.usuario.email);
+    const { id } = (await sesion.post()).body;
+    await sesion.post(`/${id}/mensajes`, { tipo: 'VEHICULO', vehiculoId: cuenta.vehiculo.id });
+    await sesion.post(`/${id}/mensajes`, { tipo: 'TEXTO', texto: 'me chilla al frenar' });
+
+    const completo = await sesion.post(`/${id}/mensajes`, { tipo: 'TEXTO', texto: 'desde hace una semana' });
+
+    expect(completo.status).toBe(200);
+    expect(completo.body.estado).toBe('TRIAJE_COMPLETO');
+    expect(completo.body.franjas.length).toBeGreaterThan(0);
+
+    const extra = await sesion.post(`/${id}/mensajes`, {
+      tipo: 'TEXTO',
+      texto: 'también desde hace una semana vibra',
+    });
+    expect(extra.status).toBe(200);
+    expect(extra.body.estado).toBe('TRIAJE_COMPLETO');
+    expect(extra.body.franjas.length).toBeGreaterThan(0);
+  });
+
   it('"el pedal se va al fondo" completa el triaje en CRITICA y ofrece horarios', async () => {
     const cuenta = await crearClienteConVehiculo();
     const sesion = await sesionDe(cuenta.usuario.email);

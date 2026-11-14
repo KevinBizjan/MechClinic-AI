@@ -37,14 +37,14 @@ describe('Notificaciones', () => {
   describe('la campana en escritorio', () => {
     it('avisa cuántas hay sin leer, y sin ninguna no marca nada', async () => {
       simularApi({ [URL_AVISOS]: pagina([aviso(1), aviso(2), aviso(3, { leidaEn: AHORA.toISOString() })]) });
-      renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
 
       expect(await screen.findByRole('button', { name: 'Notificaciones, 2 sin leer' })).toBeVisible();
     });
 
     it('sin avisos nuevos el botón no cuenta nada', async () => {
       simularApi({});
-      renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
 
       expect(await campana()).toHaveAccessibleName('Notificaciones');
     });
@@ -61,7 +61,7 @@ describe('Notificaciones', () => {
           }),
         ]),
       });
-      renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
 
       await userEvent.click(await campana());
 
@@ -87,7 +87,7 @@ describe('Notificaciones', () => {
           body: { data: [], meta: { page: 1, pageSize: 50, total: 0 } },
         },
       });
-      const { router } = renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      const { router } = renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
       await userEvent.click(await campana());
 
       await userEvent.click(await screen.findByRole('button', { name: /Turno confirmado/ }));
@@ -104,7 +104,7 @@ describe('Notificaciones', () => {
       const fetchFalso = simularApi({
         [URL_AVISOS]: pagina([aviso(1, { titulo: 'Viejo', leidaEn: AHORA.toISOString() })]),
       });
-      renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
       await userEvent.click(await campana());
 
       await userEvent.click(await screen.findByRole('button', { name: /Viejo/ }));
@@ -122,7 +122,7 @@ describe('Notificaciones', () => {
           return { status: 200, body: { marcadas: 2 } };
         },
       });
-      renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
       await userEvent.click(await screen.findByRole('button', { name: 'Notificaciones, 2 sin leer' }));
       const panel = within(await screen.findByRole('dialog'));
 
@@ -138,7 +138,7 @@ describe('Notificaciones', () => {
 
     it('muestra los cinco más nuevos y ofrece ver todos en su pantalla', async () => {
       simularApi({ [URL_AVISOS]: pagina([1, 2, 3, 4, 5, 6, 7].map((id) => aviso(id))) });
-      const { router } = renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      const { router } = renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
       await userEvent.click(await campana());
       const panel = within(await screen.findByRole('dialog'));
 
@@ -150,7 +150,7 @@ describe('Notificaciones', () => {
 
     it('sin avisos lo dice', async () => {
       simularApi({});
-      renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
 
       await userEvent.click(await campana());
 
@@ -167,7 +167,7 @@ describe('Notificaciones', () => {
             : pagina([aviso(1, { titulo: 'Llegó' })]);
         },
       });
-      renderizarEn('/cliente', { sesion: 'CLIENTE' });
+      renderizarEn('/cliente/cuenta', { sesion: 'CLIENTE' });
       await userEvent.click(await campana());
 
       expect(await screen.findByText(/No pudimos cargar tus avisos \(ERROR_INTERNO\)/)).toBeVisible();

@@ -16,6 +16,7 @@ import {
 import { PaginaAvisos } from '@/features/notificaciones/pages/PaginaAvisos';
 import { PaginaMisOrdenes } from '@/features/ordenes/pages/PaginaMisOrdenes';
 import { PaginaOrdenes } from '@/features/ordenes/pages/PaginaOrdenes';
+import { PanelTaller } from '@/features/panel/pages/PanelTaller';
 import { PaginaPresupuesto } from '@/features/presupuestos/pages/PaginaPresupuesto';
 import { PaginaPresupuestoCliente } from '@/features/presupuestos/pages/PaginaPresupuestoCliente';
 import { PaginaMisTurnos } from '@/features/turnos/pages/PaginaMisTurnos';
@@ -27,7 +28,7 @@ import { RedirigirAlInicio, RequiereSesion, SoloAnonimo } from './guardias';
 import { MarcoApp } from './layouts/MarcoApp';
 import type { HandleRuta } from './layouts/titulo-de-ruta';
 import { InicioCliente } from './rutas/InicioCliente';
-import { PanelTaller } from './rutas/PaginaEnConstruccion';
+
 import { PaginaNoEncontrada } from './rutas/PaginaNoEncontrada';
 
 // Mapa de rutas por rol de docs/02 §12.1.

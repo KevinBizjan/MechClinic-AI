@@ -137,7 +137,7 @@ export function crearApp(contenedor: Contenedor, opciones: OpcionesApp = {}): Ex
     app.use(express.static(dist, { index: false }));
     // Fallback de la SPA: cualquier ruta que no sea /api/* ni un archivo real devuelve el index.html (las
     // rutas las resuelve el router del lado del cliente), sin cachear para que un deploy se vea enseguida.
-    app.get(/^(?!\/api\/).*/, (_req, res) => {
+    app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
       res.set('Cache-Control', 'no-cache');
       res.sendFile(join(dist, 'index.html'));
     });

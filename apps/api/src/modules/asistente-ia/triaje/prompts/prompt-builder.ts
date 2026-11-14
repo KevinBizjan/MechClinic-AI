@@ -1,6 +1,6 @@
 import type { MensajeHistorial } from '../../llm/llm-client';
 import type { FichaAcumulada } from '../domain/ficha';
-import { EJEMPLOS_FEW_SHOT, INSTRUCCION_BASE } from './triaje.v1';
+import { EJEMPLOS_FEW_SHOT, INSTRUCCION_BASE } from './triaje.v2';
 
 export interface SubsistemaTaxonomia {
   codigo: string;

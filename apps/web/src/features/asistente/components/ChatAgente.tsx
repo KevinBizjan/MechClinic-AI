@@ -128,6 +128,9 @@ export function ChatAgente({ conversacion, onNuevaConversacion }: ChatAgenteProp
             <p className="mb-2 font-bold text-[11.5px] text-ai-ink tracking-wide uppercase">
               Elegí un horario disponible
             </p>
+            <p className="mb-2 text-[12.5px] text-ink-2">
+              Si te falta contar algo, escribilo abajo antes de elegir.
+            </p>
             {conversacion.franjas.length === 0 ? (
               <p className="text-[13px] text-ink-2">
                 No hay horarios cercanos libres. Probá más tarde o{' '}
@@ -195,9 +198,13 @@ export function ChatAgente({ conversacion, onNuevaConversacion }: ChatAgenteProp
             disabled={cerrada || enviando}
             maxLength={1000}
             placeholder={
-              cerrada
-                ? 'Conversación derivada a una persona del taller.'
-                : 'Contale al asistente qué le pasa a tu auto'
+              conversacion.estado === 'RESERVADA'
+                ? 'Ya reservaste tu turno.'
+                : cerrada
+                  ? 'Conversación derivada a una persona del taller.'
+                  : conversacion.estado === 'TRIAJE_COMPLETO'
+                    ? '¿Querés agregar algo antes de agendar?'
+                    : 'Contale al asistente qué le pasa a tu auto'
             }
             aria-label="Mensaje para el asistente"
             className="h-11 flex-1 rounded-control border border-line-input bg-surface px-3.5 text-[13.5px] text-ink placeholder:text-ink-3 disabled:opacity-60"

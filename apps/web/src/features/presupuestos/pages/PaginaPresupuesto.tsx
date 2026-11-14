@@ -1,9 +1,10 @@
 import type { TurnoDTO } from '@taller/shared';
-import { Car, Download, Info, Loader2, Lock, Phone, Sparkles } from 'lucide-react';
+import { Ban, Car, Download, Info, Loader2, Lock, Phone, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
 import { AiChip } from '@/components/AiChip';
+import { Confirmacion } from '@/components/Confirmacion';
 import { EstadoPresupuestoBadge } from '@/components/EstadoPresupuestoBadge';
 import { EstadoError } from '@/components/estados/EstadoError';
 import { Money } from '@/components/Money';
@@ -15,7 +16,12 @@ import { useOrdenTrabajo } from '@/features/ordenes/api';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { useUsuarioActual } from '@/lib/sesion';
-import { useDescargarPresupuestoPdf, useEmitirPresupuesto, usePresupuesto } from '../api';
+import {
+  useAnularPresupuesto,
+  useDescargarPresupuestoPdf,
+  useEmitirPresupuesto,
+  usePresupuesto,
+} from '../api';
 
 /** "Triaje del asistente" (app/presupuesto-editor.png): sólo si la OT vino de un turno de AGENTE_IA. */
 function TriajeDelAsistente({ turno }: { turno: TurnoDTO | undefined }) {
@@ -100,8 +106,10 @@ export function PaginaPresupuesto() {
   const yo = useUsuarioActual();
   const consulta = usePresupuesto(presupuestoId);
   const emitir = useEmitirPresupuesto(presupuestoId);
+  const anular = useAnularPresupuesto(presupuestoId);
   const descargarPdf = useDescargarPresupuestoPdf();
   const [registrandoRespuesta, setRegistrandoRespuesta] = useState(false);
+  const [anulando, setAnulando] = useState(false);
   // El informe de triaje (app/presupuesto-editor.png) sale de la OT → su turno de origen; `enabled` en ambos
   // hooks hace que esperen a `consulta.data`, así no importa el orden en que lleguen las dos consultas.
   const ot = useOrdenTrabajo(consulta.data?.otId ?? null);
@@ -148,6 +156,17 @@ export function PaginaPresupuesto() {
     emitir.mutate(undefined, {
       onSuccess: () => toast.success('Presupuesto emitido.'),
       onError: (error) => toast.error(mensajeDeError(error)),
+    });
+  const alAnular = () =>
+    anular.mutate(undefined, {
+      onSuccess: () => {
+        setAnulando(false);
+        toast.success('Presupuesto anulado. Podés crear uno nuevo desde la orden.');
+      },
+      onError: (error) => {
+        setAnulando(false);
+        toast.error(mensajeDeError(error));
+      },
     });
   const alDescargarPdf = () =>
     descargarPdf.mutate(presupuestoId, {
@@ -209,19 +228,39 @@ export function PaginaPresupuesto() {
           <div className="flex flex-col gap-3 rounded-control bg-brand-soft px-4 py-3.5 text-[13.5px] text-brand-ink sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
               <Lock className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
-              <p>Presupuesto emitido: es inmutable. Para corregirlo hay que anularlo y crear uno nuevo.</p>
+              <p>
+                {detalle.estado === 'ANULADO'
+                  ? 'Presupuesto anulado: ya no tiene validez y queda en el historial de la orden.'
+                  : detalle.estado === 'EMITIDO'
+                    ? 'Presupuesto emitido: es inmutable. Para corregirlo hay que anularlo y crear uno nuevo.'
+                    : 'Presupuesto respondido por el cliente: es inmutable.'}
+              </p>
             </div>
-            {yo.rol === 'ADMIN' && detalle.estado === 'EMITIDO' && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 bg-surface"
-                onClick={() => setRegistrandoRespuesta(true)}
-              >
-                <Phone className="size-4" aria-hidden="true" />
-                Registrar respuesta telefónica
-              </Button>
+            {detalle.estado === 'EMITIDO' && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {yo.rol === 'ADMIN' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="bg-surface"
+                    onClick={() => setRegistrandoRespuesta(true)}
+                  >
+                    <Phone className="size-4" aria-hidden="true" />
+                    Registrar respuesta telefónica
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="bg-surface"
+                  onClick={() => setAnulando(true)}
+                >
+                  <Ban className="size-4" aria-hidden="true" />
+                  Anular presupuesto
+                </Button>
+              </div>
             )}
           </div>
         )}
@@ -321,6 +360,17 @@ export function PaginaPresupuesto() {
           )}
         </div>
       </div>
+
+      <Confirmacion
+        abierta={anulando}
+        onAbiertaChange={setAnulando}
+        titulo="¿Anular este presupuesto?"
+        descripcion="Queda sin validez y el cliente ya no puede responderlo. Para seguir con la orden vas a tener que crear un presupuesto nuevo."
+        accion="Anular presupuesto"
+        variante="destructive"
+        pendiente={anular.isPending}
+        onConfirmar={alAnular}
+      />
 
       <DialogoRespuestaTelefonica
         presupuestoId={presupuestoId}
