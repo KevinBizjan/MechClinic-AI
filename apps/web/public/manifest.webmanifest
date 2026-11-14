@@ -1,0 +1,14 @@
+{
+  "name": "MechClinic",
+  "short_name": "MechClinic",
+  "description": "Gestión de taller mecánico con asistente de triaje",
+  "lang": "es-AR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#14161a",
+  "theme_color": "#14161a",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}

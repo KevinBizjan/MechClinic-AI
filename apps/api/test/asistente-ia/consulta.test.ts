@@ -5,7 +5,7 @@ import { db } from '../../src/db/client';
 import { turnos } from '../../src/db/schema';
 import { AHORA, crearAgenda, crearClienteConVehiculo } from '../agenda/escenario';
 import { entornoDeTest } from '../app';
-import { conSesion, tokenDe } from '../auth/cuentas';
+import { conSesion, crearCuentaCliente, tokenDe } from '../auth/cuentas';
 import { crearOt, crearOtItem, crearTitularidad, crearTurno, crearVehiculo } from '../factories';
 
 // Integración de M8-P2 con FakeLlmClient (docs/plan/M8-agente-consulta.md): LLM_PROVIDER=fake hace que el
@@ -33,6 +33,24 @@ describe('iniciar una conversación', () => {
     expect(res.body.estado).toBe('ACTIVA');
     expect(res.body.vehiculosDisponibles).toEqual([]);
     expect(res.body.mensajes).toHaveLength(1);
+  });
+
+  it('sin vehículos cargados avisa dónde agregarlos en vez de preguntar cuál', async () => {
+    const cuenta = await crearCuentaCliente();
+    const sesion = await sesionDe(cuenta.usuario.email);
+
+    const res = await sesion.post();
+
+    expect(res.status).toBe(201);
+    expect(res.body.vehiculosDisponibles).toEqual([]);
+    expect(res.body.mensajes[0].contenido).toContain('Mis vehículos');
+
+    const respuesta = await sesion.post(`/${res.body.id}/mensajes`, {
+      tipo: 'TEXTO',
+      texto: 'qué servicios tengo pendientes',
+    });
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.mensajes.at(-1).contenido).toContain('Mis vehículos');
   });
 
   it('con dos vehículos y ninguno elegido, pregunta cuál', async () => {

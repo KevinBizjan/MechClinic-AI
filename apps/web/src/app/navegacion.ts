@@ -91,6 +91,7 @@ export const MENU_POR_ROL: Record<RolUsuario, SeccionMenu[]> = {
       titulo: 'Mi cuenta',
       entradas: [
         { etiqueta: 'Mi panel', ruta: '/cliente', icono: LayoutDashboard, inicio: true },
+        { etiqueta: 'Mis vehículos', ruta: '/cliente/vehiculos', icono: Car },
         { etiqueta: 'Mis turnos', ruta: '/cliente/turnos', icono: Calendar },
         { etiqueta: 'Mis presupuestos', ruta: '/cliente/presupuestos', icono: FileText },
         { etiqueta: 'Mi historial clínico', ruta: '/cliente/historial', icono: History },

@@ -20,6 +20,10 @@ import {
   construirSystemInstructionRedaccion,
 } from './prompts/prompt-builder';
 
+/** Sin vehículos no hay opciones que elegir: se le dice dónde cargar uno en vez de preguntar "¿cuál?" al aire. */
+const MENSAJE_SIN_VEHICULOS =
+  'Todavía no tenés ningún vehículo cargado. Agregalo en "Mis vehículos" y después volvemos a consultar.';
+
 const MAX_MENSAJES_CLIENTE = 20;
 const TEXTO_SIN_REGISTRO = 'No tengo registrado ese servicio para este vehículo.';
 
@@ -147,7 +151,9 @@ export class AgenteConsultaFacade {
       contenido:
         resuelto !== null
           ? 'Preguntame sobre el historial de tu vehículo, o si tiene algún service pendiente.'
-          : '¿Sobre cuál de tus vehículos querés consultar?',
+          : vehiculos.length === 0
+            ? MENSAJE_SIN_VEHICULOS
+            : '¿Sobre cuál de tus vehículos querés consultar?',
     });
 
     return this.estadoDe(conversacion, vehiculos);
@@ -225,7 +231,10 @@ export class AgenteConsultaFacade {
       await this.deps.mensajes.crear({
         conversacionId: conversacion.id,
         autor: 'AGENTE',
-        contenido: 'Antes, decime sobre cuál de tus vehículos: elegilo entre las opciones.',
+        contenido:
+          vehiculos.length === 0
+            ? MENSAJE_SIN_VEHICULOS
+            : 'Antes, decime sobre cuál de tus vehículos: elegilo entre las opciones.',
       });
       return this.estadoDe(conversacion, vehiculos);
     }
