@@ -59,7 +59,8 @@ export function PaginaOrdenes() {
   const [otAbiertaId, setOtAbiertaId] = useState<number | null>(null);
 
   const filtraPorMi = movil ? soloMias : filtro === 'MIS_ORDENES';
-  const tablero = useTableroDeOrdenes(filtraPorMi ? yo.empleadoId : null);
+  // Se trae todo y se filtra acá: la recepción no asigna mecánico, así que "mis órdenes" incluye las sin asignar.
+  const tablero = useTableroDeOrdenes(null);
   const conTriaje = useTriajeDeOrdenes(tablero.data ?? []);
 
   const dialogos = (
@@ -84,7 +85,9 @@ export function PaginaOrdenes() {
     );
   }
 
-  const ordenes = tablero.data;
+  const ordenes = filtraPorMi
+    ? tablero.data.filter((ot) => ot.mecanicoId === null || ot.mecanicoId === yo.empleadoId)
+    : tablero.data;
   const sinFiltros = filtro === 'TODAS' && !soloMias;
 
   if (ordenes.length === 0 && sinFiltros) {

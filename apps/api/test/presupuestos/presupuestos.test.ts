@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { Express } from 'express';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/db/client';
-import { presupuestos } from '../../src/db/schema';
+import { ordenesTrabajo, presupuestos } from '../../src/db/schema';
 import { crearClienteConVehiculo } from '../agenda/escenario';
 import { appDeTest } from '../app';
 import { conSesion, crearCuentaCliente, crearCuentaEmpleado, tokenDe } from '../auth/cuentas';
@@ -73,6 +73,24 @@ describe('POST /api/v1/ordenes-trabajo/:id/presupuestos (MECANICO)', () => {
 
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ otId: ot.id, estado: 'BORRADOR' });
+  });
+
+  it('deja la OT sin mecánico a nombre de quien arma el presupuesto, y no pisa a uno ya asignado', async () => {
+    const sinMecanico = await crearOt({ estado: 'PENDIENTE' });
+    const cuenta = await crearCuentaEmpleado('MECANICO');
+    const sesion = conSesion(app, await tokenDe(app, cuenta.usuario.email), 'ordenes-trabajo');
+
+    expect((await sesion.post(`/${sinMecanico.id}/presupuestos`, {})).status).toBe(201);
+
+    const [asignada] = await db.select().from(ordenesTrabajo).where(eq(ordenesTrabajo.id, sinMecanico.id));
+    expect(asignada?.mecanicoId).toBe(cuenta.empleado.id);
+
+    const otro = await crearCuentaEmpleado('MECANICO');
+    const conOtro = await crearOt({ estado: 'PENDIENTE', mecanicoId: otro.empleado.id });
+    expect((await sesion.post(`/${conOtro.id}/presupuestos`, {})).status).toBe(201);
+
+    const [intacta] = await db.select().from(ordenesTrabajo).where(eq(ordenesTrabajo.id, conOtro.id));
+    expect(intacta?.mecanicoId).toBe(otro.empleado.id);
   });
 
   it.each(['ESPERA_REPUESTOS', 'FINALIZADO', 'ENTREGADO', 'CANCELADA'] as const)(
