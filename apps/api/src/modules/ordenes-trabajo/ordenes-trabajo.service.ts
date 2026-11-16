@@ -192,7 +192,10 @@ export class OrdenesTrabajoService {
     return this.db.transaction(async (tx) => {
       const ot = await this.otBloqueada(otId, tx);
       if (ot.estado !== 'PENDIENTE' && ot.estado !== 'EN_REPARACION') throw otNoAdmitePresupuesto(ot.estado);
-      return this.presupuestos.crearBorrador({ otId, mecanicoId: actor.empleadoId }, tx);
+      const borrador = await this.presupuestos.crearBorrador({ otId, mecanicoId: actor.empleadoId }, tx);
+      // La recepción no asigna mecánico: quien arma el presupuesto queda como el de la OT ("Mis órdenes").
+      if (ot.mecanicoId === null) await this.ordenes.actualizar(otId, { mecanicoId: actor.empleadoId }, tx);
+      return borrador;
     });
   }
 
