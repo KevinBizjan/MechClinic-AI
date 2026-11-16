@@ -23,6 +23,8 @@ import {
   fichaVacia,
   listaParaAgendar,
   mergearFicha,
+  parecePedirHorario,
+  preguntaPorLoQueFalta,
 } from './domain/ficha';
 import { contieneMontoOPrecio } from './domain/filtro-salida';
 import { aplicarReglasSeguridad, avisoDeSeguridad } from './domain/reglas-seguridad';
@@ -299,6 +301,15 @@ export class AgenteTriajeFacade {
           'El asistente mencionó un precio dos veces',
         );
       }
+    }
+
+    // Si el modelo cierra pero el backend no va a ofrecer horarios, se pregunta lo que falta en vez de dejar al cliente esperando.
+    if (
+      !salida.pideHumano &&
+      !listaParaAgendar(fichaFinal, cantidadPrevia + 1) &&
+      parecePedirHorario(mensajeAgente)
+    ) {
+      mensajeAgente = preguntaPorLoQueFalta(fichaFinal) ?? mensajeAgente;
     }
 
     await this.deps.mensajes.crear({

@@ -136,3 +136,35 @@ export function listaParaAgendar(ficha: FichaAcumulada, mensajesDelCliente: numb
   if (ficha.sintomas.some((sintoma) => sintoma.desdeCuando !== null)) return true;
   return mensajesDelCliente >= MENSAJES_PARA_AGENDAR_SIN_DETALLE;
 }
+
+/** El mensaje del agente invita a elegir horario o da por cerrado el triaje (docs/04 §7.5). */
+export const parecePedirHorario = (mensaje: string): boolean =>
+  /horario|ya tengo lo que necesito|reserv/i.test(mensaje);
+
+/**
+ * Pregunta determinista por lo que impide agendar: el modelo a veces cierra ("elegí un horario") con la ficha
+ * incompleta y el backend, que decide, no ofrece horarios (docs/04 §7.5, ADR-011).
+ */
+export function preguntaPorLoQueFalta(ficha: FichaAcumulada): string | null {
+  if (ficha.vehiculoId === null) {
+    const nuevo = ficha.vehiculoNuevo;
+    if (nuevo === null) {
+      return 'Antes de agendar necesito saber de qué vehículo se trata: elegí uno de los tuyos o "Otro vehículo".';
+    }
+    const faltan = [
+      nuevo.patente === null ? 'la patente' : null,
+      nuevo.marca === null ? 'la marca' : null,
+      nuevo.modelo === null ? 'el modelo' : null,
+      nuevo.anio === null ? 'el año' : null,
+    ].filter((dato): dato is string => dato !== null);
+    if (faltan.length > 0) {
+      return `Para agendar me falta ${faltan.join(', ')} del vehículo. ¿Me ${faltan.length > 1 ? 'los' : 'lo'} pasás?`;
+    }
+  }
+  const { subsistema, severidad, resumenTecnico, sintomas } = ficha;
+  if (sintomas.length === 0 || subsistema === null || severidad === null || resumenTecnico === null) {
+    return 'Contame un poco más sobre la falla: ¿qué notás y cuándo pasa?';
+  }
+  if (!sintomas.some((sintoma) => sintoma.desdeCuando !== null)) return '¿Desde cuándo te pasa?';
+  return null;
+}
