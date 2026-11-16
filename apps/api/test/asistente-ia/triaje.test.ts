@@ -161,6 +161,22 @@ describe('mensaje de texto', () => {
     expect(ultimo.contenido).toContain('no circular');
   });
 
+  it('con un vehículo nuevo sin datos, el agente no invita a elegir horario: pide lo que falta', async () => {
+    const cuenta = await crearClienteConVehiculo();
+    const sesion = await sesionDe(cuenta.usuario.email);
+    const { id } = (await sesion.post()).body;
+    await sesion.post(`/${id}/mensajes`, { tipo: 'OTRO_VEHICULO' });
+
+    const res = await sesion.post(`/${id}/mensajes`, { tipo: 'TEXTO', texto: 'no frena' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.estado).toBe('ACTIVA');
+    expect(res.body.franjas).toBeNull();
+    const mensajesAgente = res.body.mensajes.filter((m: { autor: string }) => m.autor === 'AGENTE');
+    expect(mensajesAgente.at(-1).contenido).toContain('me falta la patente, la marca, el modelo, el año');
+    expect(mensajesAgente.at(-1).contenido).not.toMatch(/horario/i);
+  });
+
   it('"hablar con alguien" deriva la conversación sin llamar dos veces al LLM', async () => {
     const cuenta = await crearClienteConVehiculo();
     const sesion = await sesionDe(cuenta.usuario.email);
