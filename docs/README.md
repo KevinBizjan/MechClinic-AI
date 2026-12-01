@@ -14,6 +14,7 @@
 | 05 | [Planificación inicial](05-planificacion-inicial.md) | Sprint 0, hitos, calidad y CI, riesgos, decisiones abiertas para la Fase 3 |
 | 06 | [Registro de decisiones (ADR)](06-decisiones-arquitectura.md) | Decisiones de arquitectura con contexto y consecuencias |
 | — | [Requisitos por módulo (Fase 3)](requisitos/README.md) | Entidades, endpoints y reglas de negocio de cada módulo |
+| — | [Manual de usuario](manual-usuario.md) | Cómo usar la plataforma según el rol (cliente, mecánico, administrador), el asistente de IA y un glosario |
 | — | [Plan de implementación (Fase 4)](plan/README.md) | Hitos M0–M9 con prompts para Claude Code, verificación y trazabilidad con el TFI (uso interno) |
 | — | [Wireframes y mockups (Fase 5)](wireframes/README.md) | Imágenes de referencia de todas las pantallas y estados, y guía de tokens de diseño |
 
