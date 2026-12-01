@@ -78,7 +78,11 @@ export function useRecibirVehiculo() {
   return useMutation({
     mutationFn: (datos: OtAltaInput) =>
       http('/ordenes-trabajo', { method: 'POST', body: datos, schema: ordenTrabajoDetalleSchema }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: claves.tableroTodos }),
+    onSuccess: () => {
+      // El turno pasa a INGRESADO: la agenda tiene que mostrarlo así sin esperar al refresco.
+      queryClient.invalidateQueries({ queryKey: ['agenda', 'turnos'] });
+      return queryClient.invalidateQueries({ queryKey: claves.tableroTodos });
+    },
   });
 }
 

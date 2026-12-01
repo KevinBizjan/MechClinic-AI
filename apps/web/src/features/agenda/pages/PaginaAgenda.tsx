@@ -1,13 +1,14 @@
 import type { BloqueoDTO, ConfiguracionDTO, HorarioHabilDTO, PuestoDTO, TurnoDTO } from '@taller/shared';
 import { CalendarDays, Plus, Sparkles } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { EstadoCargando } from '@/components/estados/EstadoCargando';
 import { EstadoError } from '@/components/estados/EstadoError';
 import { EstadoVacio } from '@/components/estados/EstadoVacio';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DialogoRecepcion } from '@/features/ordenes/components/DialogoRecepcion';
 import {
   esDiaCalendario,
   formatearVencimiento,
@@ -83,6 +84,8 @@ export function PaginaAgenda() {
   const [precarga, setPrecarga] = useState<PrecargaDeTurno | null>(null);
   const [aReprogramar, setAReprogramar] = useState<TurnoDTO | null>(null);
   const [aCancelar, setACancelar] = useState<TurnoDTO | null>(null);
+  const [aRecibir, setARecibir] = useState<TurnoDTO | null>(null);
+  const navigate = useNavigate();
 
   const puestos = usePuestos();
   const horarios = useHorarios();
@@ -160,6 +163,10 @@ export function PaginaAgenda() {
           movil={movil}
           onCerrar={() => setTurnoAbierto(null)}
           onReprogramar={setAReprogramar}
+          onRecibir={(turno) => {
+            setTurnoAbierto(null);
+            setARecibir(turno);
+          }}
           onCancelar={setACancelar}
           onOfrecerNuevoHorario={(turno) => {
             setTurnoAbierto(null);
@@ -176,6 +183,15 @@ export function PaginaAgenda() {
       <DialogoNuevoTurno precarga={precarga} onCerrar={() => setPrecarga(null)} />
       <DialogoReprogramar turno={aReprogramar} onCerrar={() => setAReprogramar(null)} />
       <DialogoCancelarTurno turno={aCancelar} onCerrar={() => setACancelar(null)} />
+      <DialogoRecepcion
+        abierto={aRecibir !== null}
+        turnoInicial={aRecibir}
+        onCerrar={() => setARecibir(null)}
+        alVerTablero={() => {
+          setARecibir(null);
+          navigate('/taller/ordenes');
+        }}
+      />
     </>
   );
 }

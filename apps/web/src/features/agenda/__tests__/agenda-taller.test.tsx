@@ -474,6 +474,25 @@ describe('Agenda del taller (/taller/agenda)', () => {
       expect(detalle.getByText('Se habilita a la hora del turno.')).toBeInTheDocument();
     });
 
+    it('"Recibir vehículo" abre la recepción con ese turno ya elegido, aunque no sea de hoy', async () => {
+      agenda({
+        [`GET /api/v1/turnos?desde=${HOY}&hasta=${HOY}&estado=CONFIRMADO&pageSize=100&orden=asc`]: ok(
+          pagina([]),
+        ),
+      });
+      abrir();
+
+      await userEvent.click((await grilla()).getByRole('button', { name: /AE560QR · Chevrolet Cruze/ }));
+      await userEvent.click(
+        within(await panel('Chevrolet Cruze · AE560QR')).getByRole('button', { name: 'Recibir vehículo' }),
+      );
+
+      const recepcion = within(await screen.findByRole('dialog', { name: 'Recibir vehículo' }));
+      expect(recepcion.getByText('Turno a recibir')).toBeInTheDocument();
+      expect(recepcion.getByText('AE560QR')).toBeInTheDocument();
+      expect(recepcion.queryByText('No hay turnos confirmados para hoy.')).not.toBeInTheDocument();
+    });
+
     it('un turno ya iniciado se marca ausente', async () => {
       vi.setSystemTime(new Date(en('09:00')));
       const fetchFalso = agenda({
