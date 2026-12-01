@@ -27,6 +27,7 @@ interface PanelTurnoProps {
   movil: boolean;
   onCerrar: () => void;
   onReprogramar: (turno: TurnoDTO) => void;
+  onRecibir: (turno: TurnoDTO) => void;
   onCancelar: (turno: TurnoDTO) => void;
   onOfrecerNuevoHorario: (turno: TurnoDTO) => void;
 }
@@ -82,6 +83,7 @@ export function PanelTurno({
   movil,
   onCerrar,
   onReprogramar,
+  onRecibir,
   onCancelar,
   onOfrecerNuevoHorario,
 }: PanelTurnoProps) {
@@ -197,6 +199,9 @@ export function PanelTurno({
             )}
             {turno.estado === 'CONFIRMADO' && (
               <>
+                <Button size="lg" disabled={ocupado} onClick={() => onRecibir(turno)}>
+                  Recibir vehículo
+                </Button>
                 <Button size="lg" variant="outline" disabled={ocupado} onClick={() => onReprogramar(turno)}>
                   Reprogramar
                 </Button>

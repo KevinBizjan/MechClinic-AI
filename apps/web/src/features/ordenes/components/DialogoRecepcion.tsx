@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { nombreCompleto } from '@/features/clientes/components/DialogoCliente';
 import { useVehiculoPorPatente } from '@/features/vehiculos/api';
-import { partesEnElTaller } from '@/lib/fechas';
+import { formatearDiaCorto, hoyEnElTaller, partesEnElTaller } from '@/lib/fechas';
 import { mensajeDeError } from '@/lib/formularios';
 import { ErrorApi } from '@/lib/http';
 import { useValorDiferido } from '@/lib/use-valor-diferido';
@@ -30,6 +30,10 @@ const formatearKm = (km: number) => `${new Intl.NumberFormat('es-AR').format(km)
 interface DialogoRecepcionProps {
   abierto: boolean;
   onCerrar: () => void;
+  /** Turno ya elegido (viene de la agenda): la recepción arranca con él, sea de hoy o de otro día. */
+  turnoInicial?: TurnoDTO | null;
+  /** Qué hace "Ver en el tablero"; si no se pasa, cierra el diálogo. */
+  alVerTablero?: () => void;
 }
 
 /**
@@ -37,28 +41,48 @@ interface DialogoRecepcionProps {
  * la alerta de km menor y el override con nota del ADMIN (S5 de docs/03 §5.2). El detalle de la OT creada se
  * abre desde el tablero en el próximo paso de M5-P6; acá sólo se confirma la recepción.
  */
-export function DialogoRecepcion({ abierto, onCerrar }: DialogoRecepcionProps) {
+export function DialogoRecepcion({
+  abierto,
+  onCerrar,
+  turnoInicial = null,
+  alVerTablero,
+}: DialogoRecepcionProps) {
   return (
     <Dialog open={abierto} onOpenChange={(abrir) => !abrir && onCerrar()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[640px] overflow-y-auto rounded-modal p-7 shadow-modal">
-        {abierto && <ContenidoRecepcion onCerrar={onCerrar} />}
+        {abierto && (
+          <ContenidoRecepcion
+            onCerrar={onCerrar}
+            turnoInicial={turnoInicial}
+            alVerTablero={alVerTablero ?? onCerrar}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function ContenidoRecepcion({ onCerrar }: { onCerrar: () => void }) {
+function ContenidoRecepcion({
+  onCerrar,
+  turnoInicial,
+  alVerTablero,
+}: {
+  onCerrar: () => void;
+  turnoInicial: TurnoDTO | null;
+  alVerTablero: () => void;
+}) {
   const [origen, setOrigen] = useState<OrigenRecepcion>('TURNO');
-  const [turno, setTurno] = useState<TurnoDTO | null>(null);
+  const [turno, setTurno] = useState<TurnoDTO | null>(turnoInicial);
   const [patenteTexto, setPatenteTexto] = useState('');
   const [kmIngreso, setKmIngreso] = useState('');
-  const [motivoIngreso, setMotivoIngreso] = useState('');
+  const [motivoIngreso, setMotivoIngreso] = useState(turnoInicial?.motivo ?? '');
   const [confirmaKm, setConfirmaKm] = useState(false);
   const [ultimoKm, setUltimoKm] = useState<number | null>(null);
   const [creada, setCreada] = useState<{ id: number; vehiculo: string; km: number } | null>(null);
 
   const recibir = useRecibirVehiculo();
   const turnos = useTurnosConfirmadosHoy();
+  const turnosAMostrar = turnoInicial ? [turnoInicial] : (turnos.data ?? []);
 
   const patenteBuscada = useValorDiferido(patenteTexto);
   const patenteValida = patenteSchema.safeParse(patenteBuscada).success;
@@ -147,7 +171,7 @@ function ContenidoRecepcion({ onCerrar }: { onCerrar: () => void }) {
           <Button type="button" variant="outline" onClick={reiniciar}>
             Recibir otro
           </Button>
-          <Button type="button" onClick={onCerrar}>
+          <Button type="button" onClick={alVerTablero}>
             Ver en el tablero
           </Button>
         </div>
@@ -182,19 +206,21 @@ function ContenidoRecepcion({ onCerrar }: { onCerrar: () => void }) {
 
       {origen === 'TURNO' ? (
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] font-semibold text-ink-2">Turnos confirmados de hoy</p>
-          {turnos.isPending ? (
+          <p className="text-[13px] font-semibold text-ink-2">
+            {turnoInicial ? 'Turno a recibir' : 'Turnos confirmados de hoy'}
+          </p>
+          {!turnoInicial && turnos.isPending ? (
             <div className="flex flex-col gap-2">
               <Skeleton className="h-14" />
               <Skeleton className="h-14" />
             </div>
-          ) : turnos.isError ? (
+          ) : !turnoInicial && turnos.isError ? (
             <p className="text-[13px] text-ink-2">No pudimos cargar los turnos de hoy.</p>
-          ) : turnos.data.length === 0 ? (
+          ) : turnosAMostrar.length === 0 ? (
             <p className="text-[13px] text-ink-2">No hay turnos confirmados para hoy.</p>
           ) : (
             <ul className="flex max-h-[260px] flex-col gap-2 overflow-y-auto">
-              {turnos.data.map((t) => (
+              {turnosAMostrar.map((t) => (
                 <li key={t.id}>
                   <button
                     type="button"
@@ -204,8 +230,13 @@ function ContenidoRecepcion({ onCerrar }: { onCerrar: () => void }) {
                       turno?.id === t.id ? 'border-brand bg-brand-soft' : 'border-line-input hover:bg-canvas',
                     )}
                   >
-                    <span className="w-11 shrink-0 font-mono text-[13px] font-semibold text-ink">
+                    <span className="flex w-14 shrink-0 flex-col font-mono text-[13px] font-semibold text-ink">
                       {partesEnElTaller(t.inicio).hora}
+                      {partesEnElTaller(t.inicio).dia !== hoyEnElTaller() && (
+                        <span className="font-normal text-[11px] text-ink-2">
+                          {formatearDiaCorto(partesEnElTaller(t.inicio).dia)}
+                        </span>
+                      )}
                     </span>
                     <PatenteBadge patente={t.vehiculo.patente} />
                     <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">
