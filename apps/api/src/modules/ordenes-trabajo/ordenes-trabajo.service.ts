@@ -101,6 +101,7 @@ interface OpcionesComando {
   nota?: string | null;
   fechas?: Partial<NuevaOT>;
   completarTurno?: boolean;
+  cancelarTurno?: boolean;
   /** Corre dentro de la misma transacción, después del lock y antes de escribir el nuevo estado. */
   validar?: (ot: FilaOT, tx: DbExecutor) => Promise<void>;
 }
@@ -277,6 +278,10 @@ export class OrdenesTrabajoService {
           },
           tx,
         );
+        // El rechazo total cancela la OT: su turno no puede quedar INGRESADO.
+        if (siguiente === 'CANCELADA' && ot.turnoId !== null) {
+          await this.agenda.cancelarIngresoDeTurno(ot.turnoId, tx);
+        }
       }
 
       return { otId: ot.id, estadoAnterior: ot.estado, estadoNuevo: siguiente ?? ot.estado };
@@ -338,7 +343,7 @@ export class OrdenesTrabajoService {
 
   /** Sólo desde PENDIENTE, con motivo obligatorio (OT-6 la dispara también automáticamente desde M5-P5). */
   cancelar(actor: Actor, id: number, datos: CancelarOt): Promise<OrdenTrabajoConHistorial> {
-    return this.ejecutarComando(id, 'CANCELAR', actor, { nota: datos.motivo });
+    return this.ejecutarComando(id, 'CANCELAR', actor, { nota: datos.motivo, cancelarTurno: true });
   }
 
   /** `SELECT … FOR UPDATE`, valida la transición con `domain/ot-estados.ts`, historial y evento post-commit. */
@@ -366,6 +371,9 @@ export class OrdenesTrabajoService {
         tx,
       );
       if (opciones.completarTurno && ot.turnoId !== null) await this.agenda.completarTurno(ot.turnoId, tx);
+      if (opciones.cancelarTurno && ot.turnoId !== null) {
+        await this.agenda.cancelarIngresoDeTurno(ot.turnoId, tx);
+      }
 
       return { desde: ot.estado, hacia: siguiente };
     });

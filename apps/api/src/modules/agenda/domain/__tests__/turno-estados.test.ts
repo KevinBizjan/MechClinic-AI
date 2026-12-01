@@ -15,6 +15,7 @@ const PERMITIDAS: Record<AccionTurno, Partial<Record<EstadoTurno, EstadoTurno>>>
   EXPIRAR: { PRE_RESERVADO: 'EXPIRADO' },
   INGRESAR: { CONFIRMADO: 'INGRESADO' },
   COMPLETAR: { INGRESADO: 'COMPLETADO' },
+  CANCELAR_INGRESO: { INGRESADO: 'CANCELADO' },
 };
 
 describe('siguienteEstado', () => {

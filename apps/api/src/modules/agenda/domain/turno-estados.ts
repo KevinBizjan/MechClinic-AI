@@ -15,7 +15,8 @@ export type AccionTurno =
   | 'EXPIRAR'
   // Los dispara la OT (M5), en la misma transacción que la recepción y que el cierre.
   | 'INGRESAR'
-  | 'COMPLETAR';
+  | 'COMPLETAR'
+  | 'CANCELAR_INGRESO';
 
 const TRANSICIONES: Record<AccionTurno, { desde: readonly EstadoTurno[]; hacia: EstadoTurno }> = {
   CONFIRMAR: { desde: ['PRE_RESERVADO'], hacia: 'CONFIRMADO' },
@@ -24,6 +25,8 @@ const TRANSICIONES: Record<AccionTurno, { desde: readonly EstadoTurno[]; hacia: 
   EXPIRAR: { desde: ['PRE_RESERVADO'], hacia: 'EXPIRADO' },
   INGRESAR: { desde: ['CONFIRMADO'], hacia: 'INGRESADO' },
   COMPLETAR: { desde: ['INGRESADO'], hacia: 'COMPLETADO' },
+  // La OT del ingreso se cancela: el turno no puede quedar INGRESADO sin salida.
+  CANCELAR_INGRESO: { desde: ['INGRESADO'], hacia: 'CANCELADO' },
 };
 
 /** Estado al que lleva `accion` desde `estado`, o `null` si la máquina no la permite. */
