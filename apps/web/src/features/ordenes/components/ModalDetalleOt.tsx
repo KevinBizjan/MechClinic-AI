@@ -186,7 +186,7 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-line px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
         <Button type="button" variant="outline" disabled={descargarPdf.isPending} onClick={alDescargarPdf}>
           {descargarPdf.isPending ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -195,7 +195,7 @@ function ContenidoDetalleOt({ otId, onCerrar }: { otId: number; onCerrar: () => 
           )}
           PDF de la orden
         </Button>
-        <div className="flex gap-2.5">
+        <div className="flex flex-wrap justify-end gap-2.5">
           {puedeCancelar && (
             <Button type="button" variant="outline" onClick={() => setCancelando(true)}>
               Cancelar orden
