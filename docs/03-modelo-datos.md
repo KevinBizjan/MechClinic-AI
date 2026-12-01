@@ -686,6 +686,7 @@ stateDiagram-v2
   CONFIRMADO --> CANCELADO : cliente / admin
   CONFIRMADO --> AUSENTE : no se presentó
   INGRESADO --> COMPLETADO : OT finalizada (misma transacción)
+  INGRESADO --> CANCELADO : OT cancelada (misma transacción)
   COMPLETADO --> [*]
   CANCELADO --> [*]
   AUSENTE --> [*]

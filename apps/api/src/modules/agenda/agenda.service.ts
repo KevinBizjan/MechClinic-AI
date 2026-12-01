@@ -566,6 +566,13 @@ export class AgendaService {
     await this.turnos.actualizar(id, { estado }, ex);
   }
 
+  /** La OT del ingreso se cancela (M5): el turno pasa a CANCELADO en la misma transacción y libera el puesto. */
+  async cancelarIngresoDeTurno(id: number, ex: DbExecutor): Promise<void> {
+    const actual = await this.turnoBloqueado(id, ex);
+    const estado = this.transicion(actual.estado, 'CANCELAR_INGRESO');
+    await this.turnos.actualizar(id, { estado }, ex);
+  }
+
   /**
    * Mueve un turno pre-reservado o confirmado a otro horario, con su misma duración. Conserva el puesto si
    * sigue libre y, si no, pasa a otro. El horario nuevo cumple las mismas reglas que una reserva (S4).

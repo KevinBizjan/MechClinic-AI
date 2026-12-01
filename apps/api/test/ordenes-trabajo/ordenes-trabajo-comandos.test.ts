@@ -245,6 +245,16 @@ describe('cancelar (ADMIN)', () => {
     });
   });
 
+  it('cancelar una OT que viene de un turno INGRESADO cancela también el turno', async () => {
+    const turno = await crearTurno({ estado: 'INGRESADO' });
+    const ot = await crearOt({ turnoId: turno.id });
+
+    const res = await admin.post(`/${ot.id}/cancelar`, { motivo: 'El cliente desistió' });
+
+    expect(res.status).toBe(200);
+    expect((await turnoGuardado(turno.id)).estado).toBe('CANCELADO');
+  });
+
   it('cancelar sin motivo responde 400', async () => {
     const ot = await crearOt();
 
